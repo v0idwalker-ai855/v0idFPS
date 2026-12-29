@@ -13,14 +13,6 @@
 
 </div>
 
-![An animation that shows the difference: 30 FPS on the left, 60 FPS on the right](docs/30-vs-60.webp)
-
-<div align="center">
-
-*What the difference looks like. This is an animation made for this page, not a game.*
-
-</div>
-
 > [!WARNING]
 > **This is a very early stage.** It has been tested on **one console, with system software 14.23**, and with **a few games**. Expect bugs, and
 > games that do not work yet. Your [reports](https://github.com/v0idwalker-ai855/v0idFPS/issues/new/choose) are what makes it better.
