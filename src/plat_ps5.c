@@ -1,0 +1,226 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * The console. The Media tile follows ViceTuner's vt_mediatile.c (GPL-3.0). */
+#include <dlfcn.h>
+#include <signal.h>
+#include <stdarg.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <sys/sysctl.h>
+#include <sys/types.h>
+#include <sys/user.h>
+#include <time.h>
+#include <unistd.h>
+#include <ps5/kernel.h>
+#include <ps5/klog.h>
+#include <ps5/mdbg.h>
+#include "main.h"
+#include "plat.h"
+
+typedef struct { char unused[45]; char message[3075]; } notify_t;
+typedef struct { uint32_t app_id; uint64_t unk1; uint32_t type; char title_id[10]; char unk2[0x3c]; char room[256]; } app_info_t;
+int sceKernelSendNotificationRequest(int, notify_t *, size_t, int);
+int sceKernelGetAppInfo(pid_t, app_info_t *);
+/* Loaded while running, not at the start: a payload whose libraries do not load
+ * ends without a word. */
+static int (*big_app)(void);
+static int (*app_title)(int, char *);
+
+static FILE *lg;
+static long lg_size;
+const char *plat_root(void) { return ""; }
+uint64_t plat_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (uint64_t)t.tv_sec * 1000 + (uint64_t)t.tv_nsec / 1000000; }
+
+void plat_log(const char *f, ...) {
+  char m[512]; va_list a; va_start(a, f); vsnprintf(m, sizeof(m), f, a); va_end(a);
+  klog_printf("[v0idFPS] %s\n", m);
+  if(!lg) { mkdir("/data/VoidFPS", 0777); rename("/data/VoidFPS/log.txt", "/data/VoidFPS/log.old.txt"); lg = fopen("/data/VoidFPS/log.txt", "w"); }
+  if(lg && lg_size < 1 << 20) { lg_size += fprintf(lg, "[%8.2f] %s\n", (double)plat_ms() / 1000, m); fflush(lg); }
+}
+
+void plat_notify(const char *f, ...) {
+  static notify_t r; va_list a; memset(&r, 0, sizeof(r));
+  int n = snprintf(r.message, sizeof(r.message), "v0idFPS: ");
+  va_start(a, f); vsnprintf(r.message + n, sizeof(r.message) - (size_t)n, f, a); va_end(a);
+  sceKernelSendNotificationRequest(0, &r, sizeof(r), 0);
+}
+
+int plat_alive(int pid) { return !kill(pid, 0); }
+void plat_freeze(int pid, int on) { kill(pid, on ? SIGSTOP : SIGCONT); }
+
+static void *lib(const char *name) {
+  void *h = dlopen(name, RTLD_LAZY);
+  if(!h) plat_log("%s did not load", name);
+  return h;
+}
+
+void plat_start(void) {
+  lib("libSceIpmi.sprx"); lib("libSceUserService.sprx");       /* the others need these two */
+  void *h = lib("libSceSystemService.sprx");
+  if(h) { big_app = (int (*)(void))dlsym(h, "sceSystemServiceGetAppIdOfRunningBigApp"); app_title = (int (*)(int, char *))dlsym(h, "sceSystemServiceGetAppTitleId"); }
+}
+
+int plat_lang(void) {
+  void *h = lib("libSceSystemService.sprx"); int32_t v = -1;
+  int (*get)(int, int32_t *) = h ? (int (*)(int, int32_t *))dlsym(h, "sceSystemServiceParamGetInt") : NULL;
+  return get && !get(1, &v) ? v : -1;
+}
+
+static int good_tid(const char *s) {
+  for(int i = 0; i < 9; i++) if(i < 4 ? s[i] < 'A' || s[i] > 'Z' : s[i] < '0' || s[i] > '9') return 0;
+  return !s[9];
+}
+
+int plat_procs(proc_t *out, int max) {
+  static struct { int pid, tries; char tid[10]; } seen[1024];      /* do not ask twice about each process */
+  static int nseen;
+  int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PROC, 0}, n = 0, me = getpid();
+  size_t sz = 0; uint8_t *b, *p;
+  if(sysctl(mib, 4, NULL, &sz, NULL, 0) || !(b = malloc(sz += sz / 4 + 4096))) return 0;
+  if(sysctl(mib, 4, b, &sz, NULL, 0)) { free(b); return 0; }
+  for(p = b; p < b + sz && n < max;) {
+    struct kinfo_proc *k = (struct kinfo_proc *)p;
+    if(k->ki_structsize <= 0) break;
+    p += k->ki_structsize;
+    int pid = k->ki_pid, i = 0;
+    if(pid <= 0 || pid == me) continue;
+    while(i < nseen && seen[i].pid != pid) i++;
+    if(i == nseen) {
+      if(nseen == 1024) nseen = i = 0;
+      memset(&seen[i], 0, sizeof(seen[i])); seen[i].pid = pid; nseen++;
+    }
+    if(!seen[i].tid[0] && seen[i].tries < 100) {
+      app_info_t a; memset(&a, 0, sizeof(a)); seen[i].tries++;
+      if(!sceKernelGetAppInfo(pid, &a)) {
+        char t[32] = "";
+        memcpy(t, a.title_id, 10);
+        /* PS4 games may have no title there: ask which one is in front */
+        if(!good_tid(t) && !strncmp(k->ki_comm, "eboot.bin", 9) && a.app_id && big_app && app_title && big_app() == (int)a.app_id) app_title((int)a.app_id, t);
+        t[9] = 0;
+        if(good_tid(t)) memcpy(seen[i].tid, t, 10);
+      }
+    }
+    if(!strncmp(seen[i].tid, "CUSA", 4) || !strncmp(seen[i].tid, "PPSA", 4)) { out[n].pid = pid; memcpy(out[n++].tid, seen[i].tid, 10); }
+  }
+  /* forget the processes that ended, their numbers are used again */
+  for(int i = 0; i < nseen;) if(!plat_alive(seen[i].pid)) seen[i] = seen[--nseen]; else i++;
+  free(b);
+  return n;
+}
+
+uint64_t plat_module(int pid, const char *name) {
+  uint32_t h;
+  if(kernel_dynlib_handle(pid, name, &h)) return 0;
+  intptr_t b = kernel_dynlib_mapbase_addr(pid, h);
+  return b > 0 ? (uint64_t)b : 0;
+}
+
+int kernel_dynlib_find_handle(int pid, unsigned long addr, unsigned int *handle);
+int plat_in_module(int pid, uint64_t base, uint64_t va) {
+  unsigned int h;
+  return !kernel_dynlib_find_handle(pid, va, &h) && (uint64_t)kernel_dynlib_mapbase_addr(pid, h) == base;
+}
+
+uint64_t plat_symbol(int pid, const char *lib, const char *sym) {
+  uint32_t h;
+  if(kernel_dynlib_handle(pid, lib, &h)) return 0;
+  intptr_t a = kernel_dynlib_dlsym(pid, h, sym);
+  return a > 0 ? (uint64_t)a : 0;
+}
+
+int plat_vmas(int pid, vma_t *out, int max) {
+  int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_VMMAP, pid}, n = 0;
+  size_t sz = 0; uint8_t *b, *p;
+  if(sysctl(mib, 4, NULL, &sz, NULL, 0) || !sz || !(b = malloc(sz += sz / 4 + 4096))) return 0;
+  if(sysctl(mib, 4, b, &sz, NULL, 0)) { free(b); return 0; }
+  for(p = b; p + offsetof(struct kinfo_vmentry, kve_path) <= b + sz && n < max;) {
+    struct kinfo_vmentry *k = (struct kinfo_vmentry *)p;
+    if(k->kve_structsize <= 0) break;
+    p += k->kve_structsize;
+    if(k->kve_end <= k->kve_start) continue;
+    out[n].start = k->kve_start; out[n].end = k->kve_end;
+    out[n++].prot = (k->kve_protection & KVME_PROT_READ ? P_R : 0) | (k->kve_protection & KVME_PROT_WRITE ? P_W : 0) | (k->kve_protection & KVME_PROT_EXEC ? P_X : 0);
+  }
+  free(b);
+  return n;
+}
+
+/* Only through the debug interface, which answers "no" (or zeros) for memory
+ * that may not be read. The kernel's direct map would panic there. */
+int plat_read(int pid, uint64_t va, void *b, size_t n) { return mdbg_copyout(pid, (intptr_t)va, b, n) ? -1 : 0; }
+
+static int prot_at(int pid, uint64_t va, size_t n, uint64_t *start) {
+  static vma_t v[4096];
+  int k = plat_vmas(pid, v, 4096);
+  for(int i = 0; i < k; i++) if(va >= v[i].start && va + n <= v[i].end) { *start = v[i].start; return v[i].prot; }
+  return 0;
+}
+
+int plat_code_open(int pid, uint64_t va) {
+  static uint8_t b[4096]; uint64_t s; int zero = 1;
+  /* native code is often marked execute-only and still readable in copies that
+   * are not protected: only trying tells */
+  if(!(prot_at(pid, va, 1, &s) & P_X)) return 0;
+  if(plat_read(pid, s, b, sizeof(b))) return 0;
+  for(size_t i = 0; i < sizeof(b); i++) zero &= !b[i];
+  return !zero;                              /* protected code fails or reads as zeros */
+}
+
+int plat_write_code(int pid, uint64_t va, const void *b, size_t n) {
+  uint8_t now[512];
+  if(!plat_code_open(pid, va) || n > sizeof(now)) return -2;
+  return kernel_proc_copyin(pid, b, (intptr_t)va, n) || plat_read(pid, va, now, n) || memcmp(now, b, n) ? -1 : 0;
+}
+
+int plat_make_code(int pid, uint64_t va, size_t len) { return kernel_mprotect(pid, (intptr_t)va, len, 1 | 4) ? -1 : 0; }
+
+int plat_write_data(int pid, uint64_t va, const void *b, size_t n) {
+  uint64_t s; int p = prot_at(pid, va, n, &s);
+  if(!(p & P_R) || (p & P_X)) return -2;
+  return kernel_proc_copyin(pid, b, (intptr_t)va, n) ? -1 : 0;
+}
+
+static int put(const char *path, const void *b, size_t n) {
+  FILE *f = fopen(path, "wb");
+  if(!f) return -1;
+  size_t w = fwrite(b, 1, n, f);
+  return fclose(f) || w != n ? -1 : 0;
+}
+
+int tile_install(int port, const uint8_t *icon, size_t icon_len) {
+  char json[512], old[512], jp[96], ip[96]; struct stat st;
+  int n = snprintf(json, sizeof(json), "{\n  \"applicationCategoryType\": 65536,\n  \"titleId\": \"%s\",\n  \"deeplinkUri\": \"http://127.0.0.1:%d/?tile\",\n"
+    "  \"localizedParameters\": {\n    \"defaultLanguage\": \"en-US\",\n    \"en-US\": {\n      \"titleName\": \"v0idFPS " VERSION "\"\n    }\n  }\n}\n", TILE_ID, port);
+  snprintf(jp, sizeof(jp), "/user/app/%s/sce_sys/param.json", TILE_ID);
+  snprintf(ip, sizeof(ip), "/user/app/%s/sce_sys/icon0.png", TILE_ID);
+  FILE *f = fopen(jp, "rb");
+  if(f) {
+    size_t r = fread(old, 1, sizeof(old), f); fclose(f);
+    char meta[96]; snprintf(meta, sizeof(meta), "/user/appmeta/%s", TILE_ID);
+    if(r == (size_t)n && !memcmp(old, json, r) && !stat(ip, &st) && (size_t)st.st_size == icon_len && !stat(meta, &st)) return 0;
+  }
+  mkdir("/user/app", 0755); mkdir("/user/app/" TILE_ID, 0755); mkdir("/user/app/" TILE_ID "/sce_sys", 0755);
+  if(put(jp, json, (size_t)n) || put(ip, icon, icon_len)) { plat_log("tile: the files could not be written"); return -1; }
+
+
+  void *h = lib("libSceAppInstUtil.sprx");
+  if(!h) return -1;
+  int (*init)(void) = (int (*)(void))dlsym(h, "sceAppInstUtilInitialize");
+  int (*dir)(const char *, const char *, void *) = (int (*)(const char *, const char *, void *))dlsym(h, "sceAppInstUtilAppInstallTitleDir");
+  int (*all)(void *) = (int (*)(void *))dlsym(h, "sceAppInstUtilAppInstallAll");
+  if(!init || (!dir && !all)) { plat_log("tile: the installer lacks a function"); return -1; }
+  int rc = init();
+  plat_log("tile: installer ready (0x%08x)", rc);
+  if(!rc) rc = dir ? dir(TILE_ID, "/user/app/", NULL) : all(NULL);
+  plat_log("tile: installed (0x%08x)", rc);
+  return rc ? -1 : 1;
+}
+
+/* 14.00 to 14.42 */
+int console_ok(char *out, size_t n) {
+  uint32_t v = kernel_get_fw_version();
+  snprintf(out, n, "%x.%02x", v >> 24, v >> 16 & 0xff);
+  return v >= 0x14000000 && v < 0x14430000;
+}

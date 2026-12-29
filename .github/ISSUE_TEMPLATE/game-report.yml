@@ -1,0 +1,66 @@
+name: Game report
+description: Tell how a game runs with v0idFPS
+title: "[Game] "
+labels: ["game report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! English or Spanish, both are fine. Do not attach game files or ask for games.
+  - type: input
+    id: game
+    attributes:
+      label: Game name
+    validations:
+      required: true
+  - type: input
+    id: title_id
+    attributes:
+      label: Title ID
+      description: The app shows it under the name of the game
+      placeholder: CUSA00000 / PPSA00000
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: PS4 or PS5 version
+      options:
+        - PS4
+        - PS5
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: System software
+      placeholder: "14.23"
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Works, more than 30 FPS
+        - Stays at 30 FPS
+        - Runs too fast
+        - Judders
+        - Closes
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: What you saw, and which switches were on
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        Press "Copy the log" in the app and paste it here.
+      render: text
+    validations:
+      required: true

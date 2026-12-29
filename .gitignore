@@ -1,0 +1,16 @@
+# made by the Makefile
+/src/assets.c
+/src/notices.c
+*.elf
+*.o
+__pycache__/
+# never titles, game files or keys
+*.pkg
+*.bin
+*.self
+*.sprx
+*.prx
+*.key
+# logs and settings of a console
+log.txt
+config.txt

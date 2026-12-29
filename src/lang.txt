@@ -1,0 +1,862 @@
+# One language each: code|its own name, then the texts in the order of KEYS
+KEYS log logok sm smnote mv mea go ot more hint1 hint0 l2 l3 fw auto scan games none hz hznote s_lift s_nolim s_fail s_off s_wait r_none r_bad fast by lost lang pic sharp full tex noblur nopic heavy notices still credits thanks
+en|English
+Copy the log
+Log copied
+Movement at 60
+For judder while walking in Unity games.
+movement
+measuring the movement…
+All games
+Options
+More options
+On. Below you can turn off the ones you like.
+Off. Below you can turn on only the ones you like.
+applies when the game is started again
+applies when you go back to the game
+System software
+Turn on when the payload is sent
+Look for games again
+Your games
+No installed games were found.
+Ask for 120 Hz
+Asked for when the game starts. It only works if the TV accepts it and the game supports it.
+30 FPS limit lifted
+It does not ask the console for a limit: it has one inside
+Could not be changed in this copy
+Off: runs as always
+Waiting for it to load…
+Ready: it will be unlocked when it starts
+It closed twice after the change: left as it was
+If it runs too fast, turn it off in v0idFPS.
+One patch for all games, by v0idwalker-ai855
+No connection to v0idFPS. Send the file again.
+Language
+Graphics
+Sharper picture
+Full internal resolution
+Sharper textures
+No motion blur
+This game has an engine of its own: only its FPS can be improved for now.
+May lower the FPS in heavy games.
+Notices on screen
+Still at 30: the limit is inside the game, or it cannot go faster
+Credits
+Thanks to
+zh|简体中文
+复制日志
+日志已复制
+60 帧移动
+用于解决 Unity 游戏中行走时的抖动。
+移动
+正在测量移动…
+所有游戏
+选项
+更多选项
+已开启。可在下方关闭不需要的游戏。
+已关闭。可在下方只开启需要的游戏。
+重新启动游戏后生效
+返回游戏后生效
+系统软件
+发送文件时自动开启
+重新搜索游戏
+你的游戏
+未找到已安装的游戏。
+请求 120 Hz
+在游戏启动时请求。仅当电视和游戏都支持时有效。
+已解除 30 FPS 限制
+游戏没有向主机请求限制：限制在游戏内部
+无法更改此版本的游戏
+已关闭：照常运行
+正在等待加载…
+就绪：启动时将解锁
+更改后关闭了两次：已保持原样
+如果运行过快，请在 v0idFPS 中关闭它。
+一个补丁适用于所有游戏，作者 v0idwalker-ai855
+无法连接 v0idFPS。请重新发送文件。
+语言
+画面
+更清晰的画面
+完整内部分辨率
+更清晰的纹理
+关闭动态模糊
+此游戏使用自有引擎：目前只能改善 FPS。
+在高负载游戏中可能降低 FPS。
+屏幕通知
+仍为 30：限制在游戏内部，或无法更快
+鸣谢
+感谢
+hi|हिन्दी
+लॉग कॉपी करें
+लॉग कॉपी हो गया
+60 पर गति
+Unity गेम में चलते समय झटकों के लिए।
+गति
+गति मापी जा रही है…
+सभी गेम
+विकल्प
+और विकल्प
+चालू है। नीचे आप जिन्हें चाहें बंद कर सकते हैं।
+बंद है। नीचे आप केवल मनचाहे गेम चालू कर सकते हैं।
+गेम दोबारा शुरू करने पर लागू होगा
+गेम में लौटने पर लागू होगा
+सिस्टम सॉफ़्टवेयर
+फ़ाइल भेजते ही चालू करें
+गेम फिर से खोजें
+आपके गेम
+कोई इंस्टॉल किया हुआ गेम नहीं मिला।
+120 Hz माँगें
+गेम शुरू होने पर माँगा जाता है। तभी काम करता है जब टीवी और गेम दोनों इसका समर्थन करें।
+30 FPS की सीमा हटाई गई
+यह कंसोल से सीमा नहीं माँगता: सीमा गेम के अंदर है
+इस कॉपी में बदला नहीं जा सका
+बंद: हमेशा की तरह चलता है
+लोड होने की प्रतीक्षा…
+तैयार: शुरू होते ही अनलॉक होगा
+बदलाव के बाद दो बार बंद हुआ: पहले जैसा छोड़ा गया
+अगर यह बहुत तेज़ चले, तो इसे v0idFPS में बंद करें।
+सभी गेम के लिए एक ही पैच, v0idwalker-ai855 द्वारा
+v0idFPS से कनेक्शन नहीं है। फ़ाइल फिर से भेजें।
+भाषा
+ग्राफ़िक्स
+ज़्यादा साफ़ तस्वीर
+पूरा आंतरिक रिज़ॉल्यूशन
+ज़्यादा साफ़ टेक्सचर
+मोशन ब्लर बंद
+इस गेम का अपना इंजन है: अभी केवल इसका FPS बेहतर हो सकता है।
+भारी गेम में FPS घट सकता है।
+स्क्रीन पर सूचनाएँ
+अब भी 30: सीमा गेम के अंदर है, या यह और तेज़ नहीं चल सकता
+श्रेय
+धन्यवाद
+es|Español
+Copiar el registro
+Registro copiado
+Movimiento a 60
+Para tirones al caminar en juegos de Unity.
+movimiento
+midiendo el movimiento…
+Todos los juegos
+Opciones
+Más opciones
+Encendido. Puedes apagar abajo los que quieras.
+Apagado. Puedes encender abajo solo los que quieras.
+se aplicará al volver a abrir el juego
+se aplicará al volver al juego
+Software del sistema
+Encender al enviar el archivo
+Buscar juegos otra vez
+Tus juegos
+No se encontró ningún juego instalado.
+Pedir 120 Hz
+Se piden al abrir el juego. Solo funcionan si la tele y el juego los admiten.
+Límite de 30 FPS quitado
+No pide un límite a la consola: lo lleva por dentro
+No se pudo cambiar en esta copia
+Apagado: va como siempre
+Esperando a que cargue…
+Listo: se desbloqueará al abrirlo
+Se cerró dos veces tras el cambio: se deja como estaba
+Si va acelerado, apágalo en v0idFPS.
+Un solo parche para todos los juegos, de v0idwalker-ai855
+Sin conexión con v0idFPS. Envía el archivo otra vez.
+Idioma
+Gráficos
+Imagen más nítida
+Resolución interna completa
+Texturas más nítidas
+Sin desenfoque de movimiento
+Este juego tiene motor propio: por ahora solo se pueden mejorar sus FPS.
+Puede bajar los FPS en juegos pesados.
+Avisos en pantalla
+Sigue a 30: el límite está dentro del juego, o no puede ir más rápido
+Créditos
+Gracias a
+ar|العربية
+نسخ السجل
+تم نسخ السجل
+الحركة بمعدل 60
+لعلاج التقطّع عند المشي في ألعاب Unity.
+الحركة
+جارٍ قياس الحركة…
+كل الألعاب
+الخيارات
+خيارات أخرى
+قيد التشغيل. يمكنك إيقاف ما تريد من الأسفل.
+متوقف. يمكنك تشغيل ما تريده فقط من الأسفل.
+يُطبَّق عند إعادة تشغيل اللعبة
+يُطبَّق عند العودة إلى اللعبة
+برنامج النظام
+التشغيل عند إرسال الملف
+البحث عن الألعاب مجددًا
+ألعابك
+لم يتم العثور على ألعاب مثبتة.
+طلب 120 هرتز
+يُطلب عند بدء اللعبة. لا يعمل إلا إذا كان التلفاز واللعبة يدعمانه.
+تمت إزالة حد 30 إطارًا
+لا تطلب اللعبة حدًا من الجهاز: الحد داخل اللعبة نفسها
+تعذّر التغيير في هذه النسخة
+متوقف: تعمل كالمعتاد
+بانتظار التحميل…
+جاهز: سيُفتح القفل عند التشغيل
+أُغلقت مرتين بعد التغيير: تُركت كما كانت
+إذا كانت سريعة أكثر من اللازم، أوقفها في v0idFPS.
+تصحيح واحد لكل الألعاب، من v0idwalker-ai855
+لا يوجد اتصال بـ v0idFPS. أرسل الملف مرة أخرى.
+اللغة
+الرسومات
+صورة أوضح
+دقة داخلية كاملة
+خامات أوضح
+بدون ضبابية الحركة
+لهذه اللعبة محرك خاص: يمكن حاليًا تحسين الإطارات فقط.
+قد يقلل الإطارات في الألعاب الثقيلة.
+إشعارات على الشاشة
+ما زالت عند 30: الحد داخل اللعبة، أو لا يمكنها أن تكون أسرع
+شكر وتقدير
+شكرًا لـ
+fr|Français
+Copier le journal
+Journal copié
+Mouvement à 60
+Contre les saccades en marchant dans les jeux Unity.
+mouvement
+mesure du mouvement…
+Tous les jeux
+Options
+Plus d’options
+Activé. Vous pouvez désactiver ci-dessous ceux que vous voulez.
+Désactivé. Vous pouvez activer ci-dessous seulement ceux que vous voulez.
+s’appliquera au prochain lancement du jeu
+s’appliquera au retour dans le jeu
+Logiciel système
+Activer à l’envoi du fichier
+Rechercher les jeux à nouveau
+Vos jeux
+Aucun jeu installé trouvé.
+Demander 120 Hz
+Demandé au lancement du jeu. Ne fonctionne que si la télé et le jeu le prennent en charge.
+Limite de 30 FPS retirée
+Il ne demande pas de limite à la console : elle est dans le jeu
+Impossible à modifier dans cette copie
+Désactivé : fonctionne comme d’habitude
+En attente du chargement…
+Prêt : sera débloqué au lancement
+Fermé deux fois après la modification : laissé tel quel
+S’il va trop vite, désactivez-le dans v0idFPS.
+Un seul patch pour tous les jeux, par v0idwalker-ai855
+Pas de connexion à v0idFPS. Renvoyez le fichier.
+Langue
+Graphismes
+Image plus nette
+Résolution interne complète
+Textures plus nettes
+Sans flou de mouvement
+Ce jeu a son propre moteur : pour l’instant, seuls ses FPS peuvent être améliorés.
+Peut réduire les FPS dans les jeux lourds.
+Notifications à l’écran
+Toujours à 30 : la limite est dans le jeu, ou il ne peut pas aller plus vite
+Crédits
+Merci à
+bn|বাংলা
+লগ কপি করুন
+লগ কপি হয়েছে
+৬০-এ চলাচল
+Unity গেমে হাঁটার সময় ঝাঁকুনির জন্য।
+চলাচল
+চলাচল মাপা হচ্ছে…
+সব গেম
+বিকল্প
+আরও বিকল্প
+চালু আছে। নিচে যেগুলো চান বন্ধ করতে পারেন।
+বন্ধ আছে। নিচে শুধু যেগুলো চান চালু করতে পারেন।
+গেম আবার চালু করলে কার্যকর হবে
+গেমে ফিরলে কার্যকর হবে
+সিস্টেম সফটওয়্যার
+ফাইল পাঠালেই চালু করুন
+আবার গেম খুঁজুন
+আপনার গেম
+কোনো ইনস্টল করা গেম পাওয়া যায়নি।
+120 Hz চাওয়া
+গেম শুরু হলে চাওয়া হয়। টিভি ও গেম দুটোই সমর্থন করলে তবেই কাজ করে।
+30 FPS সীমা তুলে নেওয়া হয়েছে
+এটি কনসোলের কাছে সীমা চায় না: সীমা গেমের ভেতরে
+এই কপিতে পরিবর্তন করা যায়নি
+বন্ধ: আগের মতোই চলে
+লোড হওয়ার অপেক্ষায়…
+প্রস্তুত: চালু হলে আনলক হবে
+পরিবর্তনের পর দুবার বন্ধ হয়েছে: আগের মতো রাখা হলো
+খুব দ্রুত চললে v0idFPS-এ এটি বন্ধ করুন।
+সব গেমের জন্য একটিই প্যাচ, v0idwalker-ai855
+v0idFPS-এর সঙ্গে সংযোগ নেই। ফাইলটি আবার পাঠান।
+ভাষা
+গ্রাফিক্স
+আরও স্পষ্ট ছবি
+পূর্ণ অভ্যন্তরীণ রেজোলিউশন
+আরও স্পষ্ট টেক্সচার
+মোশন ব্লার ছাড়া
+এই গেমের নিজস্ব ইঞ্জিন আছে: আপাতত শুধু FPS উন্নত করা যায়।
+ভারী গেমে FPS কমতে পারে।
+স্ক্রিনে বিজ্ঞপ্তি
+এখনও 30: সীমা গেমের ভেতরে, অথবা এটি আরও দ্রুত চলতে পারে না
+কৃতিত্ব
+ধন্যবাদ
+pt|Português
+Copiar o registro
+Registro copiado
+Movimento a 60
+Para trancos ao andar em jogos Unity.
+movimento
+medindo o movimento…
+Todos os jogos
+Opções
+Mais opções
+Ligado. Abaixo você pode desligar os que quiser.
+Desligado. Abaixo você pode ligar só os que quiser.
+será aplicado ao abrir o jogo de novo
+será aplicado ao voltar ao jogo
+Software do sistema
+Ligar ao enviar o arquivo
+Procurar jogos de novo
+Seus jogos
+Nenhum jogo instalado foi encontrado.
+Pedir 120 Hz
+Pedido ao abrir o jogo. Só funciona se a TV e o jogo forem compatíveis.
+Limite de 30 FPS removido
+Não pede um limite ao console: ele está dentro do jogo
+Não foi possível alterar nesta cópia
+Desligado: roda como sempre
+Aguardando carregar…
+Pronto: será desbloqueado ao abrir
+Fechou duas vezes após a mudança: ficou como estava
+Se ficar acelerado, desligue-o no v0idFPS.
+Um só patch para todos os jogos, de v0idwalker-ai855
+Sem conexão com o v0idFPS. Envie o arquivo de novo.
+Idioma
+Gráficos
+Imagem mais nítida
+Resolução interna completa
+Texturas mais nítidas
+Sem desfoque de movimento
+Este jogo tem motor próprio: por enquanto só dá para melhorar o FPS.
+Pode baixar o FPS em jogos pesados.
+Avisos na tela
+Continua em 30: o limite está dentro do jogo, ou ele não consegue ir mais rápido
+Créditos
+Obrigado a
+ru|Русский
+Скопировать журнал
+Журнал скопирован
+Движение 60
+От рывков при ходьбе в играх на Unity.
+движение
+измеряется движение…
+Все игры
+Настройки
+Ещё настройки
+Включено. Ниже можно выключить любые игры.
+Выключено. Ниже можно включить только нужные игры.
+применится при следующем запуске игры
+применится при возврате в игру
+Системное ПО
+Включать при отправке файла
+Искать игры снова
+Ваши игры
+Установленные игры не найдены.
+Запрашивать 120 Гц
+Запрашивается при запуске игры. Работает, только если телевизор и игра это поддерживают.
+Ограничение 30 FPS снято
+Игра не запрашивает ограничение у консоли: оно внутри неё
+Не удалось изменить эту копию
+Выключено: работает как обычно
+Ожидание загрузки…
+Готово: разблокируется при запуске
+Закрылась дважды после изменения: оставлена как была
+Если игра идёт слишком быстро, выключите её в v0idFPS.
+Один патч для всех игр, автор v0idwalker-ai855
+Нет связи с v0idFPS. Отправьте файл ещё раз.
+Язык
+Графика
+Более чёткая картинка
+Полное внутреннее разрешение
+Более чёткие текстуры
+Без размытия в движении
+У этой игры свой движок: пока можно улучшить только FPS.
+Может снизить FPS в тяжёлых играх.
+Уведомления на экране
+По-прежнему 30: ограничение внутри игры или она не может работать быстрее
+Авторы
+Спасибо
+ur|اردو
+لاگ کاپی کریں
+لاگ کاپی ہو گیا
+60 پر حرکت
+Unity گیمز میں چلتے وقت جھٹکوں کے لیے۔
+حرکت
+حرکت ناپی جا رہی ہے…
+تمام گیمز
+اختیارات
+مزید اختیارات
+آن ہے۔ نیچے جنہیں چاہیں بند کر سکتے ہیں۔
+بند ہے۔ نیچے صرف اپنی پسند کی گیمز آن کر سکتے ہیں۔
+گیم دوبارہ شروع کرنے پر لاگو ہوگا
+گیم میں واپس جانے پر لاگو ہوگا
+سسٹم سافٹ ویئر
+فائل بھیجتے ہی آن کریں
+گیمز دوبارہ تلاش کریں
+آپ کی گیمز
+کوئی انسٹال شدہ گیم نہیں ملی۔
+120 Hz طلب کریں
+گیم شروع ہونے پر طلب کیا جاتا ہے۔ صرف تب کام کرتا ہے جب ٹی وی اور گیم دونوں سپورٹ کریں۔
+30 FPS کی حد ہٹا دی گئی
+یہ کنسول سے حد نہیں مانگتی: حد گیم کے اندر ہے
+اس کاپی میں تبدیل نہیں ہو سکا
+بند: ہمیشہ کی طرح چلتی ہے
+لوڈ ہونے کا انتظار…
+تیار: شروع ہوتے ہی ان لاک ہوگی
+تبدیلی کے بعد دو بار بند ہوئی: پہلے جیسی چھوڑ دی گئی
+اگر بہت تیز چلے تو اسے v0idFPS میں بند کریں۔
+تمام گیمز کے لیے ایک ہی پیچ، از v0idwalker-ai855
+v0idFPS سے رابطہ نہیں۔ فائل دوبارہ بھیجیں۔
+زبان
+گرافکس
+زیادہ واضح تصویر
+مکمل اندرونی ریزولیوشن
+زیادہ واضح ٹیکسچر
+موشن بلر کے بغیر
+اس گیم کا اپنا انجن ہے: فی الحال صرف FPS بہتر ہو سکتا ہے۔
+بھاری گیمز میں FPS کم ہو سکتا ہے۔
+اسکرین پر اطلاعات
+اب بھی 30: حد گیم کے اندر ہے، یا یہ مزید تیز نہیں چل سکتی
+کریڈٹس
+شکریہ
+id|Bahasa Indonesia
+Salin log
+Log disalin
+Gerakan 60
+Untuk gerakan tersendat saat berjalan di game Unity.
+gerakan
+mengukur gerakan…
+Semua game
+Opsi
+Opsi lainnya
+Aktif. Di bawah Anda bisa mematikan yang mana saja.
+Nonaktif. Di bawah Anda bisa menyalakan yang Anda mau saja.
+berlaku saat game dibuka lagi
+berlaku saat kembali ke game
+Perangkat lunak sistem
+Aktifkan saat file dikirim
+Cari game lagi
+Game Anda
+Tidak ada game terpasang yang ditemukan.
+Minta 120 Hz
+Diminta saat game dimulai. Hanya berfungsi jika TV dan game mendukungnya.
+Batas 30 FPS dihapus
+Game tidak meminta batas ke konsol: batasnya ada di dalam game
+Tidak bisa diubah pada salinan ini
+Nonaktif: berjalan seperti biasa
+Menunggu dimuat…
+Siap: akan dibuka saat dijalankan
+Tertutup dua kali setelah diubah: dibiarkan seperti semula
+Jika terlalu cepat, matikan di v0idFPS.
+Satu patch untuk semua game, oleh v0idwalker-ai855
+Tidak terhubung ke v0idFPS. Kirim filenya lagi.
+Bahasa
+Grafis
+Gambar lebih tajam
+Resolusi internal penuh
+Tekstur lebih tajam
+Tanpa blur gerakan
+Game ini punya engine sendiri: untuk saat ini hanya FPS-nya yang bisa ditingkatkan.
+Bisa menurunkan FPS di game berat.
+Pemberitahuan di layar
+Masih 30: batasnya ada di dalam game, atau tidak bisa lebih cepat
+Kredit
+Terima kasih kepada
+de|Deutsch
+Protokoll kopieren
+Protokoll kopiert
+Bewegung mit 60
+Gegen Ruckeln beim Gehen in Unity-Spielen.
+Bewegung
+Bewegung wird gemessen…
+Alle Spiele
+Optionen
+Weitere Optionen
+Ein. Unten kannst du beliebige Spiele ausschalten.
+Aus. Unten kannst du nur die gewünschten Spiele einschalten.
+gilt ab dem nächsten Start des Spiels
+gilt, sobald du ins Spiel zurückkehrst
+Systemsoftware
+Beim Senden der Datei einschalten
+Erneut nach Spielen suchen
+Deine Spiele
+Keine installierten Spiele gefunden.
+120 Hz anfordern
+Wird beim Spielstart angefordert. Geht nur, wenn Fernseher und Spiel es unterstützen.
+30-FPS-Limit aufgehoben
+Es fragt die Konsole nach keinem Limit: Es steckt im Spiel selbst
+Konnte in dieser Kopie nicht geändert werden
+Aus: läuft wie immer
+Warten auf das Laden…
+Bereit: wird beim Start entsperrt
+Nach der Änderung zweimal beendet: bleibt wie es war
+Falls es zu schnell läuft, schalte es in v0idFPS aus.
+Ein Patch für alle Spiele, von v0idwalker-ai855
+Keine Verbindung zu v0idFPS. Sende die Datei erneut.
+Sprache
+Grafik
+Schärferes Bild
+Volle interne Auflösung
+Schärfere Texturen
+Keine Bewegungsunschärfe
+Dieses Spiel hat eine eigene Engine: Vorerst lassen sich nur die FPS verbessern.
+Kann die FPS in anspruchsvollen Spielen senken.
+Hinweise auf dem Bildschirm
+Weiterhin 30: Das Limit steckt im Spiel, oder es kann nicht schneller
+Mitwirkende
+Dank an
+ja|日本語
+ログをコピー
+コピーしました
+動きを60に
+Unityゲームで歩くときのカクつき対策です。
+動き
+動きを測定中…
+すべてのゲーム
+オプション
+その他のオプション
+オンです。下で個別にオフにできます。
+オフです。下で必要なゲームだけオンにできます。
+次にゲームを起動したときに反映されます
+ゲームに戻ると反映されます
+システムソフトウェア
+ファイル送信時にオンにする
+ゲームを再検索
+あなたのゲーム
+インストール済みのゲームが見つかりません。
+120 Hzを要求
+ゲーム起動時に要求します。テレビとゲームの両方が対応している場合のみ有効です。
+30 FPS制限を解除しました
+本体に制限を要求していません：制限はゲーム内部にあります
+このコピーでは変更できませんでした
+オフ：通常どおり動作します
+読み込みを待っています…
+準備完了：起動時に解除されます
+変更後に2回終了したため、元のままにしました
+速く動きすぎる場合は、v0idFPSでオフにしてください。
+すべてのゲームに1つのパッチ、作者 v0idwalker-ai855
+v0idFPSに接続できません。ファイルをもう一度送信してください。
+言語
+グラフィック
+より鮮明な映像
+フル内部解像度
+より鮮明なテクスチャ
+モーションブラーなし
+このゲームは独自エンジンです：今のところFPSのみ改善できます。
+重いゲームではFPSが下がることがあります。
+画面の通知
+30のままです：制限がゲーム内部にあるか、これ以上速くできません
+クレジット
+感謝
+vi|Tiếng Việt
+Sao chép nhật ký
+Đã sao chép nhật ký
+Chuyển động ở 60
+Dành cho hiện tượng giật khi đi bộ trong game Unity.
+chuyển động
+đang đo chuyển động…
+Tất cả trò chơi
+Tùy chọn
+Tùy chọn khác
+Đang bật. Bên dưới bạn có thể tắt những trò bạn muốn.
+Đang tắt. Bên dưới bạn có thể chỉ bật những trò bạn muốn.
+áp dụng khi mở lại trò chơi
+áp dụng khi quay lại trò chơi
+Phần mềm hệ thống
+Bật khi gửi tệp
+Tìm lại trò chơi
+Trò chơi của bạn
+Không tìm thấy trò chơi nào đã cài.
+Yêu cầu 120 Hz
+Được yêu cầu khi trò chơi khởi động. Chỉ hoạt động nếu TV và trò chơi hỗ trợ.
+Đã bỏ giới hạn 30 FPS
+Trò chơi không yêu cầu giới hạn từ máy: giới hạn nằm bên trong trò chơi
+Không thể thay đổi ở bản này
+Tắt: chạy như bình thường
+Đang chờ tải…
+Sẵn sàng: sẽ mở khóa khi khởi động
+Đã đóng hai lần sau khi thay đổi: giữ nguyên như cũ
+Nếu chạy quá nhanh, hãy tắt trong v0idFPS.
+Một bản vá cho mọi trò chơi, của v0idwalker-ai855
+Không kết nối được với v0idFPS. Hãy gửi lại tệp.
+Ngôn ngữ
+Đồ họa
+Hình ảnh sắc nét hơn
+Độ phân giải nội bộ đầy đủ
+Họa tiết sắc nét hơn
+Không nhòe chuyển động
+Trò chơi này có engine riêng: hiện chỉ có thể cải thiện FPS.
+Có thể làm giảm FPS ở trò chơi nặng.
+Thông báo trên màn hình
+Vẫn ở 30: giới hạn nằm trong trò chơi, hoặc không thể chạy nhanh hơn
+Ghi công
+Cảm ơn
+tr|Türkçe
+Günlüğü kopyala
+Günlük kopyalandı
+60’ta hareket
+Unity oyunlarında yürürken oluşan takılmalar için.
+hareket
+hareket ölçülüyor…
+Tüm oyunlar
+Seçenekler
+Diğer seçenekler
+Açık. Aşağıdan istediklerini kapatabilirsin.
+Kapalı. Aşağıdan yalnızca istediklerini açabilirsin.
+oyun yeniden açılınca uygulanır
+oyuna dönünce uygulanır
+Sistem yazılımı
+Dosya gönderilince aç
+Oyunları yeniden ara
+Oyunların
+Yüklü oyun bulunamadı.
+120 Hz iste
+Oyun açılırken istenir. Yalnızca TV ve oyun destekliyorsa çalışır.
+30 FPS sınırı kaldırıldı
+Konsoldan sınır istemiyor: sınır oyunun içinde
+Bu kopyada değiştirilemedi
+Kapalı: her zamanki gibi çalışır
+Yüklenmesi bekleniyor…
+Hazır: açılınca kilidi kalkacak
+Değişiklikten sonra iki kez kapandı: eski hâlinde bırakıldı
+Çok hızlı çalışırsa v0idFPS’te kapat.
+Tüm oyunlar için tek yama, v0idwalker-ai855
+v0idFPS bağlantısı yok. Dosyayı yeniden gönder.
+Dil
+Grafik
+Daha net görüntü
+Tam iç çözünürlük
+Daha net dokular
+Hareket bulanıklığı yok
+Bu oyunun kendi motoru var: şimdilik yalnızca FPS’i iyileştirilebilir.
+Ağır oyunlarda FPS düşebilir.
+Ekran bildirimleri
+Hâlâ 30: sınır oyunun içinde ya da daha hızlı çalışamıyor
+Emeği geçenler
+Teşekkürler
+ko|한국어
+로그 복사
+로그를 복사했습니다
+움직임 60
+Unity 게임에서 걸을 때 생기는 떨림을 줄입니다.
+움직임
+움직임 측정 중…
+모든 게임
+옵션
+추가 옵션
+켜짐. 아래에서 원하는 게임을 끌 수 있습니다.
+꺼짐. 아래에서 원하는 게임만 켤 수 있습니다.
+게임을 다시 시작하면 적용됩니다
+게임으로 돌아가면 적용됩니다
+시스템 소프트웨어
+파일을 보낼 때 켜기
+게임 다시 찾기
+내 게임
+설치된 게임을 찾지 못했습니다.
+120 Hz 요청
+게임을 시작할 때 요청합니다. TV와 게임이 모두 지원해야 작동합니다.
+30 FPS 제한 해제됨
+본체에 제한을 요청하지 않습니다: 제한이 게임 안에 있습니다
+이 사본에서는 변경할 수 없습니다
+꺼짐: 평소대로 실행됩니다
+로딩을 기다리는 중…
+준비됨: 시작하면 해제됩니다
+변경 후 두 번 종료되어 원래대로 두었습니다
+너무 빠르면 v0idFPS에서 끄세요.
+모든 게임을 위한 하나의 패치, 제작 v0idwalker-ai855
+v0idFPS에 연결할 수 없습니다. 파일을 다시 보내세요.
+언어
+그래픽
+더 선명한 화면
+전체 내부 해상도
+더 선명한 텍스처
+모션 블러 없음
+이 게임은 자체 엔진을 사용합니다: 지금은 FPS만 개선할 수 있습니다.
+무거운 게임에서는 FPS가 떨어질 수 있습니다.
+화면 알림
+여전히 30: 제한이 게임 안에 있거나 더 빨라질 수 없습니다
+만든 사람들
+감사합니다
+it|Italiano
+Copia il registro
+Registro copiato
+Movimento a 60
+Contro gli scatti quando cammini nei giochi Unity.
+movimento
+misurazione del movimento…
+Tutti i giochi
+Opzioni
+Altre opzioni
+Attivo. Qui sotto puoi disattivare quelli che vuoi.
+Disattivato. Qui sotto puoi attivare solo quelli che vuoi.
+si applica alla riapertura del gioco
+si applica quando torni al gioco
+Software di sistema
+Attiva all’invio del file
+Cerca di nuovo i giochi
+I tuoi giochi
+Nessun gioco installato trovato.
+Richiedi 120 Hz
+Richiesto all’avvio del gioco. Funziona solo se la TV e il gioco lo supportano.
+Limite di 30 FPS rimosso
+Non chiede un limite alla console: è dentro il gioco
+Impossibile modificare questa copia
+Disattivato: funziona come sempre
+In attesa del caricamento…
+Pronto: verrà sbloccato all’avvio
+Si è chiuso due volte dopo la modifica: lasciato com’era
+Se va troppo veloce, disattivalo in v0idFPS.
+Una sola patch per tutti i giochi, di v0idwalker-ai855
+Nessuna connessione a v0idFPS. Invia di nuovo il file.
+Lingua
+Grafica
+Immagine più nitida
+Risoluzione interna completa
+Texture più nitide
+Senza sfocatura di movimento
+Questo gioco ha un motore proprio: per ora si possono migliorare solo gli FPS.
+Può ridurre gli FPS nei giochi pesanti.
+Avvisi sullo schermo
+Ancora a 30: il limite è dentro il gioco, o non può andare più veloce
+Crediti
+Grazie a
+fa|فارسی
+کپی گزارش
+گزارش کپی شد
+حرکت با ۶۰
+برای رفع لرزش هنگام راه رفتن در بازی‌های Unity.
+حرکت
+در حال اندازه‌گیری حرکت…
+همهٔ بازی‌ها
+گزینه‌ها
+گزینه‌های بیشتر
+روشن است. در پایین می‌توانید هر کدام را خاموش کنید.
+خاموش است. در پایین می‌توانید فقط بازی‌های دلخواه را روشن کنید.
+با اجرای دوبارهٔ بازی اعمال می‌شود
+با بازگشت به بازی اعمال می‌شود
+نرم‌افزار سیستم
+روشن شدن هنگام ارسال فایل
+جستجوی دوبارهٔ بازی‌ها
+بازی‌های شما
+هیچ بازی نصب‌شده‌ای پیدا نشد.
+درخواست 120 هرتز
+هنگام شروع بازی درخواست می‌شود. فقط اگر تلویزیون و بازی پشتیبانی کنند کار می‌کند.
+محدودیت 30 فریم برداشته شد
+از کنسول محدودیتی نمی‌خواهد: محدودیت داخل خود بازی است
+در این نسخه قابل تغییر نبود
+خاموش: مثل همیشه اجرا می‌شود
+در انتظار بارگذاری…
+آماده: هنگام اجرا باز می‌شود
+پس از تغییر دو بار بسته شد: به حالت قبل ماند
+اگر بیش از حد سریع است، آن را در v0idFPS خاموش کنید.
+یک وصله برای همهٔ بازی‌ها، از v0idwalker-ai855
+اتصال به v0idFPS برقرار نیست. فایل را دوباره بفرستید.
+زبان
+گرافیک
+تصویر واضح‌تر
+وضوح داخلی کامل
+بافت‌های واضح‌تر
+بدون تاری حرکت
+این بازی موتور اختصاصی دارد: فعلاً فقط FPS آن بهتر می‌شود.
+ممکن است در بازی‌های سنگین FPS را کم کند.
+اعلان‌های روی صفحه
+هنوز ۳۰: محدودیت داخل بازی است یا نمی‌تواند سریع‌تر باشد
+دست‌اندرکاران
+با تشکر از
+th|ไทย
+คัดลอกบันทึก
+คัดลอกบันทึกแล้ว
+การเคลื่อนไหวที่ 60
+แก้อาการกระตุกขณะเดินในเกม Unity
+การเคลื่อนไหว
+กำลังวัดการเคลื่อนไหว…
+ทุกเกม
+ตัวเลือก
+ตัวเลือกเพิ่มเติม
+เปิดอยู่ ด้านล่างคุณปิดเกมที่ต้องการได้
+ปิดอยู่ ด้านล่างคุณเปิดเฉพาะเกมที่ต้องการได้
+มีผลเมื่อเปิดเกมใหม่
+มีผลเมื่อกลับเข้าเกม
+ซอฟต์แวร์ระบบ
+เปิดเมื่อส่งไฟล์
+ค้นหาเกมอีกครั้ง
+เกมของคุณ
+ไม่พบเกมที่ติดตั้งไว้
+ขอ 120 Hz
+ขอเมื่อเริ่มเกม ใช้ได้เฉพาะเมื่อทีวีและเกมรองรับ
+ปลดลิมิต 30 FPS แล้ว
+เกมไม่ได้ขอลิมิตจากเครื่อง: ลิมิตอยู่ในตัวเกม
+เปลี่ยนในสำเนานี้ไม่ได้
+ปิด: ทำงานตามปกติ
+กำลังรอโหลด…
+พร้อม: จะปลดล็อกเมื่อเปิดเกม
+ปิดตัวสองครั้งหลังเปลี่ยน: คงไว้ตามเดิม
+ถ้าเกมเร็วเกินไป ให้ปิดใน v0idFPS
+แพตช์เดียวสำหรับทุกเกม โดย v0idwalker-ai855
+เชื่อมต่อ v0idFPS ไม่ได้ ส่งไฟล์อีกครั้ง
+ภาษา
+กราฟิก
+ภาพคมชัดขึ้น
+ความละเอียดภายในเต็มที่
+พื้นผิวคมชัดขึ้น
+ไม่มีภาพเบลอจากการเคลื่อนไหว
+เกมนี้ใช้เอนจินของตัวเอง: ตอนนี้ปรับปรุงได้เฉพาะ FPS
+อาจทำให้ FPS ลดลงในเกมหนัก
+การแจ้งเตือนบนหน้าจอ
+ยังอยู่ที่ 30: ลิมิตอยู่ในตัวเกม หรือเร็วกว่านี้ไม่ได้
+เครดิต
+ขอบคุณ
+pl|Polski
+Kopiuj dziennik
+Dziennik skopiowany
+Ruch 60
+Na szarpanie podczas chodzenia w grach Unity.
+ruch
+pomiar ruchu…
+Wszystkie gry
+Opcje
+Więcej opcji
+Włączone. Poniżej możesz wyłączyć wybrane gry.
+Wyłączone. Poniżej możesz włączyć tylko wybrane gry.
+zadziała po ponownym uruchomieniu gry
+zadziała po powrocie do gry
+Oprogramowanie systemowe
+Włącz przy wysłaniu pliku
+Szukaj gier ponownie
+Twoje gry
+Nie znaleziono zainstalowanych gier.
+Żądaj 120 Hz
+Żądane przy starcie gry. Działa tylko, gdy telewizor i gra to obsługują.
+Limit 30 FPS zdjęty
+Nie prosi konsoli o limit: ma go w sobie
+Nie udało się zmienić w tej kopii
+Wyłączone: działa jak zwykle
+Oczekiwanie na wczytanie…
+Gotowe: zostanie odblokowana przy starcie
+Zamknęła się dwa razy po zmianie: pozostawiono bez zmian
+Jeśli działa za szybko, wyłącz ją w v0idFPS.
+Jedna łatka do wszystkich gier, autor v0idwalker-ai855
+Brak połączenia z v0idFPS. Wyślij plik ponownie.
+Język
+Grafika
+Ostrzejszy obraz
+Pełna rozdzielczość wewnętrzna
+Ostrzejsze tekstury
+Bez rozmycia ruchu
+Ta gra ma własny silnik: na razie można poprawić tylko FPS.
+Może obniżyć FPS w wymagających grach.
+Powiadomienia na ekranie
+Nadal 30: limit jest w samej grze albo gra nie może działać szybciej
+Autorzy
+Podziękowania dla

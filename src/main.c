@@ -1,0 +1,182 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * v0idFPS, by v0idwalker-ai855: start-up, and the page behind the Media tile. */
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <pthread.h>
+#include <signal.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <sys/time.h>
+#include <unistd.h>
+#include "game.h"
+#include "lang.h"
+#include "main.h"
+
+static volatile int quit;
+static char fw[16];
+typedef struct { char *p; size_t n, cap; } str_t;
+
+static void add(str_t *s, const char *f, ...) {
+  va_list a; va_start(a, f);
+  if(s->cap - s->n < 1024) { char *q = realloc(s->p, s->cap = s->cap * 2 + 8192); if(!q) abort(); s->p = q; }
+  int k = vsnprintf(s->p + s->n, s->cap - s->n, f, a); va_end(a);
+  if(k > 0) s->n += (size_t)k < s->cap - s->n ? (size_t)k : s->cap - s->n - 1;
+}
+static void add_str(str_t *s, const char *t) {
+  add(s, "\"");
+  for(; *t; t++) { unsigned char c = (unsigned char)*t; if(c == '"' || c == '\\') add(s, "\\%c", c); else if(c < 32) add(s, " "); else add(s, "%c", c); }
+  add(s, "\"");
+}
+
+static void send_all(int fd, const void *b, size_t n) {
+  const char *p = b;
+  while(n) { ssize_t k = send(fd, p, n, 0); if(k <= 0) return; p += k; n -= (size_t)k; }
+}
+static void reply(int fd, int code, const char *type, const void *b, size_t n) {
+  char h[256];
+  int k = snprintf(h, sizeof(h), "HTTP/1.1 %d %s\r\nContent-Type: %s\r\nContent-Length: %zu\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n", code, code == 200 ? "OK" : "Error", type, n);
+  send_all(fd, h, (size_t)k); send_all(fd, b, n);
+}
+
+static void state_json(int fd) {
+  str_t s = {0};
+  app_lock();
+  add(&s, "{\"version\":\"%s\",\"fw\":\"%s\",\"active\":%d,\"autostart\":%d,\"notices\":%d,\"lang\":\"%s\",\"sys\":\"%s\",\"games\":[", VERSION, fw, g_active, g_autostart, g_notices, g_lang, lang_system());
+  for(int i = 0; i < ngames; i++) {
+    game_t *g = &games[i];
+    add(&s, "%s{\"id\":\"%s\",\"name\":", i ? "," : "", g->tid); add_str(&s, g->name);
+    add(&s, ",\"ver\":"); add_str(&s, g->ver);
+    add(&s, ",\"on\":%d,\"live\":%d,\"hz120\":%d,\"bad\":%d,\"engine\":%d,\"state\":%d,\"hz\":%d,\"smooth\":%d,\"sm\":%d,\"smhz\":%d,\"fps\":%d,\"own\":%d,\"met\":%d,\"gfx\":%d,\"gcan\":%d,\"sh\":%d,\"gs\":%d,\"running\":%d,\"icon\":%d}",
+        game_on(g), g->live, g->hz120, g->bad, g->engine, g->state, g->hz_state, g->smooth != 2, g->sm_state, g->sm_hz, g->fps, g->own_limit, g->met, g->gfx, g->gfx_can, g->sharp, g->gfx_state, g->running, !!g->icon[0]);
+  }
+  app_unlock();
+  add(&s, "]}");
+  reply(fd, 200, "application/json; charset=utf-8", s.p, s.n);
+  free(s.p);
+}
+
+static int arg(const char *url, const char *key, char *out, size_t n) {
+  const char *p = strchr(url, '?'); size_t k = strlen(key);
+  while(p) { p++; if(!strncmp(p, key, k) && p[k] == '=') { size_t i = 0; for(p += k + 1; *p && *p != '&' && i + 1 < n; p++) out[i++] = *p; out[i] = 0; return 1; } p = strchr(p, '&'); }
+  return 0;
+}
+
+static void set(const char *url) {
+  char k[16] = "", v[16] = "", t[16] = "";
+  arg(url, "k", k, sizeof(k)); arg(url, "v", v, sizeof(v)); arg(url, "t", t, sizeof(t));
+  int n = atoi(v), save = 1;
+  app_lock();
+  game_t *g = t[0] ? game_get(t, 0) : NULL;
+  if(!strcmp(k, "open")) { if(!g_open) { g_active = 1; plat_log("opened, on"); plat_say("%s \xe2\x9c\x93", say()->all); } g_open = 1; }
+  else if(!strcmp(k, "active")) {               /* the big switch moves all others */
+    g_open = 1; g_active = !!n; plat_log("all games %s", n ? "on" : "off");
+    for(int i = 0; i < ngames; i++) games[i].mode = MODE_AUTO;
+  }
+  else if(g && !strcmp(k, "on")) { g_open = 1; g->mode = !!n == g_active ? MODE_AUTO : n ? MODE_ON : MODE_OFF; if(n) g->bad = 0; plat_log("%s: %s", g->tid, n ? "on" : "off"); }
+  else if(!strcmp(k, "lang")) { snprintf(g_lang, sizeof(g_lang), "%s", v); if(strcmp(say()->code, g_lang)) g_lang[0] = 0; }          /* "auto" too */
+  else if(!strcmp(k, "autostart")) g_autostart = !!n;
+  else if(!strcmp(k, "notices")) g_notices = !!n;
+  else if(g && !strcmp(k, "gfx")) { g_open = 1; g->gfx = n & 15; plat_log("%s: picture %d", g->tid, g->gfx); }
+  else if(!strcmp(k, "rescan")) games_scan();
+  else if(g && !strcmp(k, "hz120")) g->hz120 = !!n;
+  else if(g && !strcmp(k, "smooth")) { g->smooth = n ? 0 : 2; plat_log("%s: movement at 60 %s", g->tid, n ? "on" : "off"); }
+  else save = 0;
+  if(save) config_save();
+  app_unlock();
+}
+
+static void icon_of(int fd, const char *tid) {
+  char path[96] = "";
+  app_lock(); game_t *g = game_get(tid, 0); if(g) memcpy(path, g->icon, sizeof(path)); app_unlock();
+  FILE *f = path[0] ? fopen(path, "rb") : NULL; char *b = f ? malloc(4 << 20) : NULL;
+  if(b) reply(fd, 200, "image/png", b, fread(b, 1, 4 << 20, f)); else reply(fd, 404, "text/plain", "", 0);
+  free(b); if(f) fclose(f);
+}
+
+static void log_of(int fd) {
+  char path[128]; snprintf(path, sizeof(path), "%s/data/VoidFPS/log.txt", plat_root());
+  FILE *f = fopen(path, "rb"); char *b = f ? malloc(2 << 20) : NULL;
+  if(b) reply(fd, 200, "text/plain; charset=utf-8", b, fread(b, 1, 2 << 20, f)); else reply(fd, 404, "text/plain", "no log", 6);
+  free(b); if(f) fclose(f);
+}
+
+static void serve(int fd) {
+  char r[2048], m[8] = "", url[256] = ""; size_t n = 0; ssize_t k;
+  struct timeval tv = {5, 0};
+  setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv)); setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+  while(n < sizeof(r) - 1 && (k = recv(fd, r + n, sizeof(r) - 1 - n, 0)) > 0) { n += (size_t)k; r[n] = 0; if(strstr(r, "\r\n\r\n")) break; }
+  r[n] = 0;
+  if(sscanf(r, "%7s %255s", m, url) != 2) return;
+  int post = !strcmp(m, "POST") && strcasestr(r, "\r\nX-VoidFPS:");     /* other web pages cannot send this */
+  if(!strcmp(m, "GET") && (!strcmp(url, "/") || !strncmp(url, "/?", 2))) reply(fd, 200, "text/html; charset=utf-8", ui_html, ui_html_len);
+  else if(!strcmp(m, "GET") && !strcmp(url, "/api/state")) state_json(fd);
+  else if(!strcmp(m, "GET") && !strcmp(url, "/icon.png")) reply(fd, 200, "image/png", icon_png, icon_png_len);
+  else if(!strcmp(m, "GET") && !strncmp(url, "/icon/", 6) && strlen(url) == 15) icon_of(fd, url + 6);
+  else if(!strcmp(m, "GET") && !strcmp(url, "/log")) log_of(fd);
+  else if(post && !strncmp(url, "/api/set?", 9)) { set(url); state_json(fd); }
+  else if(post && !strcmp(url, "/api/quit")) { reply(fd, 200, "text/plain", "ok", 2); quit = 1; }
+  else reply(fd, 404, "text/plain", "not found", 9);
+}
+
+static void *web(void *p) {
+  int s = *(int *)p;
+  while(!quit) { int c = accept(s, NULL, NULL); if(c < 0) { usleep(100000); continue; } serve(c); close(c); }
+  close(s);
+  return NULL;
+}
+
+static void *tile(void *p) {
+  int t = tile_install(*(int *)p, icon_png, icon_png_len);
+  if(t > 0) plat_say("its icon is in Media now");
+  if(t < 0) plat_notify("no icon. Open http://127.0.0.1:%d in the browser", *(int *)p);
+  return NULL;
+}
+
+static int listen_on(int port) {
+  int s = socket(AF_INET, SOCK_STREAM, 0), one = 1;
+  struct sockaddr_in a = {0};
+  a.sin_family = AF_INET; a.sin_port = htons((uint16_t)port); a.sin_addr.s_addr = htonl(INADDR_ANY);
+  setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+  if(s >= 0 && !bind(s, (struct sockaddr *)&a, sizeof(a)) && !listen(s, 8)) return s;
+  if(s >= 0) close(s);
+  return -1;
+}
+
+/* A copy sent earlier makes room for this one. */
+static void stop_old(int port) {
+  int s = socket(AF_INET, SOCK_STREAM, 0); struct sockaddr_in a = {0}; char b[64];
+  struct timeval tv = {2, 0};
+  a.sin_family = AF_INET; a.sin_port = htons((uint16_t)port); a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+  if(!connect(s, (struct sockaddr *)&a, sizeof(a))) { static const char q[] = "POST /api/quit HTTP/1.1\r\nX-VoidFPS: 1\r\n\r\n"; send_all(s, q, sizeof(q) - 1); recv(s, b, sizeof(b), 0); }
+  close(s);
+}
+
+int main(void) {
+  static int port, s;
+  pthread_t th, tt;
+  port = getenv("VF_PORT") ? atoi(getenv("VF_PORT")) : PORT;
+  signal(SIGPIPE, SIG_IGN);
+  plat_log("%s starting", VERSION);         /* first of all: it got here */
+  int ok = console_ok(fw, sizeof(fw));
+  plat_log("v0idFPS %s by v0idwalker-ai855, system software %s", VERSION, fw);
+  if(!ok) { plat_notify("made for 14.00 to 14.42, this console has %s. Nothing was changed", fw); return 1; }
+  plat_start();
+  if((s = listen_on(port)) < 0) {
+    stop_old(port);
+    for(int i = 0; i < 50 && (s = listen_on(port)) < 0; i++) usleep(100000);
+    if(s < 0) { plat_notify("port %d is in use", port); return 1; }
+  }
+  plat_log("listening on %d", port);
+  app_lock(); games_scan(); config_load(); g_active = g_open = g_autostart; app_unlock();
+  if(pthread_create(&th, NULL, web, &s)) { plat_notify("could not start its page"); return 1; }
+  plat_say(g_active ? "%s on, %d games. Port %d" : "%s ready, %d games. Open it in Media (port %d)", VERSION, ngames, port);
+  pthread_create(&tt, NULL, tile, &port);      /* slow, and may fail: on its own */
+  while(!quit) { app_lock(); int ms = watcher_step(); app_unlock(); usleep((useconds_t)ms * 1000); }
+  app_lock(); watcher_quit(); app_unlock();
+  plat_log("stopped");
+  return 0;
+}
