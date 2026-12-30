@@ -17,14 +17,14 @@
 typedef struct { uint64_t name; int32_t len, room; uint64_t obj; int32_t next, hash; } row_t;
 _Static_assert(sizeof(row_t) == ROW, "layout");
 
-enum { TO, UP, DOWN, NOT_BETWEEN };  /* TO x; at least x; at most x; x if 0 < value < y */
+enum { TO, UP, DOWN, NOT_BETWEEN, SCALE };  /* TO x; at least x; at most x; x if 0 < value < y; the resolution asked for */
 static const struct { const char *name; int group, isf; float lo, hi; int rule; float x, y; } want[UE_VARS] = {
   {"t.MaxFPS", UE_LIMIT, 1, 0, 1000, NOT_BETWEEN, 0, 61},
   {"rhi.SyncInterval", UE_LIMIT, 0, 0, 4, DOWN, 1, 0},
   {"r.Tonemapper.Sharpen", GFX_SHARP, 1, -1, 10, UP, 1, 0},
-  {"r.ScreenPercentage", GFX_RES, 1, 0, 400, UP, 100, 0},
-  {"r.SecondaryScreenPercentage.GameViewport", GFX_RES, 1, 0, 400, NOT_BETWEEN, 100, 100},
-  {"r.DynamicRes.OperationMode", GFX_RES, 0, 0, 2, TO, 0, 0},
+  {"r.ScreenPercentage", GFX_RES, 1, 0, 400, SCALE, 0, 0},
+  {"r.SecondaryScreenPercentage.GameViewport", GFX_MORE, 1, 0, 400, NOT_BETWEEN, 100, 100},
+  {"r.DynamicRes.OperationMode", GFX_MORE, 0, 0, 2, TO, 0, 0},
   {"r.MaxAnisotropy", GFX_TEX, 0, 0, 16, TO, 16, 0},
   {"r.MipMapLODBias", GFX_TEX, 1, -15, 15, DOWN, -0.5f, 0},
   {"r.Streaming.MipBias", GFX_TEX, 1, -15, 15, DOWN, 0, 0},
@@ -106,7 +106,11 @@ static int take(unreal_t *u, int pid, uint64_t at, const vma_t *m) {
 }
 
 /* What a setting should be, given what the game wants. */
-static float target(int i, float a) {
+static float target(int i, float a, int res) {
+  if(want[i].rule == SCALE) {                     /* 0 stands for "as the engine thinks", which is 100 */
+    float b = (a > 0 ? a : 100) * (float)res / 100;
+    return res > 100 ? (b < 100 ? 100 : b > 200 ? 200 : b) : b < 40 ? 40 : b;
+  }
   switch(want[i].rule) {
     case UP: return a < want[i].x ? want[i].x : a;
     case DOWN: return a > want[i].x ? want[i].x : a;
@@ -116,19 +120,21 @@ static float target(int i, float a) {
 }
 
 static void hold(unreal_t *u, int pid, int on) {
+  int res = on >> RES_SHIFT;
+  if(res && res != 100) on |= GFX_RES | (res > 100 ? GFX_MORE : 0);
   for(int i = 0; i < UE_VARS; i++) if(u->v[i].at) {
     uint32_t x[2], y[2]; int w = !!(on & want[i].group);
     if((!w && !u->v[i].on) || plat_read(pid, u->v[i].at, x, 8)) continue;
     if(!w) { x[0] = x[1] = u->v[i].was; plat_write_data(pid, u->v[i].at, x, 8); u->v[i].on = 0; plat_log("  %s back at %g", want[i].name, (double)value(u->v[i].was, want[i].isf)); continue; }
-    uint32_t held = bits_of(target(i, value(u->v[i].was, want[i].isf)), want[i].isf);
+    uint32_t held = bits_of(target(i, value(u->v[i].was, want[i].isf), res), want[i].isf);
     if(u->v[i].on && x[0] == held && x[1] == held) continue;
     if(x[0] != x[1]) continue;                   /* on its way from one thread to the other */
     float a = value(x[0], want[i].isf); if(!(a >= want[i].lo && a <= want[i].hi)) { u->v[i].at = 0; continue; }     /* gone */
-    if(!u->v[i].on || x[0] != held) u->v[i].was = x[0];
-    y[0] = y[1] = bits_of(target(i, a), want[i].isf);
+    if(!u->v[i].on || x[0] != u->v[i].put) u->v[i].was = x[0];       /* the game has set it since */
+    y[0] = y[1] = bits_of(target(i, value(u->v[i].was, want[i].isf), res), want[i].isf);
     if(y[0] != x[0] && plat_write_data(pid, u->v[i].at, y, 8)) continue;
-    if(!u->v[i].on) plat_log("  %s: %g, now %g", want[i].name, (double)a, (double)value(y[0], want[i].isf));
-    u->v[i].on = 1;
+    if(!u->v[i].on || y[0] != u->v[i].put) plat_log("  %s: %g, now %g", want[i].name, (double)a, (double)value(y[0], want[i].isf));
+    u->v[i].put = y[0]; u->v[i].on = 1;
   }
 }
 

@@ -1,6 +1,12 @@
 /* A pretend game. argv: root tid engine[ue|ue16|unity|none] flags
  * flags: x=code protected l=import table filled late m=import in another module
- *        c=closes after 1 s  n=no import  t=TV without 120 Hz */
+ *        c=closes after 1 s  n=no import  t=TV without 120 Hz
+ *        Q=import in three places  Z=import filled a second after the other
+ *        K, k=a clock like those of big engines, see big_clock
+ *        A=made for the PS5: pictures inside its command lists, it only reads the pad
+ *        X=asks which PS4 it runs on, a Pro  I=does not let its resolution be changed
+ *        Y=asks how big the TV is  O=has little memory to spare
+ *        J=its first function for pictures is never called */
 #define _GNU_SOURCE
 #include <stdint.h>
 #include <stdio.h>
@@ -65,7 +71,7 @@ static int Submit9(uint32_t n, uint32_t **d, uint32_t *s, uint32_t **c, uint32_t
   wrong += k != s[1] / 4 || disp != 2; return 0; }
 static void *handing_over(void *p) { (void)p; dcb[1000 - 64] = 0xc03e1000; for(uint32_t n = 0;; n++) { usleep(16000); uint32_t *d = dcb, s = 4000;
     badargs += ((int (*)(uint32_t, uint32_t **, uint32_t *, void *, void *, uint32_t, uint32_t, uint32_t, long))*(volatile uint64_t *)flip_slot)(1, &d, &s, NULL, NULL, 0x1234567, n & 1, 3, 0x123456789al) != 0; } }
-static uint64_t *brake_got; static int brake_kind;
+static uint64_t *brake_got, *pad_got; static int brake_kind;
 static void *own_engine(void *p) {
   double last = secs(); (void)p;
   for(;;) {
@@ -78,6 +84,7 @@ static void *own_engine(void *p) {
     last = secs();
     if(brake_kind != 3) vblank();
     badargs += ((int (*)(uint32_t, void *, void *, void *, void *, uint32_t, uint32_t, uint32_t, long))*(volatile uint64_t *)flip_slot)(1, (void *)11, (void *)12, (void *)13, (void *)14, 0x1234567, 2, 3, 0x123456789al) != 77;
+    if(pad_got) { badargs += ((int (*)(int, void *))*(volatile uint64_t *)pad_got)(5, (void *)99) != 78; flips--; }
   }
 }
 static void *flipping(void *p) {
@@ -109,6 +116,19 @@ static int aniso_a, aniso_b, aniso_q, fps_t; static int wrong_thread;
 static void Limits(int a, int b) { aniso_a = a; aniso_b = b; wrong_thread += !pthread_equal(pthread_self(), main_thread); }
 static void Quality(int a) { aniso_q = a; }
 static void Target(int a) { fps_t = a; }
+static int scr_w = 1920, scr_h = 1080, stiff; static int Width(void) { return scr_w; }
+static int Height(void) { return scr_h; }
+static void SetRes(int w, int h, int full, int hz) { wrong_thread += full != 1 || hz || !pthread_equal(pthread_self(), main_thread); if(!stiff) { scr_w = w; scr_h = h; } }
+static int which = -1, tv_w = -1, tv_h, pane_w, room = 200; static int Room(uint64_t *o) { *o = (uint64_t)room << 20; return 0; }
+static int ResStat(int h, uint32_t *o) { badargs += h != 0x1234567; o[0] = o[2] = 3840; o[1] = o[3] = 2160; o[4] = 60; return 0; } static int IsPro(void) { return 1; }
+/* A clock as some big engines have it: K = no step shorter than 1/30 s, k = the step is what the picture took */
+typedef struct { uint32_t ms, pic, before; float step, stepms, per, rest; } eng_clock; static eng_clock *ec; static float *least; static double ec_s;
+static void *big_clock(void *p) { double last = secs(); for(;;) { usleep(16600); double t = secs(), d = t - last; last = t; if(p && d < 1 / 30.) d = 1 / 30.; ec_s += d;
+    ec->before = ec->ms; ec->ms = (uint32_t)(ec_s * 1000); ec->rest = (float)(ec_s * 1000 - ec->ms); ec->pic++; ec->step = (float)d; ec->stepms = (float)d * 1000; ec->per = 1 / ec->step; } }
+/* What the video output knows: how many pictures it has shown */
+static int FlipStat(int h, uint64_t *o) { badargs += h != 0x1234567; memset(o, 0, 64); o[0] = (uint64_t)flips; return 0; }
+
+static int Dead(void) { badargs++; return 0; }
 int IsNeo(void) { neo++; return 0; }
 int main(int c, char **v) {
   if(c < 5) return 2;
@@ -140,9 +160,9 @@ int main(int c, char **v) {
         for(int j = 0; j < 2; j++) { uint8_t *z = w + 7 * j; int is_fn = j ^ fst; z[0] = 0x48; z[1] = 0x8d; z[2] = is_fn ? 0x35 : 0x3d; d = (int32_t)(two[is_fn] - (uint64_t)(z + 7)); memcpy(z + 3, &d, 4); }
         w[14] = 0xe8; memset(w + 15, 0, 4); tab[i] = tab[5 + i] = 0;
       }
-      static const char *const more[] = {"UnityEngine.Texture::SetGlobalAnisotropicFilteringLimits", "UnityEngine.QualitySettings::set_anisotropicFiltering", "UnityEngine.Application::set_targetFrameRate"};
-      void *to[] = {Limits, Quality, Target};
-      for(int i = 0; i < 3; i++, w += 19) {             /* a jump in the game's code to each */
+      static const char *const more[] = {"UnityEngine.Texture::SetGlobalAnisotropicFilteringLimits", "UnityEngine.QualitySettings::set_anisotropicFiltering", "UnityEngine.Application::set_targetFrameRate", "UnityEngine.Screen::get_width", "UnityEngine.Screen::get_height", "UnityEngine.Screen::SetResolution"};
+      void *to[] = {Limits, Quality, Target, Width, Height, SetRes}; stiff = !!strchr(f, 'I');
+      for(int i = 0; i < 6; i++, w += 19) {             /* a jump in the game's code to each */
         uint8_t *j = t + 0x7400 + 32 * i; j[0] = 0x48; j[1] = 0xb8; memcpy(j + 2, &to[i], 8); j[10] = 0xff; j[11] = 0xe0; strcpy(ro + 0x1000 + 80 * i, more[i]);
         uint64_t two[2] = {(uint64_t)(ro + 0x1000 + 80 * i), (uint64_t)j};
         for(int q = 0; q < 2; q++) { uint8_t *z = w + 7 * q; int is_fn = q ^ fst; z[0] = 0x48; z[1] = 0x8d; z[2] = is_fn ? 0x35 : 0x3d; d = (int32_t)(two[is_fn] - (uint64_t)(z + 7)); memcpy(z + 3, &d, 4); }
@@ -153,6 +173,8 @@ int main(int c, char **v) {
     nag = !!strchr(f, 'N'); setter = (void (*)(float))(q + 32); pthread_create(&th, NULL, registered, NULL);
   }
   if(strchr(f, 'W')) unreal();
+  if(strchr(f, 'K') || strchr(f, 'k')) { pthread_t th; ec = (eng_clock *)(got + 1000); ec_s = 100; ec->pic = 500; least = (float *)(got + 1100); if(strchr(f, 'K')) least[0] = least[1] = 1 / 30.f;
+    pthread_create(&th, NULL, big_clock, strchr(f, 'K') ? (void *)1 : NULL); }
   static uint64_t mgr_ptr;                            /* found through got[100] */
   if(strchr(f, 'T') || strchr(f, 'L') || strchr(f, 'R')) {
     const char *nm[] = {"UnityEngine.Time::get_time", "UnityEngine.Time::get_fixedDeltaTime", "UnityEngine.Time::set_fixedDeltaTime"};
@@ -192,19 +214,27 @@ int main(int c, char **v) {
     v[2], (unsigned long long)base, (unsigned long long)&SetFlipRate, (unsigned long long)&Open, (unsigned long long)&Supported, (unsigned long long)&Configure, (unsigned long long)&IsNeo);
   if(strchr(f, 'F') || strchr(f, 'G')) {
     int pad = !!strchr(f, 'G'); pthread_t th; flip_slot = &got[11]; *flip_slot = flip_real = pad ? (uint64_t)&Pad : (uint64_t)&Flip9;
-    fprintf(o, "sym %s %llx\n", pad ? "scePadReadState" : "sceGnmSubmitAndFlipCommandBuffers", (unsigned long long)flip_real);
-    if(strchr(f, 'P')) { *flip_slot = flip_real = (uint64_t)&Submit9; got[12] = (uint64_t)&RegBuffers; fprintf(o, "sym sceGnmSubmitAndFlipCommandBuffers %llx\nsym sceVideoOutRegisterBuffers %llx\nsym sceKernelMapFlexibleMemory %llx\nsym sceKernelMprotect %llx\n", (unsigned long long)flip_real, (unsigned long long)got[12], (unsigned long long)&MapFlex, (unsigned long long)&Mprot); pthread_create(&th, NULL, handing_over, NULL); }
+    fprintf(o, "sym %s %llx\n", pad ? "scePadReadState" : strchr(f, 'A') ? "sceAgcSuspendPoint" : strchr(f, 'J') ? "sceGnmSubmitDone" : "sceGnmSubmitAndFlipCommandBuffers", (unsigned long long)flip_real);
+    if(strchr(f, 'A')) { pad_got = &got[14]; *pad_got = (uint64_t)&Pad; fprintf(o, "sym scePadReadState %llx\nsym sceVideoOutGetFlipStatus %llx\n", (unsigned long long)&Pad, (unsigned long long)&FlipStat); }
+    if(strchr(f, 'J')) { got[13] = (uint64_t)&Dead; fprintf(o, "sym sceGnmSubmitAndFlipCommandBuffers %llx\n", (unsigned long long)got[13]); }      /* there, never called */
+    if(strchr(f, 'P')) { *flip_slot = flip_real = (uint64_t)&Submit9; got[12] = (uint64_t)&RegBuffers; fprintf(o, "sym sceGnmSubmitAndFlipCommandBuffers %llx\nsym sceVideoOutRegisterBuffers %llx\nsym sceKernelMapFlexibleMemory %llx\nsym sceKernelMprotect %llx\nsym sceKernelAvailableFlexibleMemorySize %llx\n", (unsigned long long)flip_real, (unsigned long long)got[12], (unsigned long long)&MapFlex, (unsigned long long)&Mprot, (unsigned long long)&Room); if(strchr(f, 'O')) room = 60; pthread_create(&th, NULL, handing_over, NULL); }
     else if(strpbrk(f, "12345")) { brake_kind = *strpbrk(f, "12345") - '0'; brake_got = &got[20]; brake_got[0] = (uint64_t)&USleep; brake_got[1] = (uint64_t)&NSleep; brake_got[2] = (uint64_t)&WaitVblank;
       fprintf(o, "sym sceKernelUsleep %llx\nsym nanosleep %llx\nsym sceVideoOutWaitVblank %llx\n", (unsigned long long)brake_got[0], (unsigned long long)brake_got[1], (unsigned long long)brake_got[2]); pthread_create(&th, NULL, own_engine, NULL); }
     else if(!strchr(f, 'H')) pthread_create(&th, NULL, flipping, pad ? (void *)1 : NULL);
   }
+  if(strchr(f, 'Y')) { got[17] = (uint64_t)&ResStat; fprintf(o, "sym sceVideoOutGetResolutionStatus %llx\n", (unsigned long long)&ResStat); }
+  if(strchr(f, 'X')) { got[16] = (uint64_t)&IsPro; fprintf(o, "sym sceKernelIsNeoMode %llx\n", (unsigned long long)&IsPro); }
   fclose(o); rename(q, p);
   uint64_t *slot = strchr(f, 'm') ? &mod[9] : &got[5];
   if(strchr(f, 'l')) usleep(700000);
+  if(strchr(f, 'Z')) { got[7] = (uint64_t)&Open; usleep(1000000); }
   if(!strchr(f, 'n')) *slot = (uint64_t)&SetFlipRate;
+  if(strchr(f, 'Q')) mod[9] = got[6] = (uint64_t)&SetFlipRate;
   got[7] = (uint64_t)&Open;
   if(strchr(f, 'l')) usleep(600000); else usleep(1500000);
   int h = ((int (*)(int, int, int, void *))got[7])(0xff, 0, 0, NULL), r = 0;
+  if(got[17]) { uint32_t o[12] = {0}; badargs += ((int (*)(int, uint32_t *))got[17])(0x1234567, o) != 0 || o[4] != 60; tv_w = (int)o[0]; tv_h = (int)o[1]; pane_w = (int)o[2]; }
+  if(got[16]) which = ((int (*)(void))got[16])();
   if(strstr(f, "FP")) { uint32_t at[12] = {0x80000000, 0, 0, 1920, 1080, 1920}; badargs += ((int (*)(int, int, const uint64_t *, int, const uint32_t *))got[12])(h, 0, shots, 2, at) != 5; }
   if(*slot) r = ((int (*)(int, int))*slot)(h, 1);
   unsigned sum = 0; if(!strchr(f, 'E')) for(size_t i = 0; i < text; i++) sum = sum * 31 + t[i];
@@ -220,6 +250,8 @@ int main(int c, char **v) {
     if(ch == 'p') { printf("%d %d %d %d\n", lists1, lists3, wrong, badargs); lists1 = lists3 = 0; fflush(stdout); }
     if(ch == 'b') { printf("%d %d\n", brake_got[0] == (uint64_t)&USleep && brake_got[1] == (uint64_t)&NSleep && brake_got[2] == (uint64_t)&WaitVblank, badargs); fflush(stdout); }
     if(ch == 'r') { printf("%d %d %d\n", rate, badargs, *flip_slot == flip_real || *flip_slot == (uint64_t)t + text - 32); fflush(stdout); }
+    if(ch == 'z') { printf("%d %d %d %d %d %d %d\n", scr_w, scr_h, wrong_thread, which, tv_w, tv_h, pane_w); fflush(stdout); }
+    if(ch == 'k') { puts(least[0] == least[1] && (least[0] == 1 / 30.f || !least[0]) ? "untouched" : "changed"); fflush(stdout); }
     if(ch == 't') { printf("%f\n", 1 / (double)clk[0].step); fflush(stdout); }
     if(ch == 'x') { puts(decoy[0].step == 1 / 30.f ? "decoys fine" : "decoy changed"); fflush(stdout); }
     if(ch == 'v') { int a = uneven, b = pics; sleep(8); printf("%f %d %d\n", 1 / (double)sup[0].step, uneven - a, pics - b); fflush(stdout); }

@@ -11,9 +11,11 @@ typedef struct { uint64_t start, end; int prot; } vma_t;
 typedef struct { int pid; char tid[10]; } proc_t;
 void     plat_log(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 void     plat_notify(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+void     plat_banner(const char *text);              /* the same, exactly as it is */
 /* a notice on the screen only if they were turned on; plat_notify is for what cannot wait */
 #define plat_say(...) do { if(g_notices) plat_notify(__VA_ARGS__); else plat_log(__VA_ARGS__); } while(0)
 void     plat_start(void);
+int      plat_temp(void);                            /* the hotter one of the two chips, in degrees, -1 = unknown */
 uint64_t plat_ms(void);
 int      plat_lang(void);                            /* language of the system, its own number, -1 = unknown */
 int      plat_procs(proc_t *out, int max);          /* processes of games */

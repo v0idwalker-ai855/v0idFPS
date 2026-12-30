@@ -3,7 +3,7 @@
 # 27 December 2026 or later: v0.50 does not know 14.23, 14.40 and 14.42.
 #   PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk make     -> v0idFPS_v<version>.elf
 #   make check                                    -> tests, on a Linux PC
-SRC := src/main.c src/watch.c src/unity.c src/icall.c src/unreal.c src/titles.c src/assets.c src/notices.c
+SRC := src/main.c src/watch.c src/unity.c src/icall.c src/unreal.c src/clock.c src/update.c src/titles.c src/assets.c src/notices.c
 FLAGS := -O2 -Wall -Wextra -Wno-format-truncation -Isrc
 OUT := v0idFPS_v$(shell sed -n 's/^.define VERSION "\(.*\)"/\1/p' src/main.h).elf
 all: $(OUT)
@@ -19,8 +19,11 @@ src/assets.c: src/lang.txt tools/lang.py src/ui.html src/icon0.png tools/embed.p
 # needs LLVM 18 with AMDGPU; the result is in the repository
 gpu:
 	python3 gpu/build.py
+# what the update button of the app reads, to be sent to the repository with a release
+update: $(OUT)
+	python3 tools/update.py $(OUT)
 check: src/assets.c
 	python3 tests/run.py
 clean:
 	rm -f $(OUT) src/assets.c src/notices.c
-.PHONY: all check clean gpu
+.PHONY: all update check clean gpu

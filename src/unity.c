@@ -157,7 +157,7 @@ static void measure(unity_t *u, int pid, uint64_t now) {
     if(p > real * 0.9 && p < real * 1.1) {       /* not in slow motion, nor over a pause */
       float was = u->hz; u->hz = (float)(n / real);
       if(was < 1 || fabsf(u->hz - was) > 5) plat_log("measured: bodies move %.1f times a second, pictures %.1f", (double)u->hz, 1.0 / (double)u->pic);
-      float want = u->pic < 0.0115f ? UNITY_STEP / 2 : u->pic > 0.0135f ? UNITY_STEP : u->want;       /* at 120 Hz, 120 */
+      float want = u->pic > 0.006f && u->pic < 0.0115f ? UNITY_STEP / 2 : u->pic > 0.0135f ? UNITY_STEP : u->want;       /* at 120 Hz, 120; more than that is only a loading screen */
       if(want != u->want && c[0].step == u->want && !lay(pid, u->at, c[0].step, want)) { u->want = want; plat_log("movement clock: %.1f a second, as the pictures", 1.0 / (double)want); }
     }
   }

@@ -2,6 +2,7 @@
 /src/assets.c
 /src/notices.c
 *.elf
+!/update/*.elf
 *.o
 __pycache__/
 # never titles, game files or keys

@@ -14,6 +14,7 @@
 #include "game.h"
 #include "lang.h"
 #include "main.h"
+#include "update.h"
 
 static volatile int quit;
 static char fw[16];
@@ -44,13 +45,13 @@ static void reply(int fd, int code, const char *type, const void *b, size_t n) {
 static void state_json(int fd) {
   str_t s = {0};
   app_lock();
-  add(&s, "{\"version\":\"%s\",\"fw\":\"%s\",\"active\":%d,\"autostart\":%d,\"notices\":%d,\"lang\":\"%s\",\"sys\":\"%s\",\"games\":[", VERSION, fw, g_active, g_autostart, g_notices, g_lang, lang_system());
+  add(&s, "{\"version\":\"%s\",\"fw\":\"%s\",\"active\":%d,\"autostart\":%d,\"notices\":%d,\"temp\":%d,\"hot\":%d,\"lang\":\"%s\",\"sys\":\"%s\",\"games\":[", VERSION, fw, g_active, g_autostart, g_notices, g_temp, g_hot, g_lang, lang_system());
   for(int i = 0; i < ngames; i++) {
     game_t *g = &games[i];
     add(&s, "%s{\"id\":\"%s\",\"name\":", i ? "," : "", g->tid); add_str(&s, g->name);
     add(&s, ",\"ver\":"); add_str(&s, g->ver);
-    add(&s, ",\"on\":%d,\"live\":%d,\"hz120\":%d,\"bad\":%d,\"engine\":%d,\"state\":%d,\"hz\":%d,\"smooth\":%d,\"sm\":%d,\"smhz\":%d,\"fps\":%d,\"own\":%d,\"met\":%d,\"gfx\":%d,\"gcan\":%d,\"sh\":%d,\"gs\":%d,\"running\":%d,\"icon\":%d}",
-        game_on(g), g->live, g->hz120, g->bad, g->engine, g->state, g->hz_state, g->smooth != 2, g->sm_state, g->sm_hz, g->fps, g->own_limit, g->met, g->gfx, g->gfx_can, g->sharp, g->gfx_state, g->running, !!g->icon[0]);
+    add(&s, ",\"on\":%d,\"live\":%d,\"hz120\":%d,\"bad\":%d,\"engine\":%d,\"state\":%d,\"hz\":%d,\"smooth\":%d,\"sm\":%d,\"smhz\":%d,\"fps\":%d,\"own\":%d,\"met\":%d,\"gfx\":%d,\"res\":%d,\"rs\":%d,\"gcan\":%d,\"sh\":%d,\"gs\":%d,\"running\":%d,\"icon\":%d}",
+        game_on(g), g->live, g->hz120, g->bad, g->engine, g->state, g->hz_state, g->smooth != 2, g->sm_state, g->sm_hz, g->fps, g->own_limit, g->met, g->gfx, g->res ? g->res : 100, g->res_state, g->gfx_can, g->sharp, g->gfx_state, g->running, !!g->icon[0]);
   }
   app_unlock();
   add(&s, "]}");
@@ -79,7 +80,8 @@ static void set(const char *url) {
   else if(!strcmp(k, "lang")) { snprintf(g_lang, sizeof(g_lang), "%s", v); if(strcmp(say()->code, g_lang)) g_lang[0] = 0; }          /* "auto" too */
   else if(!strcmp(k, "autostart")) g_autostart = !!n;
   else if(!strcmp(k, "notices")) g_notices = !!n;
-  else if(g && !strcmp(k, "gfx")) { g_open = 1; g->gfx = n & 15; plat_log("%s: picture %d", g->tid, g->gfx); }
+  else if(g && !strcmp(k, "gfx")) { g_open = 1; g->gfx = n & 13; plat_log("%s: picture %d", g->tid, g->gfx); }
+  else if(g && !strcmp(k, "res") && n >= 50 && n <= 150) { g_open = 1; g->res = n == 100 ? 0 : n; plat_log("%s: resolution %d%%", g->tid, n); }
   else if(!strcmp(k, "rescan")) games_scan();
   else if(g && !strcmp(k, "hz120")) g->hz120 = !!n;
   else if(g && !strcmp(k, "smooth")) { g->smooth = n ? 0 : 2; plat_log("%s: movement at 60 %s", g->tid, n ? "on" : "off"); }
@@ -103,6 +105,22 @@ static void log_of(int fd) {
   free(b); if(f) fclose(f);
 }
 
+/* The page brings a new version. */
+static void update(int fd, const char *url, const char *r, size_t n) {
+  char ver[16] = "", sha[72] = ""; const char *len = strcasestr(r, "\r\nContent-Length:"), *body = strstr(r, "\r\n\r\n"), *why = "bad request";
+  size_t size = len ? strtoul(len + 17, NULL, 10) : 0; uint8_t *b = size && body && size <= UPDATE_MAX ? malloc(size) : NULL;
+  arg(url, "v", ver, sizeof(ver)); arg(url, "h", sha, sizeof(sha));
+  if(b) {
+    size_t k = n - (size_t)(body + 4 - r); ssize_t q;
+    if(k > size) k = size;
+    memcpy(b, body + 4, k);
+    while(k < size && (q = recv(fd, b + k, size - k, 0)) > 0) k += (size_t)q;
+    why = k == size ? update_take(b, size, ver, sha) : "cut off";
+    free(b);
+  }
+  if(why) { plat_log("update: %s", why); reply(fd, 400, "text/plain", why, strlen(why)); } else reply(fd, 200, "text/plain", "ok", 2);
+}
+
 static void serve(int fd) {
   char r[2048], m[8] = "", url[256] = ""; size_t n = 0; ssize_t k;
   struct timeval tv = {5, 0};
@@ -117,6 +135,7 @@ static void serve(int fd) {
   else if(!strcmp(m, "GET") && !strncmp(url, "/icon/", 6) && strlen(url) == 15) icon_of(fd, url + 6);
   else if(!strcmp(m, "GET") && !strcmp(url, "/log")) log_of(fd);
   else if(post && !strncmp(url, "/api/set?", 9)) { set(url); state_json(fd); }
+  else if(post && !strncmp(url, "/api/update?", 12)) update(fd, url, r, n);
   else if(post && !strcmp(url, "/api/quit")) { reply(fd, 200, "text/plain", "ok", 2); quit = 1; }
   else reply(fd, 404, "text/plain", "not found", 9);
 }
@@ -130,7 +149,10 @@ static void *web(void *p) {
 
 static void *tile(void *p) {
   int t = tile_install(*(int *)p, icon_png, icon_png_len);
-  if(t > 0) plat_say("its icon is in Media now");
+  if(t >= 0) {               /* always shown, whatever the notices are set to: it says that the file arrived */
+    char m[256]; snprintf(m, sizeof(m), "v0idFPS %s\n%s\nCreated by v0idwalker-ai855", VERSION, t == 2 ? say()->updated : say()->installed);
+    plat_banner(m); plat_log("%s", t == 2 ? "updated" : t ? "installed, its icon is in Media now" : "installed already");
+  }
   if(t < 0) plat_notify("no icon. Open http://127.0.0.1:%d in the browser", *(int *)p);
   return NULL;
 }
@@ -165,6 +187,7 @@ int main(void) {
   plat_log("v0idFPS %s by v0idwalker-ai855, system software %s", VERSION, fw);
   if(!ok) { plat_notify("made for 14.00 to 14.42, this console has %s. Nothing was changed", fw); return 1; }
   plat_start();
+  if(update_kept()) return 0;
   if((s = listen_on(port)) < 0) {
     stop_old(port);
     for(int i = 0; i < 50 && (s = listen_on(port)) < 0; i++) usleep(100000);
@@ -173,9 +196,13 @@ int main(void) {
   plat_log("listening on %d", port);
   app_lock(); games_scan(); config_load(); g_active = g_open = g_autostart; app_unlock();
   if(pthread_create(&th, NULL, web, &s)) { plat_notify("could not start its page"); return 1; }
-  plat_say(g_active ? "%s on, %d games. Port %d" : "%s ready, %d games. Open it in Media (port %d)", VERSION, ngames, port);
+  plat_log(g_active ? "%s on, %d games. Port %d" : "%s ready, %d games. Open it in Media (port %d)", VERSION, ngames, port);
   pthread_create(&tt, NULL, tile, &port);      /* slow, and may fail: on its own */
-  while(!quit) { app_lock(); int ms = watcher_step(); app_unlock(); usleep((useconds_t)ms * 1000); }
+  uint64_t good = plat_ms() + (getenv("VF_GOOD") ? 500 : 60000);
+  while(!quit) {
+    app_lock(); int ms = watcher_step(); app_unlock(); usleep((useconds_t)ms * 1000);
+    if(good && plat_ms() > good) { good = 0; update_good(); }
+  }
   app_lock(); watcher_quit(); app_unlock();
   plat_log("stopped");
   return 0;

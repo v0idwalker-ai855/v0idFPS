@@ -1,5 +1,5 @@
 # One language each: code|its own name, then the texts in the order of KEYS
-KEYS log logok sm smnote mv mea go ot more hint1 hint0 l2 l3 fw auto scan games none hz hznote s_lift s_nolim s_fail s_off s_wait r_none r_bad fast by lost lang pic sharp full tex noblur nopic heavy notices still credits thanks
+KEYS log logok sm smnote mv mea go ot more hint1 hint0 l2 l3 fw auto scan games none hz hznote s_lift s_nolim s_fail s_off s_wait r_none r_bad fast by lost lang pic sharp res tex noblur nopic heavy notices still credits thanks inst upd u_chk u_none u_get u_busy u_fail hot perf bal qual noen
 en|English
 Copy the log
 Log copied
@@ -34,7 +34,7 @@ No connection to v0idFPS. Send the file again.
 Language
 Graphics
 Sharper picture
-Full internal resolution
+Internal resolution
 Sharper textures
 No motion blur
 This game has an engine of its own: only its FPS can be improved for now.
@@ -43,6 +43,18 @@ Notices on screen
 Still at 30: the limit is inside the game, or it cannot go faster
 Credits
 Thanks to
+Installed
+Updated
+Check for updates
+You have the latest version
+Update to
+Updating…
+Could not update. Check the connection and try again.
+Too hot: games go back to 30 until the console cools down
+Performance
+Balanced
+Quality
+Not available with this game's engine
 zh|简体中文
 复制日志
 日志已复制
@@ -77,7 +89,7 @@ zh|简体中文
 语言
 画面
 更清晰的画面
-完整内部分辨率
+内部分辨率
 更清晰的纹理
 关闭动态模糊
 此游戏使用自有引擎：目前只能改善 FPS。
@@ -86,6 +98,18 @@ zh|简体中文
 仍为 30：限制在游戏内部，或无法更快
 鸣谢
 感谢
+已安装
+已更新
+检查更新
+已是最新版本
+更新到
+正在更新…
+无法更新。请检查网络后重试。
+温度过高：主机降温前，游戏恢复为 30 帧
+性能
+均衡
+画质
+此游戏的引擎不支持
 hi|हिन्दी
 लॉग कॉपी करें
 लॉग कॉपी हो गया
@@ -120,7 +144,7 @@ v0idFPS से कनेक्शन नहीं है। फ़ाइल फ�
 भाषा
 ग्राफ़िक्स
 ज़्यादा साफ़ तस्वीर
-पूरा आंतरिक रिज़ॉल्यूशन
+आंतरिक रिज़ॉल्यूशन
 ज़्यादा साफ़ टेक्सचर
 मोशन ब्लर बंद
 इस गेम का अपना इंजन है: अभी केवल इसका FPS बेहतर हो सकता है।
@@ -129,6 +153,18 @@ v0idFPS से कनेक्शन नहीं है। फ़ाइल फ�
 अब भी 30: सीमा गेम के अंदर है, या यह और तेज़ नहीं चल सकता
 श्रेय
 धन्यवाद
+इंस्टॉल हो गया
+अपडेट हो गया
+अपडेट देखें
+आपके पास नवीनतम संस्करण है
+इस संस्करण में अपडेट करें:
+अपडेट हो रहा है…
+अपडेट नहीं हो सका। कनेक्शन जाँचकर फिर कोशिश करें।
+बहुत गर्म: कंसोल ठंडा होने तक गेम 30 पर रहेंगे
+प्रदर्शन
+संतुलित
+गुणवत्ता
+इस गेम के इंजन में उपलब्ध नहीं
 es|Español
 Copiar el registro
 Registro copiado
@@ -163,7 +199,7 @@ Sin conexión con v0idFPS. Envía el archivo otra vez.
 Idioma
 Gráficos
 Imagen más nítida
-Resolución interna completa
+Resolución interna
 Texturas más nítidas
 Sin desenfoque de movimiento
 Este juego tiene motor propio: por ahora solo se pueden mejorar sus FPS.
@@ -172,6 +208,18 @@ Avisos en pantalla
 Sigue a 30: el límite está dentro del juego, o no puede ir más rápido
 Créditos
 Gracias a
+Instalado
+Actualizado
+Buscar actualizaciones
+Tienes la última versión
+Actualizar a
+Actualizando…
+No se pudo actualizar. Revisa la conexión e inténtalo de nuevo.
+Demasiado calor: los juegos vuelven a 30 hasta que la consola se enfríe
+Rendimiento
+Equilibrado
+Calidad
+No disponible con el motor de este juego
 ar|العربية
 نسخ السجل
 تم نسخ السجل
@@ -206,7 +254,7 @@ ar|العربية
 اللغة
 الرسومات
 صورة أوضح
-دقة داخلية كاملة
+الدقة الداخلية
 خامات أوضح
 بدون ضبابية الحركة
 لهذه اللعبة محرك خاص: يمكن حاليًا تحسين الإطارات فقط.
@@ -215,6 +263,18 @@ ar|العربية
 ما زالت عند 30: الحد داخل اللعبة، أو لا يمكنها أن تكون أسرع
 شكر وتقدير
 شكرًا لـ
+تم التثبيت
+تم التحديث
+البحث عن تحديثات
+لديك أحدث إصدار
+التحديث إلى
+جارٍ التحديث…
+تعذّر التحديث. تحقق من الاتصال وحاول مرة أخرى.
+الحرارة مرتفعة: تعود الألعاب إلى 30 حتى يبرد الجهاز
+الأداء
+متوازن
+الجودة
+غير متاح مع محرك هذه اللعبة
 fr|Français
 Copier le journal
 Journal copié
@@ -249,7 +309,7 @@ Pas de connexion à v0idFPS. Renvoyez le fichier.
 Langue
 Graphismes
 Image plus nette
-Résolution interne complète
+Résolution interne
 Textures plus nettes
 Sans flou de mouvement
 Ce jeu a son propre moteur : pour l’instant, seuls ses FPS peuvent être améliorés.
@@ -258,6 +318,18 @@ Notifications à l’écran
 Toujours à 30 : la limite est dans le jeu, ou il ne peut pas aller plus vite
 Crédits
 Merci à
+Installé
+Mis à jour
+Rechercher des mises à jour
+Vous avez la dernière version
+Mettre à jour vers
+Mise à jour…
+Mise à jour impossible. Vérifiez la connexion et réessayez.
+Trop chaud : les jeux repassent à 30 le temps que la console refroidisse
+Performance
+Équilibré
+Qualité
+Indisponible avec le moteur de ce jeu
 bn|বাংলা
 লগ কপি করুন
 লগ কপি হয়েছে
@@ -292,7 +364,7 @@ v0idFPS-এর সঙ্গে সংযোগ নেই। ফাইলটি �
 ভাষা
 গ্রাফিক্স
 আরও স্পষ্ট ছবি
-পূর্ণ অভ্যন্তরীণ রেজোলিউশন
+অভ্যন্তরীণ রেজোলিউশন
 আরও স্পষ্ট টেক্সচার
 মোশন ব্লার ছাড়া
 এই গেমের নিজস্ব ইঞ্জিন আছে: আপাতত শুধু FPS উন্নত করা যায়।
@@ -301,6 +373,18 @@ v0idFPS-এর সঙ্গে সংযোগ নেই। ফাইলটি �
 এখনও 30: সীমা গেমের ভেতরে, অথবা এটি আরও দ্রুত চলতে পারে না
 কৃতিত্ব
 ধন্যবাদ
+ইনস্টল হয়েছে
+আপডেট হয়েছে
+আপডেট খুঁজুন
+আপনার কাছে সর্বশেষ সংস্করণ আছে
+এই সংস্করণে আপডেট করুন:
+আপডেট হচ্ছে…
+আপডেট করা যায়নি। সংযোগ দেখে আবার চেষ্টা করুন।
+অতিরিক্ত গরম: কনসোল ঠান্ডা না হওয়া পর্যন্ত গেম 30-এ চলবে
+পারফরম্যান্স
+ভারসাম্য
+গুণমান
+এই গেমের ইঞ্জিনে পাওয়া যায় না
 pt|Português
 Copiar o registro
 Registro copiado
@@ -335,7 +419,7 @@ Sem conexão com o v0idFPS. Envie o arquivo de novo.
 Idioma
 Gráficos
 Imagem mais nítida
-Resolução interna completa
+Resolução interna
 Texturas mais nítidas
 Sem desfoque de movimento
 Este jogo tem motor próprio: por enquanto só dá para melhorar o FPS.
@@ -344,6 +428,18 @@ Avisos na tela
 Continua em 30: o limite está dentro do jogo, ou ele não consegue ir mais rápido
 Créditos
 Obrigado a
+Instalado
+Atualizado
+Procurar atualizações
+Você tem a versão mais recente
+Atualizar para
+Atualizando…
+Não foi possível atualizar. Verifique a conexão e tente de novo.
+Quente demais: os jogos voltam a 30 até o console esfriar
+Desempenho
+Equilibrado
+Qualidade
+Indisponível com o motor deste jogo
 ru|Русский
 Скопировать журнал
 Журнал скопирован
@@ -378,7 +474,7 @@ ru|Русский
 Язык
 Графика
 Более чёткая картинка
-Полное внутреннее разрешение
+Внутреннее разрешение
 Более чёткие текстуры
 Без размытия в движении
 У этой игры свой движок: пока можно улучшить только FPS.
@@ -387,6 +483,18 @@ ru|Русский
 По-прежнему 30: ограничение внутри игры или она не может работать быстрее
 Авторы
 Спасибо
+Установлено
+Обновлено
+Проверить обновления
+У вас последняя версия
+Обновить до
+Обновление…
+Не удалось обновить. Проверьте соединение и повторите.
+Перегрев: игры вернутся к 30, пока консоль не остынет
+Производительность
+Баланс
+Качество
+Недоступно для движка этой игры
 ur|اردو
 لاگ کاپی کریں
 لاگ کاپی ہو گیا
@@ -421,7 +529,7 @@ v0idFPS سے رابطہ نہیں۔ فائل دوبارہ بھیجیں۔
 زبان
 گرافکس
 زیادہ واضح تصویر
-مکمل اندرونی ریزولیوشن
+اندرونی ریزولوشن
 زیادہ واضح ٹیکسچر
 موشن بلر کے بغیر
 اس گیم کا اپنا انجن ہے: فی الحال صرف FPS بہتر ہو سکتا ہے۔
@@ -430,6 +538,18 @@ v0idFPS سے رابطہ نہیں۔ فائل دوبارہ بھیجیں۔
 اب بھی 30: حد گیم کے اندر ہے، یا یہ مزید تیز نہیں چل سکتی
 کریڈٹس
 شکریہ
+انسٹال ہو گیا
+اپ ڈیٹ ہو گیا
+اپ ڈیٹس دیکھیں
+آپ کے پاس تازہ ترین ورژن ہے
+اس ورژن پر اپ ڈیٹ کریں:
+اپ ڈیٹ ہو رہا ہے…
+اپ ڈیٹ نہیں ہو سکا۔ کنکشن دیکھ کر دوبارہ کوشش کریں۔
+بہت گرم: کنسول ٹھنڈا ہونے تک گیمز 30 پر رہیں گی
+کارکردگی
+متوازن
+معیار
+اس گیم کے انجن میں دستیاب نہیں
 id|Bahasa Indonesia
 Salin log
 Log disalin
@@ -464,7 +584,7 @@ Tidak terhubung ke v0idFPS. Kirim filenya lagi.
 Bahasa
 Grafis
 Gambar lebih tajam
-Resolusi internal penuh
+Resolusi internal
 Tekstur lebih tajam
 Tanpa blur gerakan
 Game ini punya engine sendiri: untuk saat ini hanya FPS-nya yang bisa ditingkatkan.
@@ -473,6 +593,18 @@ Pemberitahuan di layar
 Masih 30: batasnya ada di dalam game, atau tidak bisa lebih cepat
 Kredit
 Terima kasih kepada
+Terpasang
+Diperbarui
+Periksa pembaruan
+Anda memiliki versi terbaru
+Perbarui ke
+Memperbarui…
+Tidak dapat memperbarui. Periksa koneksi lalu coba lagi.
+Terlalu panas: game kembali ke 30 sampai konsol dingin
+Performa
+Seimbang
+Kualitas
+Tidak tersedia untuk mesin game ini
 de|Deutsch
 Protokoll kopieren
 Protokoll kopiert
@@ -507,7 +639,7 @@ Keine Verbindung zu v0idFPS. Sende die Datei erneut.
 Sprache
 Grafik
 Schärferes Bild
-Volle interne Auflösung
+Interne Auflösung
 Schärfere Texturen
 Keine Bewegungsunschärfe
 Dieses Spiel hat eine eigene Engine: Vorerst lassen sich nur die FPS verbessern.
@@ -516,6 +648,18 @@ Hinweise auf dem Bildschirm
 Weiterhin 30: Das Limit steckt im Spiel, oder es kann nicht schneller
 Mitwirkende
 Dank an
+Installiert
+Aktualisiert
+Nach Updates suchen
+Du hast die neueste Version
+Aktualisieren auf
+Wird aktualisiert…
+Update nicht möglich. Verbindung prüfen und erneut versuchen.
+Zu heiß: Spiele laufen mit 30, bis die Konsole abkühlt
+Leistung
+Ausgewogen
+Qualität
+Mit der Engine dieses Spiels nicht möglich
 ja|日本語
 ログをコピー
 コピーしました
@@ -550,7 +694,7 @@ v0idFPSに接続できません。ファイルをもう一度送信してくだ�
 言語
 グラフィック
 より鮮明な映像
-フル内部解像度
+内部解像度
 より鮮明なテクスチャ
 モーションブラーなし
 このゲームは独自エンジンです：今のところFPSのみ改善できます。
@@ -559,6 +703,18 @@ v0idFPSに接続できません。ファイルをもう一度送信してくだ�
 30のままです：制限がゲーム内部にあるか、これ以上速くできません
 クレジット
 感謝
+インストール完了
+アップデート完了
+アップデートを確認
+最新バージョンです
+次のバージョンに更新:
+更新中…
+更新できませんでした。接続を確認して、もう一度お試しください。
+高温です。本体が冷えるまでゲームは 30 に戻ります
+パフォーマンス
+バランス
+画質
+このゲームのエンジンでは使えません
 vi|Tiếng Việt
 Sao chép nhật ký
 Đã sao chép nhật ký
@@ -593,7 +749,7 @@ Không kết nối được với v0idFPS. Hãy gửi lại tệp.
 Ngôn ngữ
 Đồ họa
 Hình ảnh sắc nét hơn
-Độ phân giải nội bộ đầy đủ
+Độ phân giải bên trong
 Họa tiết sắc nét hơn
 Không nhòe chuyển động
 Trò chơi này có engine riêng: hiện chỉ có thể cải thiện FPS.
@@ -602,6 +758,18 @@ Thông báo trên màn hình
 Vẫn ở 30: giới hạn nằm trong trò chơi, hoặc không thể chạy nhanh hơn
 Ghi công
 Cảm ơn
+Đã cài đặt
+Đã cập nhật
+Kiểm tra cập nhật
+Bạn đang dùng phiên bản mới nhất
+Cập nhật lên
+Đang cập nhật…
+Không thể cập nhật. Hãy kiểm tra kết nối rồi thử lại.
+Quá nóng: trò chơi trở về 30 cho đến khi máy nguội
+Hiệu năng
+Cân bằng
+Chất lượng
+Không dùng được với engine của trò chơi này
 tr|Türkçe
 Günlüğü kopyala
 Günlük kopyalandı
@@ -636,7 +804,7 @@ v0idFPS bağlantısı yok. Dosyayı yeniden gönder.
 Dil
 Grafik
 Daha net görüntü
-Tam iç çözünürlük
+İç çözünürlük
 Daha net dokular
 Hareket bulanıklığı yok
 Bu oyunun kendi motoru var: şimdilik yalnızca FPS’i iyileştirilebilir.
@@ -645,6 +813,18 @@ Ekran bildirimleri
 Hâlâ 30: sınır oyunun içinde ya da daha hızlı çalışamıyor
 Emeği geçenler
 Teşekkürler
+Yüklendi
+Güncellendi
+Güncellemeleri denetle
+En son sürümü kullanıyorsun
+Şu sürüme güncelle:
+Güncelleniyor…
+Güncellenemedi. Bağlantıyı kontrol edip yeniden dene.
+Çok sıcak: konsol soğuyana kadar oyunlar 30 değerine döner
+Performans
+Dengeli
+Kalite
+Bu oyunun motorunda kullanılamaz
 ko|한국어
 로그 복사
 로그를 복사했습니다
@@ -679,7 +859,7 @@ v0idFPS에 연결할 수 없습니다. 파일을 다시 보내세요.
 언어
 그래픽
 더 선명한 화면
-전체 내부 해상도
+내부 해상도
 더 선명한 텍스처
 모션 블러 없음
 이 게임은 자체 엔진을 사용합니다: 지금은 FPS만 개선할 수 있습니다.
@@ -688,6 +868,18 @@ v0idFPS에 연결할 수 없습니다. 파일을 다시 보내세요.
 여전히 30: 제한이 게임 안에 있거나 더 빨라질 수 없습니다
 만든 사람들
 감사합니다
+설치됨
+업데이트됨
+업데이트 확인
+최신 버전입니다
+다음 버전으로 업데이트:
+업데이트 중…
+업데이트하지 못했습니다. 연결을 확인하고 다시 시도하세요.
+너무 뜨겁습니다: 본체가 식을 때까지 게임이 30으로 돌아갑니다
+성능
+균형
+품질
+이 게임의 엔진에서는 사용할 수 없습니다
 it|Italiano
 Copia il registro
 Registro copiato
@@ -722,7 +914,7 @@ Nessuna connessione a v0idFPS. Invia di nuovo il file.
 Lingua
 Grafica
 Immagine più nitida
-Risoluzione interna completa
+Risoluzione interna
 Texture più nitide
 Senza sfocatura di movimento
 Questo gioco ha un motore proprio: per ora si possono migliorare solo gli FPS.
@@ -731,6 +923,18 @@ Avvisi sullo schermo
 Ancora a 30: il limite è dentro il gioco, o non può andare più veloce
 Crediti
 Grazie a
+Installato
+Aggiornato
+Cerca aggiornamenti
+Hai l'ultima versione
+Aggiorna a
+Aggiornamento…
+Impossibile aggiornare. Controlla la connessione e riprova.
+Troppo caldo: i giochi tornano a 30 finché la console non si raffredda
+Prestazioni
+Bilanciato
+Qualità
+Non disponibile con il motore di questo gioco
 fa|فارسی
 کپی گزارش
 گزارش کپی شد
@@ -765,7 +969,7 @@ fa|فارسی
 زبان
 گرافیک
 تصویر واضح‌تر
-وضوح داخلی کامل
+وضوح داخلی
 بافت‌های واضح‌تر
 بدون تاری حرکت
 این بازی موتور اختصاصی دارد: فعلاً فقط FPS آن بهتر می‌شود.
@@ -774,6 +978,18 @@ fa|فارسی
 هنوز ۳۰: محدودیت داخل بازی است یا نمی‌تواند سریع‌تر باشد
 دست‌اندرکاران
 با تشکر از
+نصب شد
+به‌روزرسانی شد
+بررسی به‌روزرسانی
+آخرین نسخه را دارید
+به‌روزرسانی به
+در حال به‌روزرسانی…
+به‌روزرسانی نشد. اتصال را بررسی کنید و دوباره امتحان کنید.
+بیش از حد داغ: تا خنک شدن کنسول، بازی‌ها به ۳۰ برمی‌گردند
+عملکرد
+متعادل
+کیفیت
+با موتور این بازی در دسترس نیست
 th|ไทย
 คัดลอกบันทึก
 คัดลอกบันทึกแล้ว
@@ -808,7 +1024,7 @@ th|ไทย
 ภาษา
 กราฟิก
 ภาพคมชัดขึ้น
-ความละเอียดภายในเต็มที่
+ความละเอียดภายใน
 พื้นผิวคมชัดขึ้น
 ไม่มีภาพเบลอจากการเคลื่อนไหว
 เกมนี้ใช้เอนจินของตัวเอง: ตอนนี้ปรับปรุงได้เฉพาะ FPS
@@ -817,6 +1033,18 @@ th|ไทย
 ยังอยู่ที่ 30: ลิมิตอยู่ในตัวเกม หรือเร็วกว่านี้ไม่ได้
 เครดิต
 ขอบคุณ
+ติดตั้งแล้ว
+อัปเดตแล้ว
+ตรวจหาอัปเดต
+คุณใช้เวอร์ชันล่าสุดแล้ว
+อัปเดตเป็น
+กำลังอัปเดต…
+อัปเดตไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง
+ร้อนเกินไป: เกมจะกลับไปที่ 30 จนกว่าเครื่องจะเย็นลง
+ประสิทธิภาพ
+สมดุล
+คุณภาพ
+ใช้ไม่ได้กับเอนจินของเกมนี้
 pl|Polski
 Kopiuj dziennik
 Dziennik skopiowany
@@ -851,7 +1079,7 @@ Brak połączenia z v0idFPS. Wyślij plik ponownie.
 Język
 Grafika
 Ostrzejszy obraz
-Pełna rozdzielczość wewnętrzna
+Rozdzielczość wewnętrzna
 Ostrzejsze tekstury
 Bez rozmycia ruchu
 Ta gra ma własny silnik: na razie można poprawić tylko FPS.
@@ -860,3 +1088,15 @@ Powiadomienia na ekranie
 Nadal 30: limit jest w samej grze albo gra nie może działać szybciej
 Autorzy
 Podziękowania dla
+Zainstalowano
+Zaktualizowano
+Sprawdź aktualizacje
+Masz najnowszą wersję
+Zaktualizuj do
+Aktualizowanie…
+Nie udało się zaktualizować. Sprawdź połączenie i spróbuj ponownie.
+Za gorąco: gry wracają do 30, aż konsola ostygnie
+Wydajność
+Zrównoważony
+Jakość
+Niedostępne dla silnika tej gry

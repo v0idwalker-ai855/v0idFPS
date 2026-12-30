@@ -179,6 +179,7 @@ void config_save(void) {
     game_t *g = &games[i];
     if(g->met) fprintf(f, "met %s\n", g->tid);
     if(g->gfx) fprintf(f, "gfx %s %d\n", g->tid, g->gfx);
+    if(g->res) fprintf(f, "res %s %d\n", g->tid, g->res);
     if(g->mode || g->hz120 || g->bad || g->engine || g->smooth)
       fprintf(f, "game %s %d 0 %d %d %d %d\n", g->tid, g->mode, g->hz120, g->bad, g->engine, g->smooth);
   }
@@ -194,7 +195,8 @@ void config_load(void) {
     if(sscanf(l, "autostart %d", &a) == 1) g_autostart = !!a;
     else if(sscanf(l, "notices %d", &a) == 1) g_notices = !!a;
     else if(sscanf(l, "met %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g) g->met = 1; }
-    else if(sscanf(l, "gfx %9s %d", tid, &a) == 2) { game_t *g = game_get(tid, 1); if(g) g->gfx = a & 15; }
+    else if(sscanf(l, "gfx %9s %d", tid, &a) == 2) { game_t *g = game_get(tid, 1); if(g) { g->gfx = a & 13; if(a & 2) g->res = 125; } }        /* 2 = "full resolution", up to 0.19 */
+    else if(sscanf(l, "res %9s %d", tid, &a) == 2) { game_t *g = game_get(tid, 1); if(g && a >= 50 && a <= 150 && a != 100) g->res = a; }
     else if(sscanf(l, "lang %3[a-z]", g_lang) == 1) { if(strcmp(say()->code, g_lang)) g_lang[0] = 0; }
     else if(e = h = 0, sscanf(l, "game %9s %d %d %d %d %d %d", tid, &a, &b, &c, &d, &e, &h) >= 5) {
       game_t *g = game_get(tid, 1);

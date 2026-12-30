@@ -23,6 +23,8 @@ typedef struct { char unused[45]; char message[3075]; } notify_t;
 typedef struct { uint32_t app_id; uint64_t unk1; uint32_t type; char title_id[10]; char unk2[0x3c]; char room[256]; } app_info_t;
 int sceKernelSendNotificationRequest(int, notify_t *, size_t, int);
 int sceKernelGetAppInfo(pid_t, app_info_t *);
+int sceKernelGetCpuTemperature(int *);
+int sceKernelGetSocSensorTemperature(int, int *);
 /* Loaded while running, not at the start: a payload whose libraries do not load
  * ends without a word. */
 static int (*big_app)(void);
@@ -44,6 +46,19 @@ void plat_notify(const char *f, ...) {
   static notify_t r; va_list a; memset(&r, 0, sizeof(r));
   int n = snprintf(r.message, sizeof(r.message), "v0idFPS: ");
   va_start(a, f); vsnprintf(r.message + n, sizeof(r.message) - (size_t)n, f, a); va_end(a);
+  sceKernelSendNotificationRequest(0, &r, sizeof(r), 0);
+}
+
+int plat_temp(void) {
+  int a = 0, b = 0;
+  if(sceKernelGetCpuTemperature(&a) || a < 5 || a > 130) a = -1;
+  if(sceKernelGetSocSensorTemperature(0, &b) || b < 5 || b > 130) b = -1;
+  return a > b ? a : b;
+}
+
+void plat_banner(const char *text) {
+  static notify_t r; memset(&r, 0, sizeof(r));
+  snprintf(r.message, sizeof(r.message), "%s", text);
   sceKernelSendNotificationRequest(0, &r, sizeof(r), 0);
 }
 
@@ -195,7 +210,7 @@ int tile_install(int port, const uint8_t *icon, size_t icon_len) {
     "  \"localizedParameters\": {\n    \"defaultLanguage\": \"en-US\",\n    \"en-US\": {\n      \"titleName\": \"v0idFPS " VERSION "\"\n    }\n  }\n}\n", TILE_ID, port);
   snprintf(jp, sizeof(jp), "/user/app/%s/sce_sys/param.json", TILE_ID);
   snprintf(ip, sizeof(ip), "/user/app/%s/sce_sys/icon0.png", TILE_ID);
-  FILE *f = fopen(jp, "rb");
+  FILE *f = fopen(jp, "rb"); int was = f != NULL;          /* an earlier version */
   if(f) {
     size_t r = fread(old, 1, sizeof(old), f); fclose(f);
     char meta[96]; snprintf(meta, sizeof(meta), "/user/appmeta/%s", TILE_ID);
@@ -215,7 +230,7 @@ int tile_install(int port, const uint8_t *icon, size_t icon_len) {
   plat_log("tile: installer ready (0x%08x)", rc);
   if(!rc) rc = dir ? dir(TILE_ID, "/user/app/", NULL) : all(NULL);
   plat_log("tile: installed (0x%08x)", rc);
-  return rc ? -1 : 1;
+  return rc ? -1 : was ? 2 : 1;
 }
 
 /* 14.00 to 14.42 */

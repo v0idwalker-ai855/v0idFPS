@@ -6,7 +6,7 @@
 
 **One patch for all games. Lifts the 30 FPS limit of PS4 and PS5 games, on a PS5 with homebrew.**
 
-![Version 0.15](https://img.shields.io/badge/version-0.15-5ce6a0)
+![Version 0.22](https://img.shields.io/badge/version-0.22-5ce6a0)
 ![Early stage](https://img.shields.io/badge/status-very_early_stage-ff9f5c)
 ![Tested on 14.23](https://img.shields.io/badge/tested_on-14.23-8654ff)
 ![License GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-46beff)
@@ -40,7 +40,9 @@ It is a small file (`.elf`) that you send to your PS5. It adds an app under **Me
 | **60 FPS** | Lifts the 30 FPS limit in PS4 and native PS5 games, of any engine that asks the system for it |
 | **Smooth movement** | In Unity games the clock that moves things follows the pictures, so walking does not judder and the game keeps its normal speed |
 | **Switches** | A big one for all games and one for each game. They also work inside a running game, where its code can be read |
-| **FPS counter** | The app shows the pictures per second that it measures |
+| **FPS counter** | The app shows the pictures per second that it measures, and the temperature of the console |
+| **Protection from heat** | At 95 degrees games go back to 30 until the console is at 87 |
+| **Updates** | Looks for a new version when you ask it to, and starts it |
 | **120 Hz** | For PS5 games, only if both the TV and the game support it |
 | **20 languages** | Starts in the language of your console. Native speakers have not reviewed the translations yet |
 
@@ -50,6 +52,10 @@ It is a small file (`.elf`) that you send to your PS5. It adds an app under **Me
 - **Games that hold themselves back:** if a game still measures 30, its own waits are shortened. If that brings nothing, they are put back
 - **Graphics tab:** sharper picture in PS4 games of any engine, and in Unreal games on both. Also full internal resolution, sharper textures and no
   motion blur in Unreal, and sharper textures in Unity. These may lower the FPS
+- **Internal resolution:** from 50 to 150 % in Unreal and Unity games. PS4 games of other engines can be told that they run on a normal PS4, and PS5
+  games that the TV has 1080 lines. It works in games that go by it
+
+Version 0.22 itself has only been tested with simulated games. The last one tried on a console was 0.19.
 
 ## The app
 
@@ -80,15 +86,15 @@ You need a PS5 where you **already run homebrew**, with **kstuff** loaded. v0idF
 
 ## Installation
 
-1. Download **`v0idFPS_v0.15.elf`** from [Releases](https://github.com/v0idwalker-ai855/v0idFPS/releases).
+1. Download **`v0idFPS_v0.22.elf`** from the [`update`](update) folder. Older versions are in [Releases](https://github.com/v0idwalker-ai855/v0idFPS/releases).
 2. Get your console ready for homebrew as you always do, with kstuff loaded.
 3. Send the file to your PS5, in one of these ways:
    - **From a PC or phone:** with any payload sender, to the IP address of your PS5 and port **9021**. On Linux or macOS:
      ```sh
-     nc <PS5 IP> 9021 < v0idFPS_v0.15.elf
+     nc <PS5 IP> 9021 < v0idFPS_v0.22.elf
      ```
    - **From the console:** put it in the payloads folder of your HEN and start it from there.
-4. A notice on the screen says that v0idFPS is ready.
+4. A notice on the screen says that v0idFPS is installed, and its version.
 
 **Where is it?** The app installs itself under **Media** on the PS5 home screen, next to the video and music apps. It is not in the Games row.
 
@@ -98,7 +104,9 @@ PS5 home screen  ›  Media  ›  v0idFPS
 
 The icon stays there, but the payload does not: **send the file again after each restart** of the console.
 
-**Updating:** just send the new file. It takes the place of the one that is running.
+**Updating:** press **Check for updates** in the app. It asks this repository, over HTTPS and only when you press it. The new version is kept in
+`/data/VoidFPS`, so an older file that you send after a restart starts it instead; to go back, delete `update.txt` there first. Or just send the new
+file: it takes the place of the one that is running.
 
 ## How to use it
 
@@ -163,7 +171,7 @@ You need Linux, Python 3 and the [ps5-payload-sdk](https://github.com/ps5-payloa
 older ones do not know 14.23, 14.40 and 14.42.
 
 ```sh
-PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk make     # makes v0idFPS_v0.15.elf
+PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk make     # makes v0idFPS_v0.22.elf
 make check                                    # tests with simulated games, on the PC (needs gcc)
 ```
 
