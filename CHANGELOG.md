@@ -15,7 +15,7 @@ Tried on one console with system software 14.23. The app does not offer it as an
 **Changed**
 
 - The app is smaller: more games and options fit on the screen
-- Frame Gen follows fast turns of the camera a lot better. Tried in Bloodborne: smoother, with small errors around the character left. It also takes less time
+- Frame Gen follows fast turns of the camera a lot better. Tried in one real PS4 game: smoother, with small errors around the character left. It also takes less time
 
 ## 0.39 (pre-release)
 
@@ -24,7 +24,7 @@ Everything since 0.22. Tried on one console with system software 14.23, and part
 **New**
 
 - **Frame Gen**, optional and experimental, off by default. It puts one generated picture between two of the game. First real game:
-  Bloodborne at 1080p, 30 drawn by the game and 30 generated. The app and the counter show both numbers apart. In a game that has 60 by itself it is not needed and
+  a PS4 game at 1080p, 30 drawn by the game and 30 generated. The app and the counter show both numbers apart. In a game that has 60 by itself it is not needed and
   stays idle; the app says so
 - **Frame Gen in PS5 games** is there as a first try. It has only run with a simulated game, **never on a console, and may freeze it**. Save first
 - **Counter on the TV:** FPS and temperature on top of the game, off by default, with colour, size, position and background. Drawn by a part of PrefBar.
@@ -37,7 +37,7 @@ Everything since 0.22. Tried on one console with system software 14.23, and part
 
 **Changed**
 
-- **Grand Theft Auto VI keeps its 30 FPS limit** until you turn it off and on again in the app: it was reported to go too fast without it
+- **Games known to go too fast keep their 30 FPS limit** until you turn them off and on again in the app: one was reported to go too fast without it
 - Other games that go too fast: where the clock of the game can be found, its smallest step is made shorter, and if that does not help the limit comes back
 - A game's own waits are only shortened when it really sits at 30, no longer while it is loading
 - The log says when a game was running well and then stopped, to tell freezes apart in reports
@@ -49,9 +49,9 @@ Everything since 0.22. Tried on one console with system software 14.23, and part
 **Known**
 
 - Frame Gen: fast turns of the camera still look like 30, and the controls answer a little later
-- A test version with Frame Gen made a PS5 switch off in Crash Team Racing. The most likely cause is fixed, but that is not proven yet. Should it happen again,
+- A test version with Frame Gen made a PS5 switch off in a PS4 game. The most likely cause is fixed, but that is not proven yet. Should it happen again,
   v0idFPS switches Frame Gen off for that game at its next start and says so
-- Red Dead Redemption 2 froze once for one person after some minutes. The cause is not known
+- One PS4 game froze once for one person after some minutes. The cause is not known
 
 ## 0.22
 
