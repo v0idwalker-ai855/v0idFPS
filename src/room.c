@@ -9,7 +9,7 @@
  * game runs as before: ps5-vicefx by windystrife (docs/base-ps5-11.40), ViceTuner
  * by HSgod and LPZ-Framegen by LPZ (all GPL-3.0) do that at places known for one
  * version. Here the number is recognised instead: it is the only one of its kind
- * (4 GB and more, whole 2 MB, no round number of GB, at least four times, always
+ * (4 GB and more, whole 2 MB, no round number of GB, no fraction, at least four times, always
  * loaded into a register). All places are changed or none, so the game never has
  * two opinions of how big its block is.
  *
@@ -32,6 +32,9 @@ static struct { uint64_t x; int n; } seen[SEEN];
 
 static int loads(const uint8_t *p) { return (p[0] == 0x48 || p[0] == 0x49) && (p[1] & 0xf8) == 0xb8; }      /* mov r64, imm64 */
 static int whole(uint64_t x) { return x > LEAST && x < MOST && !(x & (BIG - 1)) && (x & ((1ull << 30) - 1)); }
+/* Two numbers of 4 bytes side by side look like one big size when the first is a usual fraction: 1.0 and 2 is 9208 MB.
+ * Seen in GTA VI, 87 times. As a fraction, half a size of memory is next to nothing or huge */
+static int fraction(uint64_t x) { uint32_t e = (uint32_t)x >> 23 & 0xff; return e > 127 - 24 && e < 127 + 24; }
 static uint64_t u64_at(const uint8_t *p) { uint64_t x; memcpy(&x, p, 8); return x; }
 static uint32_t u32_at(const uint8_t *p) { uint32_t x; memcpy(&x, p, 4); return x; }
 
@@ -62,7 +65,7 @@ static int collect(const uint8_t *p, size_t n, uint64_t at, int prot, void *a) {
   if(!(prot & P_X)) return 0;
   for(size_t k = 0; k + 10 <= n; k++) {
     if(!loads(p + k)) continue;
-    uint64_t x = u64_at(p + k + 2); if(!whole(x) || !first_time(k + 2, n, at, &c->last)) continue;
+    uint64_t x = u64_at(p + k + 2); if(!whole(x) || fraction(x) || !first_time(k + 2, n, at, &c->last)) continue;
     int i = 0; while(i < SEEN && seen[i].n && seen[i].x != x) i++;
     if(i == SEEN) { c->full = 1; return 1; }
     seen[i].x = x; seen[i].n++;

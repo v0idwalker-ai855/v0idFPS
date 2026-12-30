@@ -2,13 +2,14 @@
 
 ## 0.41
 
-Not yet tried in real games: everything marked with *. The app does not offer it as an update yet.
+Runs on a real console with 14.23. What it changes is not yet proven in real games where it is marked with *. The app does not offer it as an update yet.
 
 - *Two people had their whole console crash with PS5 games. Two weak places were found and closed. It is **not proven** that these were the cause:
   - While v0idFPS put its icon under Media, at the first start of a new version, it could reach into the system from two sides at once
   - While a game started, the system's list of its libraries was read over and over, although the game was changing it. Now it is read seldom, kept, and
     every address is looked at before it is used
-- Frame Gen in PS4 games: characters no longer break into blocks. Some traces around them can still be seen. Tried in one real game
+- Frame Gen in PS4 games: characters no longer break into blocks. When the camera turns, see-through traces and broken textures can still
+  be seen. Tried in one real game
 - *Frame Gen, experimental: a game that leaves no memory for it gets a little less at its next start, so that there is room. For any game, without a list, and only
   with Frame Gen on. If the game then closes within a minute, or the console goes off, it gets all of its memory back and it is not done again
 - One PS4 game that can freeze above 30 FPS keeps its limit until you turn it off and on again in the app. The fault is in the game: at 60 the graphics chip starts
