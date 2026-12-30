@@ -9,3 +9,4 @@ void sha256(const uint8_t *b, size_t n, char hex[65]);
 const char *update_take(const uint8_t *b, size_t n, const char *ver, const char *sha);
 int  update_kept(void);                              /* at the start: 1 = a newer one that was kept has been started */
 void update_good(void);                              /* this version has run for a while */
+int loader_send(const uint8_t *b, size_t n);      /* 0 = handed over */

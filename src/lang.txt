@@ -1,5 +1,5 @@
 # One language each: code|its own name, then the texts in the order of KEYS
-KEYS log logok sm smnote mv mea go ot more hint1 hint0 l2 l3 fw auto scan games none hz hznote s_lift s_nolim s_fail s_off s_wait r_none r_bad fast by lost lang pic sharp res tex noblur nopic heavy notices still credits thanks inst upd u_chk u_none u_get u_busy u_fail hot perf bal qual noen
+KEYS log logok sm smnote mv mea go ot more hint1 hint0 l2 l3 fw auto scan games none hz hznote s_lift s_nolim s_fail s_off s_wait r_none r_bad fast by lost lang pic sharp res tex noblur nopic heavy notices still credits thanks inst upd u_chk u_none u_get u_busy u_fail hot perf bal qual noen bar barn btemp bpos bcol bsize bback menu menun pt1 pt2 pt3 fgwhat fgcost fgps5 fgrun fgidle fgno slow fix fgoff fg60
 en|English
 Copy the log
 Log copied
@@ -55,6 +55,28 @@ Performance
 Balanced
 Quality
 Not available with this game's engine
+Counter on the TV
+Shows the FPS on top of the game.
+Temperature
+Position
+Color
+Size
+Dark background
+Open this menu with buttons
+Hold them for half a second during a game. The game notices them too.
+60 FPS patch applied
+The 60 FPS patch needs version {v} of the game
+The 60 FPS patch did not fit: nothing changed
+Experimental and optional, off by default. Meant for heavy games and for games whose 30 FPS limit is inside their own code. It adds a generated picture between two real ones: movement looks smoother, but the game does not really run at 60.
+Controls respond a little later, moving edges may ghost, and the graphics chip works harder. If a game already reaches 60, leave it off.
+PS5 games: first try, could freeze the console. Save first
+{r} real + {g} generated
+Ready. Only works while the game is below 36 FPS
+Not possible in this game. The log says why
+It ran too fast, so it has its 30 FPS limit back. Turn it off and on to try again
+It ran too fast; its speed was corrected
+The console went off while Frame Gen was on: switched off for this game
+Already at {r} FPS by itself: Frame Gen is not needed here
 zh|简体中文
 复制日志
 日志已复制
@@ -110,6 +132,28 @@ zh|简体中文
 均衡
 画质
 此游戏的引擎不支持
+电视上的计数器
+在游戏画面上显示 FPS。
+温度
+位置
+颜色
+大小
+深色背景
+用按键打开此菜单
+在游戏中按住半秒。游戏也会收到这些按键。
+已应用 60 FPS 补丁
+60 FPS 补丁需要游戏版本 {v}
+60 FPS 补丁不适用:未作任何更改
+实验性可选功能,默认关闭。适用于负载很重的游戏,以及 30 FPS 限制写在自身代码里的游戏。它在两张真实画面之间加入一张生成的画面:动作看起来更流畅,但游戏并没有真正以 60 运行。
+操作响应会稍慢,移动的边缘可能有重影,图形芯片负担更重。如果游戏已经能到 60,请保持关闭。
+PS5 游戏:首次尝试,可能使主机死机。请先存档
+{r} 真实 + {g} 生成
+已就绪。仅在游戏低于 36 FPS 时工作
+此游戏无法使用。原因见日志
+它运行过快,因此已恢复 30 FPS 限制。关闭再打开可重试
+它运行过快;速度已修正
+Frame Gen 开启时主机关机了：已为此游戏关闭
+游戏本身已达 {r} FPS：无需 Frame Gen
 hi|हिन्दी
 लॉग कॉपी करें
 लॉग कॉपी हो गया
@@ -165,6 +209,28 @@ v0idFPS से कनेक्शन नहीं है। फ़ाइल फ�
 संतुलित
 गुणवत्ता
 इस गेम के इंजन में उपलब्ध नहीं
+TV पर काउंटर
+गेम के ऊपर FPS दिखाता है।
+तापमान
+स्थान
+रंग
+आकार
+गहरा बैकग्राउंड
+बटनों से यह मेनू खोलें
+गेम के दौरान उन्हें आधा सेकंड दबाए रखें। गेम को भी ये बटन मिलते हैं।
+60 FPS पैच लागू हुआ
+60 FPS पैच के लिए गेम का संस्करण {v} चाहिए
+60 FPS पैच मेल नहीं खाया: कुछ नहीं बदला
+प्रयोगात्मक और वैकल्पिक, शुरू में बंद। भारी गेम और उन गेम के लिए जिनकी 30 FPS सीमा उनके अपने कोड में है। यह दो असली तस्वीरों के बीच एक बनाई हुई तस्वीर जोड़ता है: गति ज़्यादा सहज दिखती है, पर गेम सच में 60 पर नहीं चलता।
+कंट्रोल थोड़ी देर से जवाब देते हैं, चलते किनारों पर छाया दिख सकती है और ग्राफ़िक्स चिप ज़्यादा काम करती है। अगर गेम पहले से 60 तक पहुँचता है, तो इसे बंद रखें।
+PS5 गेम: पहली कोशिश, कंसोल अटक सकता है। पहले सेव करें
+{r} असली + {g} बनाए हुए
+तैयार। केवल तब काम करता है जब गेम 36 FPS से नीचे हो
+इस गेम में संभव नहीं। कारण लॉग में है
+यह बहुत तेज़ चला, इसलिए 30 FPS सीमा वापस है। फिर कोशिश के लिए बंद करके चालू करें
+यह बहुत तेज़ चला; गति ठीक कर दी गई
+Frame Gen चालू रहते कंसोल बंद हो गया: इस गेम के लिए इसे बंद किया गया
+गेम खुद ही {r} FPS पर है: यहाँ Frame Gen की ज़रूरत नहीं
 es|Español
 Copiar el registro
 Registro copiado
@@ -220,6 +286,28 @@ Rendimiento
 Equilibrado
 Calidad
 No disponible con el motor de este juego
+Contador en la TV
+Muestra los FPS encima del juego.
+Temperatura
+Posición
+Color
+Tamaño
+Fondo oscuro
+Abrir este menú con botones
+Mantenlos medio segundo durante un juego. El juego también los recibe.
+Parche de 60 FPS aplicado
+El parche de 60 FPS necesita la versión {v} del juego
+El parche de 60 FPS no encajó: no se cambió nada
+Experimental y opcional, apagado por defecto. Pensado para juegos pesados y para juegos cuyo límite de 30 FPS está dentro de su propio código. Agrega una imagen generada entre dos reales: el movimiento se ve más fluido, pero el juego no corre a 60 de verdad.
+Los controles responden un poco más tarde, los bordes en movimiento pueden dejar rastro y el chip gráfico trabaja más. Si un juego ya llega a 60, déjalo apagado.
+Juegos de PS5: primer intento, puede congelar la consola. Guarda antes
+{r} reales + {g} generados
+Listo. Solo actúa mientras el juego está por debajo de 36 FPS
+No es posible en este juego. El registro dice por qué
+Iba demasiado rápido, así que tiene otra vez su límite de 30 FPS. Apágalo y enciéndelo para probar de nuevo
+Iba demasiado rápido; se corrigió su velocidad
+La consola se apagó con Frame Gen encendido: se desactivó en este juego
+Ya va a {r} FPS por sí solo: aquí no hace falta Frame Gen
 ar|العربية
 نسخ السجل
 تم نسخ السجل
@@ -275,6 +363,28 @@ ar|العربية
 متوازن
 الجودة
 غير متاح مع محرك هذه اللعبة
+عدّاد على التلفاز
+يعرض FPS فوق اللعبة.
+الحرارة
+الموضع
+اللون
+الحجم
+خلفية داكنة
+فتح هذه القائمة بالأزرار
+اضغط عليها نصف ثانية أثناء اللعب. اللعبة تستقبلها أيضًا.
+تم تطبيق تصحيح 60 FPS
+يحتاج تصحيح 60 FPS إلى الإصدار {v} من اللعبة
+لم يتوافق تصحيح 60 FPS: لم يتغير شيء
+تجريبي واختياري، ومتوقف افتراضيًا. مخصص للألعاب الثقيلة وللألعاب التي يوجد حد 30 FPS داخل شفرتها. يضيف صورة مولَّدة بين صورتين حقيقيتين: تبدو الحركة أكثر سلاسة، لكن اللعبة لا تعمل فعليًا بمعدل 60.
+تستجيب أزرار التحكم متأخرة قليلًا، وقد تظهر ظلال على الحواف المتحركة، ويعمل معالج الرسوم أكثر. إذا كانت اللعبة تصل إلى 60 فاتركه متوقفًا.
+ألعاب PS5: محاولة أولى وقد تتجمد الوحدة. احفظ أولًا
+{r} حقيقية + {g} مولَّدة
+جاهز. يعمل فقط عندما تكون اللعبة أقل من 36 FPS
+غير ممكن في هذه اللعبة. السبب في السجل
+كانت أسرع من اللازم، فعاد حد 30 FPS. أوقفها ثم شغّلها للمحاولة مجددًا
+كانت أسرع من اللازم؛ تم تصحيح سرعتها
+انطفأ الجهاز أثناء تشغيل Frame Gen: تم إيقافه لهذه اللعبة
+اللعبة تعمل أصلًا بسرعة {r} FPS: لا حاجة إلى Frame Gen هنا
 fr|Français
 Copier le journal
 Journal copié
@@ -330,6 +440,28 @@ Performance
 Équilibré
 Qualité
 Indisponible avec le moteur de ce jeu
+Compteur sur la TV
+Affiche les FPS par-dessus le jeu.
+Température
+Position
+Couleur
+Taille
+Fond sombre
+Ouvrir ce menu avec des touches
+Maintenez-les une demi-seconde pendant un jeu. Le jeu les reçoit aussi.
+Patch 60 FPS appliqué
+Le patch 60 FPS demande la version {v} du jeu
+Le patch 60 FPS ne convient pas : rien n’a changé
+Expérimental et facultatif, désactivé par défaut. Pensé pour les jeux lourds et ceux dont la limite de 30 FPS est dans leur propre code. Il ajoute une image générée entre deux vraies : le mouvement paraît plus fluide, mais le jeu ne tourne pas vraiment à 60.
+Les commandes répondent un peu plus tard, les bords en mouvement peuvent laisser des traces et la puce graphique travaille plus. Si un jeu atteint déjà 60, laissez-le désactivé.
+Jeux PS5 : premier essai, la console peut se figer. Sauvegardez avant
+{r} réelles + {g} générées
+Prêt. N’agit que si le jeu est sous 36 FPS
+Impossible dans ce jeu. Le journal dit pourquoi
+Il allait trop vite : sa limite de 30 FPS est revenue. Désactivez puis réactivez pour réessayer
+Il allait trop vite ; sa vitesse a été corrigée
+La console s’est éteinte avec Frame Gen activé : désactivé pour ce jeu
+Déjà à {r} FPS sans aide : Frame Gen n’est pas nécessaire ici
 bn|বাংলা
 লগ কপি করুন
 লগ কপি হয়েছে
@@ -385,6 +517,28 @@ v0idFPS-এর সঙ্গে সংযোগ নেই। ফাইলটি �
 ভারসাম্য
 গুণমান
 এই গেমের ইঞ্জিনে পাওয়া যায় না
+টিভিতে কাউন্টার
+গেমের উপরে FPS দেখায়।
+তাপমাত্রা
+অবস্থান
+রং
+আকার
+গাঢ় পটভূমি
+বোতাম দিয়ে এই মেনু খুলুন
+গেমের সময় আধা সেকেন্ড ধরে রাখুন। গেমও বোতামগুলো পায়।
+60 FPS প্যাচ প্রয়োগ হয়েছে
+60 FPS প্যাচের জন্য গেমের {v} সংস্করণ দরকার
+60 FPS প্যাচ মেলেনি: কিছুই বদলায়নি
+পরীক্ষামূলক ও ঐচ্ছিক, শুরুতে বন্ধ। ভারী গেম এবং যেসব গেমের 30 FPS সীমা নিজের কোডের ভেতরে, তাদের জন্য। এটি দুটি আসল ছবির মাঝে একটি তৈরি ছবি যোগ করে: নড়াচড়া মসৃণ দেখায়, কিন্তু গেমটি সত্যিই 60-এ চলে না।
+কন্ট্রোল একটু দেরিতে সাড়া দেয়, চলমান প্রান্তে ছায়া দেখা যেতে পারে এবং গ্রাফিক্স চিপ বেশি কাজ করে। গেম আগেই 60-এ পৌঁছালে এটি বন্ধ রাখুন।
+PS5 গেম: প্রথম চেষ্টা, কনসোল আটকে যেতে পারে। আগে সেভ করুন
+{r} আসল + {g} তৈরি
+প্রস্তুত। গেম 36 FPS-এর নিচে থাকলেই কাজ করে
+এই গেমে সম্ভব নয়। কারণ লগে আছে
+এটি বেশি দ্রুত চলছিল, তাই 30 FPS সীমা ফিরেছে। আবার চেষ্টা করতে বন্ধ করে চালু করুন
+এটি বেশি দ্রুত চলছিল; গতি ঠিক করা হয়েছে
+Frame Gen চালু থাকতে কনসোল বন্ধ হয়ে গেছে: এই গেমে তা বন্ধ করা হলো
+গেমটি নিজেই {r} FPS-এ চলছে: এখানে Frame Gen লাগবে না
 pt|Português
 Copiar o registro
 Registro copiado
@@ -440,6 +594,28 @@ Desempenho
 Equilibrado
 Qualidade
 Indisponível com o motor deste jogo
+Contador na TV
+Mostra os FPS por cima do jogo.
+Temperatura
+Posição
+Cor
+Tamanho
+Fundo escuro
+Abrir este menu com botões
+Segure-os por meio segundo durante um jogo. O jogo também os recebe.
+Patch de 60 FPS aplicado
+O patch de 60 FPS precisa da versão {v} do jogo
+O patch de 60 FPS não serviu: nada mudou
+Experimental e opcional, desligado por padrão. Pensado para jogos pesados e para jogos cujo limite de 30 FPS está no próprio código. Adiciona uma imagem gerada entre duas reais: o movimento parece mais fluido, mas o jogo não roda a 60 de verdade.
+Os controles respondem um pouco mais tarde, bordas em movimento podem deixar rastro e o chip gráfico trabalha mais. Se um jogo já chega a 60, deixe desligado.
+Jogos de PS5: primeira tentativa, pode travar o console. Salve antes
+{r} reais + {g} geradas
+Pronto. Só atua enquanto o jogo está abaixo de 36 FPS
+Não é possível neste jogo. O registro diz por quê
+Ia rápido demais, então voltou ao limite de 30 FPS. Desligue e ligue para tentar de novo
+Ia rápido demais; a velocidade foi corrigida
+O console desligou com o Frame Gen ligado: foi desativado neste jogo
+Já está a {r} FPS sozinho: aqui o Frame Gen não é necessário
 ru|Русский
 Скопировать журнал
 Журнал скопирован
@@ -495,6 +671,28 @@ ru|Русский
 Баланс
 Качество
 Недоступно для движка этой игры
+Счётчик на экране ТВ
+Показывает FPS поверх игры.
+Температура
+Положение
+Цвет
+Размер
+Тёмный фон
+Открывать это меню кнопками
+Удерживайте их полсекунды во время игры. Игра тоже их получает.
+Патч 60 FPS применён
+Для патча 60 FPS нужна версия игры {v}
+Патч 60 FPS не подошёл: ничего не изменено
+Экспериментально и по желанию, по умолчанию выключено. Для тяжёлых игр и игр, у которых предел 30 FPS зашит в их собственном коде. Добавляет созданный кадр между двумя настоящими: движение выглядит плавнее, но сама игра не работает в 60.
+Управление отвечает чуть позже, у движущихся краёв возможен след, а графический чип нагружен сильнее. Если игра уже достигает 60, не включайте.
+Игры PS5: первая проба, консоль может зависнуть. Сначала сохранитесь
+{r} настоящих + {g} созданных
+Готово. Работает, только пока у игры меньше 36 FPS
+В этой игре невозможно. Причина в журнале
+Игра шла слишком быстро, поэтому предел 30 FPS возвращён. Выключите и включите, чтобы попробовать снова
+Игра шла слишком быстро; скорость исправлена
+Консоль выключилась при включённом Frame Gen: для этой игры он отключён
+Игра и так идёт на {r} FPS: Frame Gen здесь не нужен
 ur|اردو
 لاگ کاپی کریں
 لاگ کاپی ہو گیا
@@ -550,6 +748,28 @@ v0idFPS سے رابطہ نہیں۔ فائل دوبارہ بھیجیں۔
 متوازن
 معیار
 اس گیم کے انجن میں دستیاب نہیں
+ٹی وی پر کاؤنٹر
+گیم کے اوپر FPS دکھاتا ہے۔
+درجہ حرارت
+جگہ
+رنگ
+سائز
+گہرا پس منظر
+یہ مینو بٹنوں سے کھولیں
+گیم کے دوران آدھا سیکنڈ دبائے رکھیں۔ گیم کو بھی یہ بٹن ملتے ہیں۔
+60 FPS پیچ لگ گیا
+60 FPS پیچ کے لیے گیم کا ورژن {v} چاہیے
+60 FPS پیچ موزوں نہیں تھا: کچھ نہیں بدلا
+تجرباتی اور اختیاری، شروع میں بند۔ بھاری گیمز اور ان گیمز کے لیے جن کی 30 FPS حد ان کے اپنے کوڈ میں ہے۔ یہ دو اصل تصویروں کے درمیان ایک بنائی گئی تصویر ڈالتا ہے: حرکت زیادہ ہموار لگتی ہے، مگر گیم واقعی 60 پر نہیں چلتی۔
+کنٹرول ذرا دیر سے جواب دیتے ہیں، حرکت کرتے کناروں پر سایہ آ سکتا ہے اور گرافکس چپ زیادہ کام کرتی ہے۔ اگر گیم پہلے ہی 60 تک پہنچتی ہے تو اسے بند رکھیں۔
+PS5 گیمز: پہلی کوشش، کنسول جم سکتا ہے۔ پہلے محفوظ کریں
+{r} اصل + {g} بنائی گئی
+تیار۔ صرف تب کام کرتا ہے جب گیم 36 FPS سے کم ہو
+اس گیم میں ممکن نہیں۔ وجہ لاگ میں ہے
+یہ بہت تیز چلی، اس لیے 30 FPS کی حد واپس ہے۔ دوبارہ کوشش کے لیے بند کر کے چالو کریں
+یہ بہت تیز چلی؛ رفتار درست کر دی گئی
+Frame Gen آن ہونے پر کنسول بند ہو گیا: اس گیم کے لیے اسے بند کر دیا گیا
+گیم خود ہی {r} FPS پر ہے: یہاں Frame Gen کی ضرورت نہیں
 id|Bahasa Indonesia
 Salin log
 Log disalin
@@ -605,6 +825,28 @@ Performa
 Seimbang
 Kualitas
 Tidak tersedia untuk mesin game ini
+Penghitung di TV
+Menampilkan FPS di atas game.
+Suhu
+Posisi
+Warna
+Ukuran
+Latar gelap
+Buka menu ini dengan tombol
+Tahan setengah detik saat bermain. Game juga menerimanya.
+Patch 60 FPS diterapkan
+Patch 60 FPS memerlukan game versi {v}
+Patch 60 FPS tidak cocok: tidak ada yang diubah
+Eksperimental dan opsional, mati secara bawaan. Untuk game berat dan game yang batas 30 FPS-nya ada di kodenya sendiri. Fitur ini menambahkan satu gambar buatan di antara dua gambar asli: gerakan tampak lebih mulus, tetapi game tidak benar-benar berjalan di 60.
+Kontrol merespons sedikit lebih lambat, tepi yang bergerak bisa berbayang, dan chip grafis bekerja lebih keras. Jika game sudah mencapai 60, biarkan mati.
+Game PS5: percobaan pertama, konsol bisa macet. Simpan dulu
+{r} asli + {g} buatan
+Siap. Hanya bekerja saat game di bawah 36 FPS
+Tidak bisa di game ini. Alasannya ada di log
+Tadi terlalu cepat, jadi batas 30 FPS dikembalikan. Matikan lalu nyalakan untuk mencoba lagi
+Tadi terlalu cepat; kecepatannya sudah diperbaiki
+Konsol mati saat Frame Gen aktif: dimatikan untuk game ini
+Sudah {r} FPS dengan sendirinya: Frame Gen tidak diperlukan di sini
 de|Deutsch
 Protokoll kopieren
 Protokoll kopiert
@@ -660,6 +902,28 @@ Leistung
 Ausgewogen
 Qualität
 Mit der Engine dieses Spiels nicht möglich
+Zähler auf dem TV
+Zeigt die FPS über dem Spiel an.
+Temperatur
+Position
+Farbe
+Größe
+Dunkler Hintergrund
+Dieses Menü mit Tasten öffnen
+Halte sie im Spiel eine halbe Sekunde. Das Spiel bekommt sie auch.
+60-FPS-Patch angewendet
+Der 60-FPS-Patch braucht Version {v} des Spiels
+Der 60-FPS-Patch passte nicht: nichts geändert
+Experimentell und freiwillig, ab Werk aus. Für schwere Spiele und solche, deren Grenze von 30 FPS im eigenen Code steckt. Zwischen zwei echte Bilder kommt ein erzeugtes: Bewegungen wirken flüssiger, aber das Spiel läuft nicht wirklich mit 60.
+Die Steuerung reagiert etwas später, bewegte Kanten können Schatten ziehen und der Grafikchip arbeitet mehr. Erreicht ein Spiel schon 60, lass es aus.
+PS5-Spiele: erster Versuch, die Konsole kann einfrieren. Vorher speichern
+{r} echte + {g} erzeugte
+Bereit. Arbeitet nur, solange das Spiel unter 36 FPS liegt
+In diesem Spiel nicht möglich. Das Protokoll sagt, warum
+Es lief zu schnell und hat seine Grenze von 30 FPS zurück. Aus- und einschalten, um es erneut zu versuchen
+Es lief zu schnell; das Tempo wurde berichtigt
+Die Konsole ging mit Frame Gen aus: für dieses Spiel abgeschaltet
+Läuft schon von selbst mit {r} FPS: Frame Gen ist hier nicht nötig
 ja|日本語
 ログをコピー
 コピーしました
@@ -715,6 +979,28 @@ v0idFPSに接続できません。ファイルをもう一度送信してくだ�
 バランス
 画質
 このゲームのエンジンでは使えません
+テレビに表示するカウンター
+ゲーム画面の上に FPS を表示します。
+温度
+位置
+色
+サイズ
+暗い背景
+ボタンでこのメニューを開く
+ゲーム中に 0.5 秒押し続けます。ゲームにも入力されます。
+60 FPS パッチを適用しました
+60 FPS パッチにはゲームのバージョン {v} が必要です
+60 FPS パッチが合いません。何も変更していません
+実験的な任意の機能で、初期設定はオフです。重いゲームや、30 FPS の制限がゲーム自身のコードにあるもの向けです。本物の 2 枚の間に生成した画像を 1 枚入れます。動きは滑らかに見えますが、ゲームが本当に 60 で動くわけではありません。
+操作の反応が少し遅れ、動く輪郭に残像が出ることがあり、グラフィックチップの負荷も増えます。すでに 60 に届くゲームではオフのままにしてください。
+PS5 ゲーム:初めての試みで、本体が固まることがあります。先にセーブしてください
+本物 {r} + 生成 {g}
+準備完了。36 FPS 未満のときだけ働きます
+このゲームでは使えません。理由はログにあります
+速くなりすぎたため 30 FPS の制限に戻しました。オフにしてからオンにすると再試行します
+速くなりすぎたため、速度を直しました
+Frame Gen の使用中に本体の電源が切れたため、このゲームではオフにしました
+もともと {r} FPS で動いているため、Frame Gen は不要です
 vi|Tiếng Việt
 Sao chép nhật ký
 Đã sao chép nhật ký
@@ -770,6 +1056,28 @@ Hiệu năng
 Cân bằng
 Chất lượng
 Không dùng được với engine của trò chơi này
+Bộ đếm trên TV
+Hiển thị FPS trên màn hình trò chơi.
+Nhiệt độ
+Vị trí
+Màu sắc
+Kích thước
+Nền tối
+Mở menu này bằng nút
+Giữ nửa giây khi đang chơi. Trò chơi cũng nhận các nút này.
+Đã áp dụng bản vá 60 FPS
+Bản vá 60 FPS cần phiên bản {v} của trò chơi
+Bản vá 60 FPS không khớp: không có gì thay đổi
+Thử nghiệm và tùy chọn, mặc định tắt. Dành cho trò chơi nặng và trò chơi có giới hạn 30 FPS nằm trong chính mã của nó. Tính năng này thêm một hình được tạo ra giữa hai hình thật: chuyển động trông mượt hơn, nhưng trò chơi không thật sự chạy ở 60.
+Điều khiển phản hồi chậm hơn một chút, viền chuyển động có thể bị bóng mờ và chip đồ họa làm việc nhiều hơn. Nếu trò chơi đã đạt 60, hãy để tắt.
+Trò chơi PS5: thử lần đầu, máy có thể bị treo. Hãy lưu trước
+{r} thật + {g} tạo ra
+Sẵn sàng. Chỉ hoạt động khi trò chơi dưới 36 FPS
+Không dùng được với trò chơi này. Lý do có trong nhật ký
+Trò chơi chạy quá nhanh nên đã trả lại giới hạn 30 FPS. Tắt rồi bật để thử lại
+Trò chơi chạy quá nhanh; tốc độ đã được sửa
+Máy đã tắt khi Frame Gen đang bật: đã tắt nó cho trò chơi này
+Trò chơi tự đạt {r} FPS: không cần Frame Gen ở đây
 tr|Türkçe
 Günlüğü kopyala
 Günlük kopyalandı
@@ -825,6 +1133,28 @@ Performans
 Dengeli
 Kalite
 Bu oyunun motorunda kullanılamaz
+TV’de sayaç
+FPS’yi oyunun üzerinde gösterir.
+Sıcaklık
+Konum
+Renk
+Boyut
+Koyu arka plan
+Bu menüyü tuşlarla aç
+Oyun sırasında yarım saniye basılı tutun. Oyun da bunları algılar.
+60 FPS yaması uygulandı
+60 FPS yaması oyunun {v} sürümünü gerektirir
+60 FPS yaması uymadı: hiçbir şey değişmedi
+Deneysel ve isteğe bağlı, başlangıçta kapalı. Ağır oyunlar ve 30 FPS sınırı kendi kodunun içinde olan oyunlar için. İki gerçek görüntünün arasına üretilmiş bir görüntü ekler: hareket daha akıcı görünür ama oyun gerçekten 60 ile çalışmaz.
+Kontroller biraz geç yanıt verir, hareketli kenarlarda iz kalabilir ve grafik yongası daha çok çalışır. Oyun zaten 60'a ulaşıyorsa kapalı bırakın.
+PS5 oyunları: ilk deneme, konsol donabilir. Önce kaydedin
+{r} gerçek + {g} üretilmiş
+Hazır. Yalnızca oyun 36 FPS altındayken çalışır
+Bu oyunda mümkün değil. Nedeni günlükte
+Çok hızlı çalıştığı için 30 FPS sınırı geri geldi. Yeniden denemek için kapatıp açın
+Çok hızlı çalışıyordu; hızı düzeltildi
+Frame Gen açıkken konsol kapandı: bu oyun için kapatıldı
+Zaten kendi başına {r} FPS: burada Frame Gen gerekmez
 ko|한국어
 로그 복사
 로그를 복사했습니다
@@ -880,6 +1210,28 @@ v0idFPS에 연결할 수 없습니다. 파일을 다시 보내세요.
 균형
 품질
 이 게임의 엔진에서는 사용할 수 없습니다
+TV 화면 카운터
+게임 화면 위에 FPS를 표시합니다.
+온도
+위치
+색상
+크기
+어두운 배경
+버튼으로 이 메뉴 열기
+게임 중 0.5초 동안 누르세요. 게임에도 입력됩니다.
+60 FPS 패치 적용됨
+60 FPS 패치에는 게임 버전 {v}이(가) 필요합니다
+60 FPS 패치가 맞지 않아 아무것도 바꾸지 않았습니다
+실험적인 선택 기능이며 기본값은 꺼짐입니다. 무거운 게임과 30 FPS 제한이 게임 자체 코드 안에 있는 게임을 위한 것입니다. 실제 화면 두 장 사이에 생성한 화면 한 장을 넣습니다. 움직임은 더 부드러워 보이지만 게임이 실제로 60으로 실행되지는 않습니다.
+조작 반응이 조금 늦어지고 움직이는 가장자리에 잔상이 생길 수 있으며 그래픽 칩이 더 많이 일합니다. 이미 60에 도달하는 게임이라면 꺼 두세요.
+PS5 게임: 첫 시도라 본체가 멈출 수 있습니다. 먼저 저장하세요
+실제 {r} + 생성 {g}
+준비됨. 게임이 36 FPS 미만일 때만 작동합니다
+이 게임에서는 사용할 수 없습니다. 이유는 로그에 있습니다
+너무 빨라져서 30 FPS 제한으로 되돌렸습니다. 다시 시도하려면 껐다가 켜세요
+너무 빨라져서 속도를 바로잡았습니다
+Frame Gen 사용 중 본체가 꺼져 이 게임에서는 껐습니다
+이미 자체적으로 {r} FPS입니다: Frame Gen이 필요 없습니다
 it|Italiano
 Copia il registro
 Registro copiato
@@ -935,6 +1287,28 @@ Prestazioni
 Bilanciato
 Qualità
 Non disponibile con il motore di questo gioco
+Contatore sulla TV
+Mostra gli FPS sopra il gioco.
+Temperatura
+Posizione
+Colore
+Dimensione
+Sfondo scuro
+Apri questo menu con i tasti
+Tienili premuti mezzo secondo durante un gioco. Li riceve anche il gioco.
+Patch 60 FPS applicata
+La patch 60 FPS richiede la versione {v} del gioco
+La patch 60 FPS non andava bene: nulla è cambiato
+Sperimentale e facoltativo, spento di base. Pensato per giochi pesanti e per quelli il cui limite di 30 FPS è nel loro stesso codice. Aggiunge un’immagine generata tra due vere: il movimento sembra più fluido, ma il gioco non va davvero a 60.
+I comandi rispondono un po’ più tardi, i bordi in movimento possono lasciare scie e il chip grafico lavora di più. Se un gioco arriva già a 60, lascialo spento.
+Giochi PS5: primo tentativo, la console può bloccarsi. Salva prima
+{r} vere + {g} generate
+Pronto. Agisce solo quando il gioco è sotto 36 FPS
+Non possibile in questo gioco. Il registro dice perché
+Andava troppo veloce, quindi ha di nuovo il limite di 30 FPS. Spegni e riaccendi per riprovare
+Andava troppo veloce; la velocità è stata corretta
+La console si è spenta con Frame Gen attivo: disattivato per questo gioco
+Va già a {r} FPS da solo: qui Frame Gen non serve
 fa|فارسی
 کپی گزارش
 گزارش کپی شد
@@ -990,6 +1364,28 @@ fa|فارسی
 متعادل
 کیفیت
 با موتور این بازی در دسترس نیست
+شمارنده روی تلویزیون
+FPS را روی بازی نشان می‌دهد.
+دما
+جایگاه
+رنگ
+اندازه
+پس‌زمینه تیره
+باز کردن این منو با دکمه‌ها
+هنگام بازی نیم ثانیه نگه دارید. بازی هم آن‌ها را دریافت می‌کند.
+وصلهٔ 60 FPS اعمال شد
+وصلهٔ 60 FPS به نسخهٔ {v} بازی نیاز دارد
+وصلهٔ 60 FPS سازگار نبود: چیزی تغییر نکرد
+آزمایشی و اختیاری، در آغاز خاموش. برای بازی‌های سنگین و بازی‌هایی که محدودیت 30 FPS در کد خودشان است. یک تصویر ساخته‌شده میان دو تصویر واقعی می‌گذارد: حرکت روان‌تر دیده می‌شود، اما بازی واقعاً با 60 اجرا نمی‌شود.
+کنترل‌ها کمی دیرتر پاسخ می‌دهند، لبه‌های متحرک ممکن است سایه داشته باشند و تراشهٔ گرافیک بیشتر کار می‌کند. اگر بازی خودش به 60 می‌رسد، خاموش بگذارید.
+بازی‌های PS5: نخستین آزمایش، ممکن است کنسول قفل کند. اول ذخیره کنید
+{r} واقعی + {g} ساخته‌شده
+آماده. فقط وقتی بازی زیر 36 FPS است کار می‌کند
+در این بازی ممکن نیست. دلیل در گزارش آمده
+خیلی تند شد، پس محدودیت 30 FPS برگشت. برای تلاش دوباره خاموش و روشن کنید
+خیلی تند شده بود؛ سرعتش درست شد
+کنسول هنگام روشن بودن Frame Gen خاموش شد: برای این بازی غیرفعال شد
+بازی خودش با {r} FPS اجرا می‌شود: اینجا به Frame Gen نیازی نیست
 th|ไทย
 คัดลอกบันทึก
 คัดลอกบันทึกแล้ว
@@ -1045,6 +1441,28 @@ th|ไทย
 สมดุล
 คุณภาพ
 ใช้ไม่ได้กับเอนจินของเกมนี้
+ตัวนับบนทีวี
+แสดง FPS ทับบนเกม
+อุณหภูมิ
+ตำแหน่ง
+สี
+ขนาด
+พื้นหลังสีเข้ม
+เปิดเมนูนี้ด้วยปุ่ม
+กดค้างครึ่งวินาทีระหว่างเล่นเกม เกมจะได้รับปุ่มเหล่านี้ด้วย
+ใช้แพตช์ 60 FPS แล้ว
+แพตช์ 60 FPS ต้องใช้เกมเวอร์ชัน {v}
+แพตช์ 60 FPS ไม่ตรงกัน: ไม่มีอะไรเปลี่ยน
+เป็นฟีเจอร์ทดลองและเลือกใช้ได้ ปิดไว้ตั้งแต่ต้น เหมาะกับเกมหนักและเกมที่ขีดจำกัด 30 FPS อยู่ในโค้ดของเกมเอง โดยเพิ่มภาพที่สร้างขึ้นระหว่างภาพจริงสองภาพ การเคลื่อนไหวดูลื่นขึ้น แต่เกมไม่ได้ทำงานที่ 60 จริง
+การควบคุมตอบสนองช้าลงเล็กน้อย ขอบที่เคลื่อนไหวอาจมีเงา และชิปกราฟิกทำงานหนักขึ้น หากเกมถึง 60 อยู่แล้ว ให้ปิดไว้
+เกม PS5: ทดลองครั้งแรก เครื่องอาจค้าง บันทึกก่อน
+จริง {r} + สร้างขึ้น {g}
+พร้อมแล้ว ทำงานเฉพาะเมื่อเกมต่ำกว่า 36 FPS
+ใช้กับเกมนี้ไม่ได้ ดูเหตุผลในบันทึก
+เกมเร็วเกินไป จึงคืนขีดจำกัด 30 FPS ปิดแล้วเปิดใหม่เพื่อลองอีกครั้ง
+เกมเร็วเกินไป ได้แก้ความเร็วแล้ว
+เครื่องดับขณะเปิด Frame Gen: ปิดสำหรับเกมนี้แล้ว
+เกมทำได้ {r} FPS อยู่แล้ว: ไม่จำเป็นต้องใช้ Frame Gen
 pl|Polski
 Kopiuj dziennik
 Dziennik skopiowany
@@ -1100,3 +1518,25 @@ Wydajność
 Zrównoważony
 Jakość
 Niedostępne dla silnika tej gry
+Licznik na TV
+Pokazuje FPS na ekranie gry.
+Temperatura
+Położenie
+Kolor
+Rozmiar
+Ciemne tło
+Otwieraj to menu przyciskami
+Przytrzymaj je pół sekundy podczas gry. Gra też je odbiera.
+Zastosowano łatkę 60 FPS
+Łatka 60 FPS wymaga wersji {v} gry
+Łatka 60 FPS nie pasowała: nic nie zmieniono
+Eksperymentalne i opcjonalne, domyślnie wyłączone. Dla ciężkich gier oraz gier, których limit 30 FPS jest w ich własnym kodzie. Dodaje wygenerowany obraz między dwoma prawdziwymi: ruch wygląda płynniej, ale gra nie działa naprawdę w 60.
+Sterowanie reaguje nieco później, ruchome krawędzie mogą zostawiać smugi, a układ graficzny pracuje ciężej. Jeśli gra już osiąga 60, zostaw wyłączone.
+Gry PS5: pierwsza próba, konsola może się zawiesić. Najpierw zapisz grę
+{r} prawdziwych + {g} wygenerowanych
+Gotowe. Działa tylko, gdy gra ma poniżej 36 FPS
+Niemożliwe w tej grze. Powód jest w dzienniku
+Działała za szybko, więc ma z powrotem limit 30 FPS. Wyłącz i włącz, aby spróbować ponownie
+Działała za szybko; prędkość poprawiono
+Konsola wyłączyła się przy włączonym Frame Gen: wyłączono go dla tej gry
+Gra sama ma już {r} FPS: Frame Gen nie jest tu potrzebny

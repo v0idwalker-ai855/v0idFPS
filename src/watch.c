@@ -11,12 +11,16 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
+#include <unistd.h>
 #include "game.h"
+#include "patch.h"
 #include "lang.h"
 #include "unity.h"
 #include "clock.h"
 #include "unreal.h"
 #include "gpu_bin.h"
+#include "fg5.h"
 #include "../gpu/blob.h"
 
 #define MAX_TRACK 16
@@ -34,7 +38,7 @@ typedef struct {
   uint64_t born, next, changed;
   uint64_t base, fn_rate, fn_open, cave;
   uint64_t rate_at[MAX_SLOT], open_at[MAX_SLOT];
-  int nrate, nopen, rate_done, hz_done, seen, cave_ok, lifted;
+  int nrate, nopen, rate_done, hz_done, hz_res, hz_live, hz_asked, seen, cave_ok, lifted;
   uint64_t note, tick_at, tick_fn, tick_since, retry; int tick_kind, ticking, old;
   uint64_t tick_end; uint32_t end_count; int ask_rate;     /* rate to ask for, plus one */
   uint64_t pad_at, pad_fn, now_at, now_home;           /* the import pointed at tick now, and what goes back there */
@@ -42,16 +46,17 @@ typedef struct {
   struct { uint64_t fn; uint32_t a, b, c, d; const char *what; } call[8]; int gfx_done, slow;
   uint64_t fn_neo, neo_at[MAX_SLOT]; int nneo, base_mode;        /* PS4 games: told that they run on a normal PS4 */
   int rz, rz_w, rz_h, rz_now, rz_got; uint64_t rz_at;            /* Unity: resolution of the game when it was met, and what was asked for */
-  uint64_t rec, reg_at, reg_fn, block, tmp; int sharp, neo; uint64_t sharp_at; uint32_t sharp_seen;
+  uint64_t rec, reg_at, reg_fn, block, tmp; int sharp, neo, fgs, fg_go, fg_bad; uint64_t fg_at, fg_since, fg_len, fg_room; uint32_t fg_made; int fg_fps, fg_n, no_tmp, fg_calm, want_fg, fg_flex, fg_seen, fg_low, fg_blame, fg_was; uint64_t fg_pause, fg_say, fg_said; int fg_nms; double fg_ms[10]; uint64_t flex_left, fg_got, fg_ready; uint32_t fg_from; uint64_t sharp_at; uint32_t sharp_seen;
   uint64_t brake_at[8], brake_fn[8], loose_at; int loose, own_limit, asked;
-  int eng, deep, hunt, hunts, bare, bare_try, checked, own_tries, asks, told;   /* bare: never asks for a rate, so there is no import to change */
+  int eng, deep, hunt, hunts, bare, bare_try, checked, own_tries, asks, told, fseen, froze, patched, fast, fix, fix_round, capped;   /* bare: never asks for a rate, so there is no import to change */
   uint64_t again, fs_fn, fs_buf, fs_count, fs_when, fs_next;      /* fs: pictures as the video output counts them */
   struct { uint64_t at, fn; int kind; } cand[8]; int ncand, cur, dead, fs, by_pad, forced;          /* functions called at every picture; dead: looks at a count of 0 */
+  fg5_t f5; uint64_t f5_at;                                       /* PS5 games: pictures in between */
 } track_t;
 
 static track_t tr[MAX_TRACK];
 int g_temp = -1, g_hot;
-static int allowed(const game_t *g) { return game_on(g) && !g_hot; }
+static int allowed(const game_t *g) { return game_on(g) && !g_hot && !g->slow; }
 static unity_t un;                      /* one game at a time is in front */
 static int un_pid;
 static clock_st ck; static int ck_pid;
@@ -202,6 +207,7 @@ static void find_engine(track_t *t, game_t *g) {
 }
 
 static void remember(track_t *t) {
+  if(t->old) return;             /* an earlier copy of this program may have changed it: look properly next time */
   int k = 0; while(k < nknown && strcmp(known[k].tid, t->tid)) k++;
   if(k == nknown) k = nknown < 32 ? nknown++ : 0;
   memset(&known[k], 0, sizeof(known[k])); memcpy(known[k].tid, t->tid, 10);
@@ -224,6 +230,7 @@ static uint8_t *mov_rax(uint8_t *p, uint64_t v) { *p++ = 0x48; *p++ = 0xb8; memc
  *   +288  count, one more picture; then what the game wanted */
 #define CAVE_LEN 320
 #define COUNT 288
+enum { SH_NONE, SH_LISTEN, SH_NEO, SH_ROOM, SH_MEM, SH_EXEC, SH_WAIT, SH_ON, SH_FAIL, SH_LATE };
 #define TICK_LEN 96
 #define NOTE 32
 #define PASS 48
@@ -278,7 +285,8 @@ static const struct { const char *lib, *sym; int kind; } brakes[] = {
  * game has, so that a report from its owner tells what holds it back. */
 static const struct { const char *lib, *sym; } hints[] = {{VO_LIB, "sceVideoOutAddVblankEvent"}, {VO_LIB, "sceVideoOutAddFlipEvent"}, {VO_LIB, "sceVideoOutGetVblankStatus"},
   {VO_LIB, "sceVideoOutGetFlipStatus"}, {"libkernel.sprx", "sceKernelWaitEqueue"}, {"libkernel.sprx", "scePthreadCondTimedwait"},
-  {VO_LIB, "sceVideoOutGetResolutionStatus"}, {VO_LIB, "sceVideoOutIsOutputSupported"}, {"libkernel.sprx", "sceKernelIsNeoMode"}, {"libkernel.sprx", "sceKernelIsTrinityMode"}};
+  {VO_LIB, "sceVideoOutGetResolutionStatus"}, {VO_LIB, "sceVideoOutIsOutputSupported"}, {"libkernel.sprx", "sceKernelIsNeoMode"}, {"libkernel.sprx", "sceKernelIsTrinityMode"}, {VO_LIB, "sceVideoOutIsFlipPending"}, {VO_LIB, "sceVideoOutGetBufferLabelAddress"},
+  {"libSceGnmDriver.sprx", "sceGnmInsertWaitFlipDone"}, {"libkernel.sprx", "sceKernelGetDirectMemorySize"}, {"libkernel.sprx", "sceKernelAvailableDirectMemorySize"}, {"libkernel.sprx", "sceKernelAllocateMainDirectMemory"}, {"libkernel.sprx", "sceKernelAllocateDirectMemory"}};
 #define NHINT (int)(sizeof(hints) / sizeof(*hints))
 #define BRAKE_LEN 96
 #define NTICK (int)(sizeof(ticks) / sizeof(*ticks))
@@ -308,7 +316,7 @@ static size_t make_call(uint8_t *c, uint64_t fn, uint32_t a, uint32_t b, uint32_
   uint8_t *p = c;
   memcpy(p, in, sizeof(in)); p += sizeof(in);
   *p++ = 0xbf; memcpy(p, &a, 4); p += 4; memcpy(p, xmm, 4); p += 4; *p++ = 0xbe; memcpy(p, &b, 4); p += 4;
-  *p++ = 0xba; memcpy(p, &c3, 4); p += 4; *p++ = 0xb9; memcpy(p, &c4, 4); p += 4;
+  *p++ = 0xba; memcpy(p, &c3, 4); p += 4; *p++ = 0xb9; memcpy(p, &c4, 4); p += 4; *p++ = 0x45; *p++ = 0x31; *p++ = 0xc0;
   p = mov_rax(p, fn); *p++ = 0xff; *p++ = 0xd0;
   *p++ = 0x48; *p++ = 0xb9; memcpy(p, &note, 8); p += 8; memcpy(p, done, sizeof(done)); p += sizeof(done);
   memcpy(p, out, sizeof(out)); p += sizeof(out);
@@ -436,7 +444,7 @@ static void start_count(track_t *t) {
 
 /* The game has several functions for its pictures and does not call this one. */
 static void next_tick(track_t *t) {
-  if(t->ticking || t->sharp || t->ncand < 2) return;
+  if(t->ticking || (t->sharp > SH_LISTEN && t->sharp < SH_FAIL) || t->ncand < 2) return;      /* not once the sharpening works with this one */
   point(t, &t->tick_at, 1, t->tick_fn);
   t->cur = (t->cur + 1) % t->ncand; t->counting = 0;
   t->tick_at = t->cand[t->cur].at; t->tick_fn = t->home = t->cand[t->cur].fn; t->tick_kind = t->cand[t->cur].kind;
@@ -447,8 +455,13 @@ static void say_fps(track_t *t, game_t *g, int f) {
   int was = g->fps;
   g->fps = f;
   if(f > was + 5 || f < was - 5) plat_log("%s: %d pictures a second", t->tid, f);
+  /* it was running well and then stopped: most likely a freeze, noted once so a report can show it */
+  if(f >= 45) t->fseen = 1;
+  if(t->fseen && f <= 5 && !t->froze) { t->froze = 1; plat_log("%s: ran at 45+ and fell to %d: the game may have frozen (%d degrees)", t->tid, f, g_temp); }
+  if(f >= 20) t->froze = 0;
   /* still half of what the TV shows, with nothing in its way: a limit inside */
   t->slow = f >= 20 && f <= 36 ? t->slow + 1 : 0;
+  t->capped = f >= 27 && f <= 33 ? t->capped + 1 : 0;
 }
 
 static uint64_t place_rec(track_t *t, size_t size);
@@ -471,7 +484,7 @@ static size_t make_status(uint8_t *c, uint64_t fn, uint32_t handle, uint64_t out
  * and the game asks it for us where it reads the pad. */
 static void use_status(track_t *t) {
   uint32_t word[4];
-  if(t->fs || t->sharp || !t->cave || !t->note || !t->pad_at || t->ticking || plat_read(t->pid, t->note, word, 16) || !word[2]) return;
+  if(t->fs || fg5_busy(&t->f5) || (t->sharp && t->sharp != SH_LATE) || !t->cave || !t->note || !t->pad_at || t->ticking || plat_read(t->pid, t->note, word, 16) || !word[2]) return;
   t->fs = -1; t->fs_fn = plat_symbol(t->pid, VO_LIB, "sceVideoOutGetFlipStatus");
   if(!t->fs_fn || !(t->fs_buf = place_rec(t, STATUS))) { plat_log("%s: its pictures cannot be counted", t->tid); return; }
   if(t->counting) { point(t, &t->tick_at, 1, t->tick_fn); t->home = t->tick_fn; t->counting = 0; }
@@ -480,10 +493,10 @@ static void use_status(track_t *t) {
 
 static void read_count(track_t *t, game_t *g, uint64_t now) {
   uint32_t n;
-  if(!t->counting || (t->count_at && now - t->count_at < 2000) || plat_read(t->pid, t->note + 16, &n, 4)) return;
+  if(!t->counting || t->f5.rec || (t->count_at && now - t->count_at < 2000) || plat_read(t->pid, t->note + 16, &n, 4)) return;
   if(t->count_at) {
     say_fps(t, g, (int)((double)(n - t->count) * 1000 / (double)(now - t->count_at) + .5));
-    if(n) t->dead = 0; else if(++t->dead >= 3) { t->dead = 0; if(t->ncand > 1 && t->cur + 1 < t->ncand) next_tick(t); else use_status(t); return; }
+    if(n) t->dead = 0; else if(++t->dead >= 3) { t->dead = 0; if(t->ncand > 1 && (t->cur + 1 < t->ncand || t->sharp == SH_LISTEN)) next_tick(t); else use_status(t); return; }
   }
   t->count = n; t->count_at = now;
 }
@@ -582,6 +595,22 @@ static void next_call(track_t *t) {
 
 static const char WIDTH[] = "UnityEngine.Screen::get_width", HEIGHT[] = "UnityEngine.Screen::get_height";
 static void sharp_answer(track_t *t, uint32_t r);
+enum { FG_NONE, FG_ALLOC, FG_MAP, FG_ALLOC2, FG_MAP2, FG_FLEX, FG_REG, FG_NOTES, FG_GIVE, FG_READY, FG_FAIL };
+static void fg_answer(track_t *t, uint32_t r);
+
+/* 120 Hz: the output is asked by the game itself, in its own thread, whether it
+ * can and, where it was opened before this could be put in its way, to do it. */
+static const char HZ_CAN[] = "sceVideoOutIsOutputSupported", HZ_SET[] = "sceVideoOutConfigureOutput";
+static void ask_video(track_t *t, const char *what, uint32_t handle) {
+  uint64_t fn = plat_symbol(t->pid, VO_LIB, what);
+  if(!fn || t->ncall >= 8) { t->hz_res = 2; return; }
+  t->call[t->ncall].fn = fn; t->call[t->ncall].a = handle; t->call[t->ncall].b = VO_MODE_120; t->call[t->ncall].c = t->call[t->ncall].d = 0; t->call[t->ncall++].what = what;
+}
+static void ask_hz(track_t *t, uint64_t now) {
+  uint32_t word[4];
+  if(t->hz_res != 1 || t->hz_asked || !t->find_done || now - t->born < 6000 || t->ncall || plat_read(t->pid, t->note, word, 16) || !word[2]) return;
+  t->hz_asked = 1; ask_video(t, HZ_CAN, word[0]);
+}
 
 static void ask_status(track_t *t, uint64_t now) {
   uint8_t c[TICK_LEN]; uint32_t word[4];
@@ -607,10 +636,16 @@ static void after_force(track_t *t, game_t *g) {
     else if(!t->nowcall && t->forced && t->pad_at && t->pad_at != t->tick_at) { end(t); t->by_pad ^= 1; t->ask_rate = t->forced; }
     return;
   }
-  if(t->nowcall == 2) { end(t); sharp_answer(t, r); return; }
+  if(t->nowcall == 2) { end(t); if(t->fgs > FG_NONE && t->fgs < FG_READY) fg_answer(t, r); else sharp_answer(t, r); return; }
   if(t->nowcall == 3) { end(t); status_answer(t, g, r); return; }
   if(t->nowcall) {
     plat_log("%s: %s(0x%x, %u) done", t->tid, t->call[0].what, t->call[0].a, t->call[0].b);
+    if(t->call[0].what == HZ_CAN) {
+      if((int)r <= 0) { t->hz_res = 2; plat_log("%s: the TV or the system does not accept 120 Hz (0x%x)", t->tid, r); }
+      else if(t->hz_live) ask_video(t, HZ_SET, t->call[0].a);
+      else { t->hz_res = 3; plat_log("%s: 120 Hz accepted", t->tid); }
+    }
+    if(t->call[0].what == HZ_SET) { t->hz_res = r ? 2 : 3; plat_log("%s: 120 Hz %s (0x%x)", t->tid, r ? "refused" : "accepted", r); }
     if(t->call[0].what == WIDTH) { if(t->rz == 1) t->rz_w = (int)r; else t->rz_got = (int)r; }
     if(t->call[0].what == HEIGHT) { if(t->rz == 1) { t->rz_h = (int)r; t->rz = 2; } else if(t->rz == 4) t->rz = 5; }
     memmove(t->call, t->call + 1, sizeof(t->call) - sizeof(t->call[0])); t->ncall--; end(t); return;
@@ -651,7 +686,7 @@ static void smooth(track_t *t, uint64_t now) {
 }
 
 static void own_limit(track_t *t, game_t *g, uint64_t now) {
-  if(!t->counting && t->fs != 1) return;
+  if(!t->counting && t->fs != 1 && !t->f5.rec) return;
   if(!t->lifted) {
     if(t->bare && allowed(g)) return;         /* only being measured so far */
     if(t->loose) tighten(t);
@@ -663,6 +698,9 @@ static void own_limit(track_t *t, game_t *g, uint64_t now) {
       t->asks++; t->loose_at = t->changed = now; t->slow = 0; t->asked = 1;
       ask_engine(t, "UnityEngine.Application::set_targetFrameRate", 60, 0); ask_engine(t, "UnityEngine.QualitySettings::set_vSyncCount", 1, 0); return;
     }
+    /* only what looks like a limit: 30 and steady. A game that is loading, just draws
+     * slowly or has shown that it can do more is left alone */
+    if(t->fg_go || t->capped < 4 || t->fseen || now - t->born < 12000) return;
     t->own_tries++; loosen(t); t->own_limit = 1; t->loose_at = now; t->slow = 0; if(t->loose) t->changed = now;
   } else if(t->own_limit == 1 && now - t->loose_at > 9000) {
     if(t->slow >= 3) { tighten(t); t->own_limit = 2; plat_log("%s: no faster for it, put back", t->tid); } else t->own_limit = 3;
@@ -677,12 +715,11 @@ static void own_limit(track_t *t, game_t *g, uint64_t now) {
  * the game must be caught at its start, when it tells the system about its
  * pictures (gpu/reg.c), and it must lend some memory. Only for games whose
  * owner switched it on; nothing of this happens in others. */
-enum { SH_NONE, SH_LISTEN, SH_NEO, SH_ROOM, SH_MEM, SH_EXEC, SH_WAIT, SH_ON, SH_FAIL, SH_LATE };
 #define VIDEO (CAVE_LEN - 1536)          /* 512 bytes of code, before those of the brakes */
 #define VCALL 256
 #define SETTLED 25000            /* by then a game has taken the memory it needs */
 
-static void sharp_fail(track_t *t, const char *why) { uint32_t off = 0; if(t->block) plat_write_data(t->pid, t->block + 4, &off, 4); t->sharp = SH_FAIL; plat_log("%s: sharpening not possible: %s", t->tid, why); }
+static void sharp_fail(track_t *t, const char *why) { uint32_t off = 0; if(t->block) { plat_write_data(t->pid, t->block + 4, &off, 4); plat_write_data(t->pid, t->block + BLOB_FG + offsetof(fg_t, go), &off, 4); t->fg_go = 0; } t->sharp = SH_FAIL; plat_log("%s: sharpening not possible: %s", t->tid, why); }
 
 /* Room for what is written down: zeros at the end of the game's data, in front
  * of the note. */
@@ -727,9 +764,12 @@ static int video_call(track_t *t, uint64_t fn, const uint64_t a[6]) {
   uint8_t c[256], back[256], *p = c; uint64_t at = t->cave + VIDEO + VCALL; uint32_t unset = UNSET;
   if(!fn) return 0;
   memset(c, 0xcc, sizeof(c)); memcpy(p, in, sizeof(in)); p += sizeof(in);
+  /* only the first time by: the game may come here again before we have looked */
+  *p++ = 0x48; *p++ = 0xb9; uint64_t done = t->note + 12; memcpy(p, &done, 8); p += 8; *p++ = 0x81; *p++ = 0x39; memcpy(p, &unset, 4); p += 4; *p++ = 0x75; uint8_t *skip = p++;
   for(int i = 0; i < 6; i++) { memcpy(p, reg[i], 2); memcpy(p + 2, &a[i], 8); p += 10; }
   p = mov_rax(p, fn); *p++ = 0xff; *p++ = 0xd0;
-  *p++ = 0x48; *p++ = 0xb9; uint64_t done = t->note + 12; memcpy(p, &done, 8); p += 8; *p++ = 0x89; *p++ = 0x01;        /* mov [rcx],eax */
+  *p++ = 0x48; *p++ = 0xb9; memcpy(p, &done, 8); p += 8; *p++ = 0x89; *p++ = 0x01;        /* mov [rcx],eax */
+  *skip = (uint8_t)(p - skip - 1);
   memcpy(p, out, sizeof(out)); p += sizeof(out);
   p = mov_rax(p, t->home); *p++ = 0xff; *p++ = 0xe0;
   if(plat_write_data(t->pid, t->note + 12, &unset, 4) || plat_write_code(t->pid, at, c, sizeof(c)) || plat_read(t->pid, at, back, sizeof(c)) || memcmp(c, back, sizeof(c))) return 0;
@@ -738,9 +778,13 @@ static int video_call(track_t *t, uint64_t fn, const uint64_t a[6]) {
 }
 
 #define SPARE (64ull << 20)              /* what must be left for the game */
+#define SPARE_FG (16ull << 20)           /* the same when we only need a little, under 1 or 2 MB */
 static uint64_t pitch_of(const rec_t *r) { return ((uint64_t)r->attr.pitch + 127) & ~127ull; }
 
-static uint64_t sharp_size(const rec_t *r) { return (pitch_of(r) * ((r->attr.height + 127) & ~127u) * 4 + BLOB_SIZE + 0x20000 + 0x3fff) & ~0x3fffull; }
+static uint64_t shot_size(const rec_t *r) { return (pitch_of(r) * ((r->attr.height + 127) & ~127u) * 4 + 0xffff) & ~0xffffull; }
+static uint64_t cells_of(const rec_t *r) { uint64_t w = (r->attr.width + 15) / 16, h = (r->attr.height + 15) / 16; return (w * 18 + 2) * h * 4 + 16; }       /* small pictures and ways: up to 18 words for each block of 16 x 16, see gpu/fg_core.h */
+/* the pictures in between do not need the copy that the sharpening works from */
+static uint64_t sharp_size(const track_t *t, const rec_t *r) { return ((t->no_tmp ? 0 : shot_size(r)) + cells_of(r) + BLOB_SIZE + 0x20000 + 0x3fff) & ~0x3fffull; }
 
 /* Called when one of the calls above has come back. */
 static void sharp_ready(track_t *t);
@@ -749,8 +793,10 @@ static void sharp_answer(track_t *t, uint32_t r) {
   if(plat_read(t->pid, t->rec, &rec, sizeof(rec))) { sharp_fail(t, "its notes are gone"); return; }
   if(t->sharp == SH_NEO) { t->neo = r == 1 && t->base_mode != 1; t->sharp = SH_ROOM; return; }
   if(t->sharp == SH_ROOM) {                    /* a game that runs out of memory later closes */
-    uint64_t zero = 0, need = sharp_size(&rec) + SPARE; char m[96];
+    uint64_t zero = 0, need = sharp_size(t, &rec) + (t->no_tmp ? SPARE_FG : SPARE); char m[96];
     plat_log("%s: %llu MB of memory free, %llu wanted", t->tid, (unsigned long long)rec.out >> 20, (unsigned long long)need >> 20);
+    if(!r && rec.out < need && !t->no_tmp && t->want_fg) { t->no_tmp = 1; plat_log("%s: not enough for the sharper picture", t->tid); return; }        /* asked again for less */
+    t->flex_left = rec.out - need;
     if(r || rec.out < need) { snprintf(m, sizeof(m), "it would leave the game too little memory"); sharp_fail(t, m); return; }
     plat_write_data(t->pid, t->rec + offsetof(rec_t, out), &zero, 8); t->sharp = SH_MEM; return;
   }
@@ -758,8 +804,8 @@ static void sharp_answer(track_t *t, uint32_t r) {
   if(r || !rec.out) { char m[64]; snprintf(m, sizeof(m), "the game has no memory to spare (0x%x)", r); sharp_fail(t, m); return; }
   t->block = (rec.out + 0x3fff) & ~0x3fffull; t->tmp = (t->block + BLOB_SIZE + 0xffff) & ~0xffffull;
   static uint8_t img[BLOB_SIZE]; memset(img, 0, sizeof(img)); state_t *s = (state_t *)img;
-  s->magic = BLOB_MAGIC; s->on = 0; s->nbuf = rec.num; s->alt = (uint32_t)t->neo; s->attr = rec.attr; memcpy(s->buf, rec.buf, sizeof(s->buf)); s->tmp = t->tmp; s->submit = t->home; s->rec = t->rec;
-  memcpy(img + BLOB_CODE, gpu_blob, sizeof(gpu_blob)); memcpy(img + BLOB_GPU + GPU_COPY, gpu_copy, sizeof(gpu_copy)); memcpy(img + BLOB_GPU + GPU_SHARP, gpu_sharp, sizeof(gpu_sharp));
+  s->magic = BLOB_MAGIC; s->on = 0; s->nbuf = rec.num; s->alt = (uint32_t)t->neo; s->attr = rec.attr; memcpy(s->buf, rec.buf, sizeof(s->buf)); s->tmp = t->no_tmp ? 0 : t->tmp; s->submit = t->home; s->rec = t->rec;
+  ((fg_t *)(img + BLOB_FG))->mem = t->tmp + (t->no_tmp ? 0 : shot_size(&rec)); ((fg_t *)(img + BLOB_FG))->raw = t->tick_fn; memcpy(img + BLOB_GPU + GPU_FG, gpu_fg, sizeof(gpu_fg)); memcpy(img + BLOB_CODE, gpu_blob, sizeof(gpu_blob)); memcpy(img + BLOB_GPU + GPU_COPY, gpu_copy, sizeof(gpu_copy)); memcpy(img + BLOB_GPU + GPU_SHARP, gpu_sharp, sizeof(gpu_sharp));
   if(plat_write_data(t->pid, t->block, img, sizeof(img)) || plat_read(t->pid, t->block, buf, sizeof(img)) || memcmp(buf, img, sizeof(img))) { sharp_fail(t, "could not be put into the game"); return; }
   t->sharp = SH_EXEC;
 }
@@ -775,26 +821,29 @@ static void sharp_ready(track_t *t) {
 }
 
 static void sharpen(track_t *t, game_t *g, uint64_t now) {
+  t->want_fg = g->fg;
   int want = !!(g->gfx & GFX_SHARP); rec_t rec; uint32_t w[4];
-  if(t->tid[0] != 'C' || g->engine == ENG_UNREAL) return;
+  if(t->tid[0] != 'C') return;
+  if(g->engine == ENG_UNREAL) want = 0;          /* has its own */
   if(!t->sharp) {
-    if(!want) return;
+    if(!want && !g->fg) return;
     if(t->old || now - t->born > 2500) { t->sharp = SH_LATE; plat_log("%s: sharpening starts the next time the game is opened", t->tid); }
     else sharp_listen(t);
   }
-  g->gfx_can |= GFX_SHARP;
+  if(g->engine != ENG_UNREAL) g->gfx_can |= GFX_SHARP;
+  if(want && t->no_tmp) { want = 0; g->sharp = 4; } else
   g->sharp = t->sharp == SH_FAIL ? 3 : t->sharp == SH_LATE ? 4 : want && t->sharp == SH_ON ? 2 : want ? 1 : 0;
   if(t->sharp == SH_LISTEN && t->counting && !t->ask_rate && free_now(t) && now - t->born > SETTLED) {
     if(t->tick_kind != 2) { sharp_fail(t, "it hands over its pictures in another way"); return; }
     if(plat_read(t->pid, t->rec, &rec, sizeof(rec)) || !rec.set) { if(now - t->born > 60000) sharp_fail(t, "it never named its pictures"); return; }
     if(rec.attr.width < 640 || rec.attr.width > 3840 || rec.attr.height < 360 || rec.attr.height > 2160 || rec.attr.pitch < rec.attr.width || rec.attr.pitch > 4096 || !rec.num || rec.num > 16) { sharp_fail(t, "pictures of an unknown kind"); return; }
-    static const uint64_t none[6]; if(!video_call(t, plat_symbol(t->pid, "libkernel.sprx", "sceKernelIsNeoMode"), none)) sharp_fail(t, "no call"); else t->sharp = SH_NEO;
+    static const uint64_t none[6]; if(!video_call(t, plat_symbol(t->pid, "libkernel.sprx", "sceKernelIsNeoMode"), none)) sharp_fail(t, "no call"); else { t->sharp = SH_NEO; t->no_tmp = !want; }
   } else if(t->sharp == SH_ROOM && !t->ask_rate && free_now(t)) {
     uint64_t a[6] = {t->rec + offsetof(rec_t, out), 0, 0, 0, 0, 0};
     if(!video_call(t, plat_symbol(t->pid, "libkernel.sprx", "sceKernelAvailableFlexibleMemorySize"), a)) sharp_fail(t, "no call");
   } else if(t->sharp == SH_MEM && !t->ask_rate && free_now(t)) {
     if(plat_read(t->pid, t->rec, &rec, sizeof(rec))) { sharp_fail(t, "its notes are gone"); return; }
-    uint64_t size = sharp_size(&rec);
+    uint64_t size = sharp_size(t, &rec);
     uint64_t a[6] = {t->rec + offsetof(rec_t, out), size, 0x33, 0, 0, 0};            /* for the processor and for the graphics chip */
     if(!video_call(t, plat_symbol(t->pid, "libkernel.sprx", "sceKernelMapFlexibleMemory"), a)) sharp_fail(t, "no call");
   } else if(t->sharp == SH_EXEC && !t->ask_rate && free_now(t)) {
@@ -809,8 +858,167 @@ static void sharpen(track_t *t, game_t *g, uint64_t now) {
   }
 }
 
+/* --- Pictures in between, experimental -------------------------------------
+ * For games that cannot draw more by themselves. The same way in as the
+ * sharpening, plus two more pictures of our own that the TV may show: for these
+ * the game has to have memory of the right kind left. Between two pictures of
+ * the game goes one made from both (gpu/fg_core.h). It adds no speed, only
+ * smoothness, and what the game counts stays as it was. */
+#define FG_FIELD(f) (t->block + BLOB_FG + offsetof(fg_t, f))
+static void fg_fail(track_t *t, const char *why) { uint32_t off = 0; plat_write_data(t->pid, FG_FIELD(go), &off, 4); t->fg_go = 0; t->fgs = FG_FAIL; plat_log("%s: pictures in between not possible: %s", t->tid, why); }
+
+/* One picture as the game has them: the space between two of its own, if that makes sense */
+static uint64_t one_shot(const rec_t *r) {
+  uint64_t best = shot_size(r), least = (uint64_t)r->attr.width * r->attr.height * 4;
+  for(uint32_t i = 0; i < r->num; i++) for(uint32_t j = 0; j < r->num; j++) if(r->buf[i] && r->buf[j] > r->buf[i]) { uint64_t d = r->buf[j] - r->buf[i]; if(d >= least && d < best && !(d & 0xffff)) best = d; }
+  return best;
+}
+
+static void fg_answer(track_t *t, uint32_t r) {
+  rec_t rec; uint64_t w[3], z[16]; char m[80];
+  if(plat_read(t->pid, t->rec, &rec, sizeof(rec)) || plat_read(t->pid, FG_FIELD(buf), w, 16) || plat_read(t->pid, FG_FIELD(phys), &w[2], 8)) { fg_fail(t, "its memory is gone"); return; }
+  if(t->fgs == FG_ALLOC) { snprintf(m, sizeof(m), "the game has left no memory for pictures (0x%x)", r); int none = r == 0x80020023 || r == 0x8002000c; if(r && none && t->fg_n > 1) { t->fg_n = 1; plat_log("%s: no memory for two pictures (0x%x), trying one", t->tid, r); } else if(r && none && t->flex_left > one_shot(&rec) + 0x10000) { plat_log("%s: none for one either, trying the other kind of memory", t->tid); t->fg_flex = 1; t->fgs = FG_FLEX; } else if(r) fg_fail(t, m); else { t->fg_room = w[2]; t->fgs = FG_MAP; } return; }
+  /* 16 MB in one piece are rare, two times 8 less so */
+  if(t->fgs == FG_ALLOC2) { t->fg_room = w[2]; t->fgs = r ? FG_REG : FG_MAP2; return; }
+  if(t->fgs == FG_MAP2) { if(!r && w[1] && !(w[1] & 0xffff)) t->fg_n = 2; t->fgs = FG_REG; return; }
+  if(t->fgs == FG_GIVE) { fg_fail(t, "the system does not take pictures in this kind of memory"); return; }
+  if(t->fgs == FG_NOTES) {                      /* where the system says which pictures are being shown */
+    if((int)r <= 0 || plat_read(t->pid, FG_FIELD(shown), w, 8) || !w[0] || plat_read(t->pid, w[0], z, sizeof(z))) { fg_fail(t, "cannot tell which pictures are being shown"); return; }
+    t->fgs = FG_READY; t->fg_at = 0; t->fg_ready = plat_ms(); plat_log("%s: ready for pictures in between, %d of our own after the game's %u", t->tid, t->fg_n, rec.num); return;
+  }
+  if(t->fgs == FG_REG) {
+    if((int)r < 0) { snprintf(m, sizeof(m), "the system does not take our pictures (0x%x)", r); if(t->fg_flex) { plat_log("%s: %s", t->tid, m); t->fgs = FG_GIVE; } else fg_fail(t, m); return; }
+    uint32_t first = rec.num, num = rec.num; plat_write_data(t->pid, t->block + offsetof(state_t, nbuf), &num, 4); plat_write_data(t->pid, t->block + offsetof(state_t, buf), rec.buf, sizeof(rec.buf)); uint32_t one = t->fg_n < 2; plat_write_data(t->pid, FG_FIELD(first), &first, 4); plat_write_data(t->pid, FG_FIELD(one), &one, 4);
+    uint64_t ask = plat_symbol(t->pid, VO_LIB, "sceVideoOutGetFlipStatus"); uint32_t mine; if(!ask || plat_read(t->pid, FG_FIELD(handle), &mine, 4) || plat_write_data(t->pid, FG_FIELD(mine), &mine, 4) || plat_write_data(t->pid, FG_FIELD(status), &ask, 8)) { fg_fail(t, "the system does not say how many are waiting"); return; }
+    t->fgs = FG_NOTES; return;
+  }
+  if(r || !w[0]) { snprintf(m, sizeof(m), "its memory could not be used (0x%x)", r); fg_fail(t, m); return; }
+  t->fg_got = w[0]; w[0] = (w[0] + 0xffff) & ~0xffffull; w[1] = t->fg_n > 1 ? w[0] + one_shot(&rec) : 0;
+  if(plat_write_data(t->pid, FG_FIELD(buf), w, 16)) fg_fail(t, "its memory is gone"); else t->fgs = t->fgs == FG_MAP && t->fg_n == 1 ? FG_ALLOC2 : FG_REG;
+}
+
+/* Whether the console goes off while a game has pictures in between is only
+ * known afterwards: a note says which game it is and when the console was
+ * started, and goes when the game ends. Still there after another start of the
+ * console, that game goes without them. */
+static char on_now[10];
+static void note_path(char *p, size_t n) { snprintf(p, n, "%s/data/VoidFPS/between.on", plat_root()); }
+static long long booted(void) { char *e = getenv("VF_BOOT"); return e ? atoll(e) : (long long)time(NULL) - (long long)(plat_ms() / 1000); }
+static void note(const char *tid) {
+  char p[128]; note_path(p, sizeof(p));
+  if(!strcmp(on_now, tid)) return;
+  snprintf(on_now, sizeof(on_now), "%s", tid);
+  FILE *f = tid[0] ? fopen(p, "w") : NULL;
+  if(!f) { unlink(p); return; }
+  fprintf(f, "%s %lld\n", tid, booted()); fflush(f); fsync(fileno(f)); fclose(f);
+}
+void between_lost(void) {
+  char p[128], tid[10]; long long was; note_path(p, sizeof(p));
+  FILE *f = fopen(p, "r"); if(!f) return;
+  int n = fscanf(f, "%9s %lld", tid, &was); fclose(f); unlink(p);
+  if(n != 2 || llabs(booted() - was) < 60) return;
+  game_t *g = game_get(tid, 1); if(!g) return;
+  g->fg = 0; g->fgx = 1; config_save(); plat_log("%s: the console went off with pictures in between, off", tid); plat_notify("%s: %s", g->name[0] ? g->name : tid, say()->fgoff);
+}
+static void note_now(void) {
+  const char *who = "";
+  for(int i = 0; i < MAX_TRACK && !who[0]; i++) { game_t *g = tr[i].pid ? game_get(tr[i].tid, 0) : NULL; if(g && ((tr[i].fgs > FG_NONE && tr[i].fgs < FG_FAIL) || tr[i].f5.ready || fg5_busy(&tr[i].f5)) && (g->fg || tr[i].fg_go || tr[i].f5.go)) who = tr[i].tid; }
+  note(who);
+}
+
+static void between(track_t *t, game_t *g, uint64_t now) {
+  rec_t rec; uint32_t w[3]; uint64_t zero[3] = {0};
+  if(!t->fg_go) g->gen = 0;
+  if(!g->fg && !t->fg_go) { g->fgs = 0; return; }
+  g->fgs = t->tid[0] != 'C' || t->sharp == SH_FAIL || t->fgs == FG_FAIL ? 3 : t->sharp == SH_LATE ? 4 : t->fgs != FG_READY ? 1 : t->fg_go ? 2 : 5;
+  if(t->tid[0] != 'C' || t->sharp < SH_WAIT || t->sharp > SH_ON) return;
+  if(t->fgs < FG_READY) {
+    if(t->ask_rate || !free_now(t)) return;
+    if(plat_read(t->pid, t->rec, &rec, sizeof(rec)) || plat_read(t->pid, FG_FIELD(handle), &w[0], 4)) { fg_fail(t, "its memory is gone"); return; }
+    if(rec.set != 1 || rec.num < 2 || rec.num > 14) { fg_fail(t, "pictures of an unknown kind"); return; }
+    if(rec.attr.width * rec.attr.height > 1920 * 1088) { fg_fail(t, "its pictures are too big, it would take too long"); return; }
+    if(!w[0]) return;                            /* no picture has come by yet */
+    if(!t->fg_n) t->fg_n = 2;
+    t->fg_len = (uint64_t)t->fg_n * one_shot(&rec) + (t->fgs >= FG_FLEX && t->fg_flex ? 0x10000 : 0);
+    uint64_t none[6] = {0}, *a = none; const char *fn = NULL;
+    if(t->fgs == FG_NONE) {
+      if(plat_write_data(t->pid, FG_FIELD(buf), zero, 16) || plat_write_data(t->pid, FG_FIELD(phys), zero, 8)) { fg_fail(t, "its memory is gone"); return; }
+      t->fgs = FG_ALLOC; return;                 /* from here on each number is what is asked next: a call that was cut short is made again */
+    } else if(t->fgs == FG_ALLOC || t->fgs == FG_ALLOC2) { fn = "sceKernelAllocateMainDirectMemory"; a[0] = t->fg_len; a[1] = 0x10000; a[2] = 3; a[3] = FG_FIELD(phys); }        /* the kind the graphics chip likes best */
+    else if(t->fgs == FG_MAP || t->fgs == FG_MAP2) { fn = "sceKernelMapDirectMemory"; a[0] = FG_FIELD(buf) + (t->fgs == FG_MAP2 ? 8 : 0); a[1] = t->fg_len; a[2] = 0x33; a[4] = t->fg_room; a[5] = 0x10000; }
+    else if(t->fgs == FG_FLEX) { fn = "sceKernelMapFlexibleMemory"; a[0] = FG_FIELD(buf); a[1] = t->fg_len; a[2] = 0x33; }
+    else if(t->fgs == FG_GIVE) { fn = "sceKernelReleaseFlexibleMemory"; a[0] = t->fg_got; a[1] = t->fg_len; }
+    else if(t->fgs == FG_NOTES) { a[0] = w[0]; a[1] = FG_FIELD(shown); if(!video_call(t, plat_symbol(t->pid, VO_LIB, "sceVideoOutGetBufferLabelAddress"), a)) fg_fail(t, "no call"); return; }
+    else if(t->fgs == FG_REG) { a[0] = w[0]; a[1] = rec.num; a[2] = FG_FIELD(buf); a[3] = (uint64_t)t->fg_n; a[4] = t->rec + offsetof(rec_t, attr); }
+    if(!video_call(t, fn ? plat_symbol(t->pid, "libkernel.sprx", fn) : t->reg_fn, a)) fg_fail(t, "no call");
+    return;
+  }
+  if(t->fgs != FG_READY) return;
+  if(t->fg_seen != 3) {                          /* the system's notes about the game's own pictures have to change as expected: the graphics chip will wait for ours */
+    uint64_t at, z[16]; int own = 0;
+    if(plat_read(t->pid, FG_FIELD(shown), &at, 8) || plat_read(t->pid, FG_FIELD(first), &w[0], 4) || w[0] > 16 || plat_read(t->pid, at, z, sizeof(z))) { fg_fail(t, "its memory is gone"); return; }
+    for(uint32_t i = 0; i < w[0]; i++) own |= z[i] == 0 ? 1 : z[i] == 1 ? 2 : 4;
+    t->fg_seen |= own;
+    if(t->fg_seen & 4 || (t->fg_seen != 3 && now - t->fg_ready > 20000)) { plat_log("%s: notes %llx %llx %llx", t->tid, (unsigned long long)z[0], (unsigned long long)z[1], (unsigned long long)z[2]); fg_fail(t, "cannot tell which pictures are being shown"); }
+    return;
+  }
+  if(now < t->fg_at) return;
+  uint64_t was = t->fg_at; t->fg_at = now + 1000;
+  if(plat_read(t->pid, FG_FIELD(made), w, 12)) { fg_fail(t, "its memory is gone"); return; }
+  if(t->fg_go && was) g->gen = (int)((uint64_t)(w[0] - t->fg_made) * 1000 / (now - was + 1000));
+  t->fg_made = w[0];
+  if(t->fg_go) {                                 /* how long it takes, on average; said after 8 s and then every minute */
+    uint64_t c[10]; uint32_t skipped = 0;
+    if(!plat_read(t->pid, FG_FIELD(time), c, sizeof(c)) && !plat_read(t->pid, FG_FIELD(skipped), &skipped, 4)) {
+      int ok = 1; for(int i = 1; i < 8; i++) ok &= c[i] > c[i - 1] && c[i] - c[i - 1] < 10000000;
+      if(ok) { t->fg_nms++; for(int i = 1; i < 8; i++) t->fg_ms[i] += (double)(c[i] - c[i - 1]) / 1e5; }
+    }
+    if(now >= t->fg_say) {
+      char m[160] = ""; int k = 0;
+      for(int i = 1; i < 8 && t->fg_nms; i++) { k += snprintf(m + k, sizeof(m) - (size_t)k, " %.2f", t->fg_ms[i] / t->fg_nms); t->fg_ms[i] = 0; }
+      plat_log("%s: %u made in %d s, %u without (why %u, %u of them to be quicker), the game draws %d. ms: waiting, then each step:%s", t->tid, w[0] - t->fg_from, (int)((now - t->fg_said) / 1000), w[1], w[2], skipped, g->fps, m);
+      t->fg_nms = 0; t->fg_from = w[0]; t->fg_said = now; t->fg_say = now + 60000;
+    }
+  }
+  if(t->fg_go && w[2] == 8) { fg_fail(t, "the system does not take them"); return; }
+  /* a game that goes faster for it hangs its time on the pictures shown */
+  if(t->fg_go && now - t->fg_since < 6000 && g->fps > 40 && g->fps * 10 > t->fg_fps * 14 && ++t->fg_bad >= 2) { fg_fail(t, "the game would go too fast"); return; }
+  /* and a game that draws fewer because of us: many go slower as a whole then. Stopped, and if it recovers without us, that was the reason */
+  if(t->fg_go && now - t->fg_since > 4000) t->fg_low = g->fps > 0 && g->fps * 100 < t->fg_fps * 88 ? t->fg_low + 1 : 0;
+  int weak = t->fg_go && t->fg_low >= 4;
+  if(weak) { t->fg_low = 0; t->fg_was = g->fps; t->fg_pause = now; }
+  if(t->fg_pause && !weak) {
+    if(now - t->fg_pause < 5000) return;
+    if(t->fg_was && g->fps * 100 > t->fg_was * 112 && ++t->fg_blame >= 2) { fg_fail(t, "the game itself draws fewer pictures with them, it has no time to spare"); return; }
+    t->fg_was = 0; if(now - t->fg_pause > 15000) t->fg_pause = 0;
+  }
+  int go = !t->fg_pause && g->fg && allowed(g) && (t->lifted || t->bare) && (t->fg_go ? g->fps <= 45 : g->fps >= 10 && g->fps <= 36);
+  if(go && !t->fg_go) { if(++t->fg_calm < 5) return; } else t->fg_calm = 0;          /* a game that has just lost its limit may be about to go a lot faster */
+  if(go == t->fg_go) return;
+  t->fg_calm = 0; if(go) note(t->tid);
+  uint32_t v = (uint32_t)go;
+  if(plat_write_data(t->pid, FG_FIELD(go), &v, 4)) { fg_fail(t, "its memory is gone"); return; }
+  t->fg_go = go; t->fg_from = w[0]; t->fg_since = t->fg_said = now; t->fg_say = now + 8000; t->fg_nms = 0; memset(t->fg_ms, 0, sizeof(t->fg_ms)); t->fg_bad = 0; t->fg_fps = g->fps;
+  plat_log("%s: pictures in between %s, the game draws %d (%u made, %u without, why %u)", t->tid, go ? "on" : "off", g->fps, w[0], w[1], w[2]);
+}
+
+/* Games made for the PS5 have theirs in fg5.c. It has to be there before the
+ * game names its pictures, so this is asked from the very start. */
+#define ROOM5 (CAVE_LEN - 2560)          /* 1024 bytes of code, before all the others */
+static void between5(track_t *t, uint64_t now) {
+  game_t *g = game_get(t->tid, 0);
+  if(!g || t->tid[0] != 'P') return;
+  if(g->fg && t->base && t->fn_rate && !t->old && !t->cave && allowed(g)) place_cave(t);
+  fg5_game_t a = {t->pid, t->old, t->tid, t->base, t->born, t->cave ? t->cave + ROOM5 : 0, t->note, t->nrate ? t->rate_at[0] : t->nopen ? t->open_at[0] : 0};
+  int was = g->fgs, at = t->f5.step, s = fg5_step(&t->f5, &a, g->fg, allowed(g) && (t->lifted || t->bare) && g->hz_state != 1 && g->hz_state != 3, now);
+  g->fgs = s == FG5_SOON && t->f5.ready && !t->f5.go ? 5 : s; g->gen = t->f5.made;
+  if((s == FG5_ON && was != FG5_ON) || (fg5_busy(&t->f5) && t->f5.step != at)) t->changed = now;              /* should it close now, that was why */
+  if(t->f5.rec && t->f5.when != t->f5_at) { t->f5_at = t->f5.when; say_fps(t, g, t->f5.fps); }          /* what the TV shows would count ours as well */
+}
+
 static void sharp_out(track_t *t) {
   uint32_t off = 0;
+  if(t->block && t->fgs) plat_write_data(t->pid, FG_FIELD(go), &off, 4);
   if(t->block) plat_write_data(t->pid, t->block + 4, &off, 4);
   if(t->reg_at) point(t, &t->reg_at, 1, t->reg_fn);
 }
@@ -843,6 +1051,34 @@ static void resize(track_t *t, game_t *g, uint64_t now) {
 }
 
 /* The picture, in games of the engines we know. */
+/* Some engines have a smallest step of 1/30 s: with more pictures than that a
+ * second their games go too fast. It stands in their data twice in a row (the
+ * smallest and the wanted one). Made as short as the engines themselves go, the
+ * step is as long as the picture took. What HSgod found out for one game with
+ * ViceTuner (GPL-3.0), here for any that looks like it, and only kept if the
+ * clock of the game then goes right. */
+static int step_floor(track_t *t, int i, int off) {
+  static const uint8_t is[] = {0x89, 0x88, 0x08, 0x3d, 0x89, 0x88, 0x08, 0x3d}, to[] = {0x3e, 0xc3, 0xae, 0x39, 0x3e, 0xc3, 0xae, 0x39};
+  uint8_t b[8]; uint64_t at = ck.pair[i];
+  return !plat_read(t->pid, at, b, 8) && !memcmp(b, off ? is : to, 8) && !plat_write_data(t->pid, at, off ? to : is, 8);
+}
+static void right_speed(track_t *t, game_t *g) {
+  if(!t->lifted) {                               /* has its limit: as it was */
+    if(t->fix) { step_floor(t, t->fix - 1, 0); t->fix = 0; }
+    t->fast = g->fixed = 0; t->fix_round = ck.round; return;
+  }
+  if(t->fix_round == ck.round) return;
+  t->fix_round = ck.round;
+  if(!ck.speed) return;
+  if(ck.speed <= 115) { t->fast = 0; if(t->fix && !g->fixed) { g->fixed = 1; plat_log("%s: goes at its own speed again, %d%%", t->tid, ck.speed); } return; }
+  if(++t->fast < 2) return;                      /* once may be a film or a new place */
+  t->fast = g->fixed = 0;
+  int i = t->fix; if(i) step_floor(t, i - 1, 0);
+  for(; i < ck.npair; i++) if(step_floor(t, i, 1)) { t->fix = i + 1; plat_log("%s: goes too fast (%d%%), its smallest step made shorter", t->tid, ck.speed); return; }
+  t->fix = 0; g->slow = 1; config_save();
+  plat_log("%s: goes too fast (%d%%) and cannot be helped: has its limit back", t->tid, ck.speed);
+}
+
 static void picture(track_t *t, uint64_t now) {
   game_t *g = game_get(t->tid, 0);
   if(!g || !t->rate_done) return;
@@ -891,10 +1127,12 @@ static void picture(track_t *t, uint64_t now) {
     resize(t, g, now);
   }
   sharpen(t, g, now);
+  if(t->tid[0] == 'C') between(t, g, now);
   if(g->engine == ENG_UNKNOWN && allowed(g) && now - t->born > 20000) {        /* does it still go at its own speed? Also where its pictures cannot be counted */
     if(ck_pid != t->pid && !ck_pid) { clock_reset(&ck); ck_pid = t->pid; }
-    if(ck_pid == t->pid) clock_step(&ck, t->pid, t->tid, t->base, now);
+    if(ck_pid == t->pid) clock_step(&ck, t->pid, t->tid, t->base, now, g->fps);
   }
+  if(ck_pid == t->pid) right_speed(t, g);
   own_limit(t, g, now);
   next_call(t);
 }
@@ -954,9 +1192,14 @@ static void step(track_t *t, uint64_t now) {
     else if(find_slots(t, g, 1)) { plat_log("%s: asks for a frame rate after all", t->tid); t->old = 1; lift(t, g, on, now); }
     else t->again = now + 30000ull * (uint64_t)(t->hunts + 1);
   }
-  int want_hz = g->hz120 && on && !t->hz_done;
+  int want_hz = game_hz(g) && on && !t->hz_done;
+  if(t->hz_done) { ask_hz(t, now); g->hz_state = game_hz(g) ? t->hz_res : t->hz_res == 1 || t->hz_res == 3 ? 4 : 0; }
   if(t->rate_done && !want_hz) { t->next = now + (t->ticking || t->ask_rate ? 10 : 100); return; }
   if(!t->base) t->base = plat_module(t->pid, "eboot.bin");
+  if(t->base && !t->patched) {
+    t->patched = 1; g->patch = PT_NONE;
+    if(!t->old && on) { game_meta(g); g->patch = patch_game(t->pid, t->base, t->tid, g->ver, g->patch_ver, sizeof(g->patch_ver)); if(g->patch == PT_ON) t->changed = now; }
+  }
   if(t->base && !t->fn_rate) {
     t->fn_rate = plat_symbol(t->pid, VO_LIB, "sceVideoOutSetFlipRate");
     t->fn_open = plat_symbol(t->pid, VO_LIB, "sceVideoOutOpen");
@@ -964,30 +1207,35 @@ static void step(track_t *t, uint64_t now) {
   }
   if(!t->rate_done && t->base && t->fn_rate && (!t->seen || t->deep)) {
     /* it asks which PS4 it runs on right at the start: hold it for a moment */
-    int hold = !t->old && !t->deep && t->fn_neo && g->met && g->res && g->res < 100 && g->engine == ENG_UNKNOWN;
+    int early = !t->old && !t->deep && !t->sharp && t->tid[0] == 'C' && (g->fg || ((g->gfx & GFX_SHARP) && g->engine != ENG_UNREAL));       /* names its pictures right at the start as well */
+    int hold = early || (!t->old && !t->deep && t->fn_neo && g->met && g->res && g->res < 100 && g->engine == ENG_UNKNOWN);
+    uint64_t held = plat_ms();
     if(hold) plat_freeze(t->pid, 1);
     int f = find_slots(t, g, t->deep); t->seen |= f;
-    if(hold && t->nneo && t->eng != ENG_UNITY && t->eng != ENG_UNREAL && place_cave(t) && t->base_mode == -1) {
+    if(early && f && place_cave(t)) sharp_listen(t);
+    if(hold && g->met && g->res && g->res < 100 && t->nneo && t->eng != ENG_UNITY && t->eng != ENG_UNREAL && place_cave(t) && t->base_mode == -1) {
       uint64_t to = t->tid[0] == 'C' ? t->cave + BASE : small_tv(t);
       t->base_mode = to && point(t, t->neo_at, t->nneo, to) > 0; if(t->base_mode) t->changed = now;
       plat_log("%s: %s", t->tid, !t->base_mode ? "could not be told of a smaller machine" : t->tid[0] == 'C' ? "is told that this is a normal PS4" : "is told that the TV has 1080 lines");
     }
     if(hold) plat_freeze(t->pid, 0);
+    if(early && f) plat_log("%s: held for %d ms, %d ms after it was seen", t->tid, (int)(plat_ms() - held), (int)(held - t->born));
   }
   if(!t->seen) {
     if(!late) { if(!t->rate_done) g->state = ST_WAIT; t->next = now + 20; return; }
     if(!t->rate_done) no_rate(t, g, now);
-    if(want_hz) g->hz_state = 2;
+    if(want_hz) g->hz_state = t->hz_res = 2;
     t->hz_done = 1;
     return;
   }
   if(want_hz) {
     int c = t->nopen ? place_cave(t) : 0;
     int ok = c == 2 && point(t, t->open_at, t->nopen, t->cave + OPEN);
-    g->hz_state = ok ? 1 : 2;
+    t->hz_live = t->old || t->rate_done;           /* it has its output already: asked for in the running game */
+    g->hz_state = t->hz_res = ok ? 1 : 2;
     t->hz_done = 1;
     if(ok) t->changed = now;
-    plat_log("%s: 120 Hz %s", t->tid, ok ? "will be asked for" : "not possible in this copy");
+    plat_log("%s: 120 Hz %s", t->tid, !ok ? "not possible in this copy" : t->hz_live ? "is asked for now" : "will be asked for");
   }
   if(!t->rate_done) {
     if(t->nrate) { lift(t, g, on, now); return; }
@@ -1001,13 +1249,15 @@ void watcher_quit(void) {
   for(int i = 0; i < MAX_TRACK; i++) if(tr[i].pid && plat_alive(tr[i].pid)) {
     track_t *t = &tr[i];
     if(un_pid == t->pid) unity_off(&un, t->pid);
-    end(t); tighten(t); sharp_out(t);
+    fg5_out(&t->f5, t->pid); end(t); tighten(t); sharp_out(t);
     if(t->fs_buf) { static const uint8_t none[STATUS]; plat_write_data(t->pid, t->fs_buf, none, sizeof(none)); }
     if(t->counting) point(t, &t->tick_at, 1, t->tick_fn);
+    if(ck_pid == t->pid && t->fix) step_floor(t, t->fix - 1, 0);
     if(ue_pid == t->pid) unreal_step(&ue, t->pid, 0, ue.next);
     if(t->rate_done && t->nrate) point(t, t->rate_at, t->nrate, t->fn_rate);
     if(t->base_mode == 1) point(t, t->neo_at, t->nneo, t->fn_neo);
   }
+  note("");
 }
 
 /* Without a limit the graphics chip never rests. The console looks after
@@ -1041,10 +1291,10 @@ int watcher_step(void) {
     if(plat_alive(tr[i].pid) && k == n && now - tr[i].missing < 1000) continue;       /* not listed for a moment: still there */
     game_t *g = game_get(tr[i].tid, 0);
     if(g) {
-      g->running = 0; g->live = 0; g->gfx_state = 0; g->res_state = 0; g->own_limit = 0; g->fps = 0; g->sharp = 0; g->hz_state = 0; g->sm_state = g->sm_hz = g->fps = 0;
+      g->running = 0; g->live = 0; g->gfx_state = 0; g->res_state = 0; g->own_limit = 0; g->fps = 0; g->sharp = g->fgs = g->gen = 0; g->hz_state = 0; g->sm_state = g->sm_hz = g->fps = 0;
       if(tr[i].changed && tr[i].missing - tr[i].changed < CRASH_MS) {
         plat_log("%s: closed %llu s after the change", tr[i].tid, (unsigned long long)(tr[i].missing - tr[i].changed) / 1000);
-        if(++g->bad == 2) { g->hz120 = 0; g->res = 0; plat_say("%s: %s", g->name, say()->twice); }
+        if(++g->bad == 2) { g->hz120 = g_hz ? 2 : 0; g->res = g->fg = 0; plat_say("%s: %s", g->name, say()->twice); }
         config_save();
       }
       g->state = ST_NONE;
@@ -1063,6 +1313,7 @@ int watcher_step(void) {
     plat_log("%s: started, process %d", p[i].tid, p[i].pid);
   }
   passes = 1;
-  for(int i = 0; i < MAX_TRACK; i++) if(tr[i].pid) { step(&tr[i], now); smooth(&tr[i], now); picture(&tr[i], now); busy |= tr[i].ticking || (now - tr[i].born < FIND_MS && !tr[i].rate_done); }
+  for(int i = 0; i < MAX_TRACK; i++) if(tr[i].pid) { step(&tr[i], now); between5(&tr[i], now); smooth(&tr[i], now); picture(&tr[i], now); busy |= tr[i].ticking || (now - tr[i].born < FIND_MS && !tr[i].rate_done); }
+  note_now(); plat_log_sync();
   return busy || un.state == UN_LOOK || un.direct || (ue_pid && ue.state == UE_LOOK) ? 10 : 60;
 }

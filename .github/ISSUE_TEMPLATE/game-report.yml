@@ -47,6 +47,7 @@ body:
         - Runs too fast
         - Judders
         - Closes
+        - The console froze or switched off
         - Something else
     validations:
       required: true

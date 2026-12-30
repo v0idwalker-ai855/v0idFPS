@@ -1,0 +1,340 @@
+/*
+ * PrefBar PS5 component (derived-source notices in CREDITS.md)
+ * Copyright (C) 2026 porhe911
+ * Modifications Copyright (C) 2026 khalifa007 (SimpleFPS)
+ * Modifications Copyright (C) 2026 erickdavestech
+ *
+ * Modifications Copyright (C) 2026 X1NONs
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+#pragma once
+
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+
+namespace prefbar {
+
+inline constexpr const char* kShellUiHookRequestPath =
+    "/system_tmp/prefbar_v121_hook_request.bin";
+inline constexpr const char* kShellUiHookRequestTempPath =
+    "/system_tmp/prefbar_v121_hook_request.tmp";
+inline constexpr const char* kShellUiHookAckPath =
+    "/system_tmp/prefbar_v121_hook_ack.bin";
+inline constexpr const char* kShellUiHookAckTempPath =
+    "/system_tmp/prefbar_v121_hook_ack.tmp";
+
+inline constexpr std::uint64_t kShellUiHookRequestMagic =
+    0x395145524b484250ULL; /* "PBHKREQ9" */
+inline constexpr std::uint64_t kShellUiHookAckMagic =
+    0x394b43414b484250ULL; /* "PBHKACK9" */
+inline constexpr std::uint32_t kShellUiHookProtocolVersion = 9;
+inline constexpr std::size_t kShellUiHookPatchSize = 16;
+inline constexpr std::uint8_t kShellUiAbsoluteJumpPrefix[6] = {
+    0xff, 0x25, 0x00, 0x00, 0x00, 0x00,
+};
+
+enum class ShellUiHookBackend { Unsupported, Mdbg, PtraceIo };
+
+enum class ShellUiHookAckPhase : std::uint8_t {
+    Patch = 0,
+    Probe = 1,
+    MainThreadGuard = 2,
+};
+
+/*
+ * Backend for the Application.Update detour (14-byte absolute jump plus
+ * relocated prologue). The detour is enabled only on firmware families with
+ * working hardware validation: FW 7.60-8.20, 9.xx and 11.xx-13.xx via MDBG.
+ * Below those ranges, the renderer uses the one-byte main-thread guard when
+ * that backend is supported, instead of detouring ShellUI code.
+ *
+ * Issue #17: on FW 4.03 the detour patched and verified cleanly, then ShellUI
+ * died before the hook was acknowledged.
+ * Issue #29: on SDK 0x07000044 the patch verified, but ShellUI changed PID
+ * before the renderer came online. Keep the 7.00 family on the existing
+ * main-thread-guard fallback until the detour is validated on that firmware.
+ * FW 14.00-14.42 use the detour: the main-thread guard draws from a second
+ * thread and can race PUI's tree traversal ("Invalid traverse counter", ShellUI
+ * crash; see issues #64 and #65). The guard remains the fallback if the detour
+ * cannot be installed. Only 14.42 has a hardware report for the detour so far.
+ */
+inline ShellUiHookBackend shellui_hook_backend(
+    std::uint32_t sdk, bool eta_chain) noexcept {
+    (void)eta_chain; // All selected 9.xx firmware now uses the MDBG backend.
+    const std::uint32_t family = sdk & 0xffff0000U;
+    if ((family >= 0x07600000U && family <= 0x08200000U) ||
+        (family >= 0x09000000U && family < 0x0a000000U) ||
+        (family >= 0x11000000U && family <= 0x13ff0000U) ||
+        (family >= 0x14000000U && family <= 0x14420000U))
+        return ShellUiHookBackend::Mdbg;
+    return ShellUiHookBackend::Unsupported;
+}
+
+/* FW 14.00-14.42. */
+inline constexpr bool shellui_is_fw14(std::uint32_t sdk) noexcept {
+    const std::uint32_t family = sdk & 0xffff0000U;
+    return family >= 0x14000000U && family <= 0x14420000U;
+}
+
+/*
+ * FW 10.xx: ptrace PT_IO cannot read or write ShellUI's JIT-backed code pages
+ * (EFAULT), the same behaviour FW 10.01 already needed MDBG for. Reports on
+ * 10.00, 10.40 and 10.60 (issues #34, #58) show read_raw_rc=14 on probe and
+ * write_rc=14 on the guard write, so the whole 10.xx family is routed through
+ * MDBG (with the RWX/RX page toggle in the hook controller) instead of PT_IO.
+ */
+inline constexpr bool shellui_is_fw10_family(std::uint32_t family) noexcept {
+    return family >= 0x10000000U && family < 0x11000000U;
+}
+
+/*
+ * The background-PUI path does not replace Application.Update. It temporarily
+ * changes the first byte of Diagnostics.CheckRunningOnMainThread to RET while
+ * ShellUI is stopped. The backend table below selects MDBG or ptrace I/O for
+ * supported firmware; unknown firmware fails closed.
+ */
+inline ShellUiHookBackend shellui_main_thread_guard_backend(
+    std::uint32_t sdk) noexcept {
+    const std::uint32_t family = sdk & 0xffff0000U;
+
+    if ((family >= 0x01000000U && family <= 0x08200000U) ||
+        (family >= 0x09000000U && family < 0x0a000000U) ||
+        shellui_is_fw10_family(family) ||
+        (family >= 0x11000000U && family <= 0x13ff0000U) ||
+        shellui_is_fw14(sdk))
+        return ShellUiHookBackend::Mdbg;
+    if ((family >= 0x08300000U && family < 0x09000000U) ||
+        (family > 0x09000000U && family < 0x09600000U) ||
+        (family > 0x09600000U && family <= 0x13ff0000U))
+        return ShellUiHookBackend::PtraceIo;
+    return ShellUiHookBackend::Unsupported;
+}
+
+enum class ShellUiHookStatus : std::int32_t {
+    Success = 0,
+    InvalidRequest = -1,
+    UnsupportedFirmware = -2,
+    AuthFailure = -3,
+    AttachFailure = -4,
+    ExpectedBytesMismatch = -5,
+    WriteFailure = -6,
+    VerifyFailure = -7,
+    DetachFailure = -8,
+    AuthRestoreFailure = -9,
+};
+
+#pragma pack(push, 1)
+struct ShellUiHookRequest {
+    std::uint64_t magic = kShellUiHookRequestMagic;
+    std::uint32_t version = kShellUiHookProtocolVersion;
+    std::int32_t pid = -1;
+    std::uint64_t nonce = 0;
+    std::uint64_t method_address = 0;
+    std::uint64_t hook_address = 0;
+    std::uint64_t original_call_address = 0;
+    std::uint32_t patch_size = kShellUiHookPatchSize;
+    std::uint32_t displaced_size = 0;
+    std::uint8_t expected[kShellUiHookPatchSize]{};
+    std::uint8_t desired[kShellUiHookPatchSize]{};
+    std::uint32_t checksum = 0;
+};
+
+struct ShellUiHookAck {
+    std::uint64_t magic = kShellUiHookAckMagic;
+    std::uint32_t version = kShellUiHookProtocolVersion;
+    std::int32_t pid = -1;
+    std::uint64_t nonce = 0;
+    std::int32_t status =
+        static_cast<std::int32_t>(ShellUiHookStatus::InvalidRequest);
+    std::int32_t read_rc = -1;
+    std::int32_t write_rc = -1;
+    std::uint8_t verified = 0;
+    std::uint8_t restored = 0;
+    std::uint8_t detached = 0;
+    std::uint8_t auth_restored = 0;
+    std::uint8_t phase =
+        static_cast<std::uint8_t>(ShellUiHookAckPhase::Patch);
+    std::uint8_t observed[kShellUiHookPatchSize]{};
+    std::uint32_t checksum = 0;
+};
+#pragma pack(pop)
+
+static_assert(sizeof(ShellUiHookRequest) == 92);
+static_assert(sizeof(ShellUiHookAck) == 61);
+
+inline std::uint32_t shellui_hook_checksum(
+    const void* data,
+    std::size_t size) noexcept {
+
+    const auto* bytes = static_cast<const std::uint8_t*>(data);
+    std::uint32_t hash = 2166136261U;
+    for (std::size_t i = 0; i < size; ++i) {
+        hash ^= bytes[i];
+        hash *= 16777619U;
+    }
+    return hash;
+}
+
+inline std::uint32_t shellui_hook_request_checksum(
+    const ShellUiHookRequest& request) noexcept {
+
+    return shellui_hook_checksum(
+        &request,
+        offsetof(ShellUiHookRequest, checksum));
+}
+
+inline std::uint32_t shellui_hook_ack_checksum(
+    const ShellUiHookAck& ack) noexcept {
+
+    return shellui_hook_checksum(
+        &ack,
+        offsetof(ShellUiHookAck, checksum));
+}
+
+/* v0idFPS: where the address is in the jump that another counter has put here,
+ * 0 = no such jump. Two kinds: jmp [rip] with the address after it, and
+ * mov r11, address; jmp r11. Only the address is replaced. */
+inline std::size_t shellui_hook_chain_offset(const std::uint8_t* code) noexcept {
+    if (std::memcmp(code, kShellUiAbsoluteJumpPrefix, sizeof(kShellUiAbsoluteJumpPrefix)) == 0)
+        return 6;
+    if (code[0] == 0x49 && code[1] == 0xbb && code[10] == 0x41 && code[11] == 0xff && code[12] == 0xe3)
+        return 2;
+    return 0;
+}
+
+inline bool shellui_hook_is_eta_chain(
+    const ShellUiHookRequest& request) noexcept {
+    return shellui_hook_chain_offset(request.expected) != 0;
+}
+
+inline bool shellui_user_address(std::uint64_t address) noexcept {
+    return address >= 0x10000ULL && address < 0x0000800000000000ULL;
+}
+
+inline bool shellui_hook_request_common_is_valid(
+    const ShellUiHookRequest& request, std::int32_t pid) noexcept {
+    if (request.magic != kShellUiHookRequestMagic ||
+        request.version != kShellUiHookProtocolVersion ||
+        request.pid != pid || pid <= 0 || request.nonce == 0 ||
+        !shellui_user_address(request.method_address) ||
+        !shellui_user_address(request.method_address + kShellUiHookPatchSize - 1) ||
+        !shellui_user_address(request.hook_address) ||
+        request.patch_size != kShellUiHookPatchSize ||
+        request.checksum != shellui_hook_request_checksum(request))
+        return false;
+
+    return true;
+}
+
+inline bool shellui_hook_request_is_probe(
+    const ShellUiHookRequest& request) noexcept {
+    return request.displaced_size == 0;
+}
+
+inline bool shellui_hook_request_is_main_thread_guard(
+    const ShellUiHookRequest& request) noexcept {
+    return request.displaced_size == 1 &&
+        request.original_call_address == 0 &&
+        request.hook_address == request.method_address;
+}
+
+inline bool shellui_hook_probe_request_is_valid(
+    const ShellUiHookRequest& request, std::int32_t pid) noexcept {
+
+    if (!shellui_hook_request_common_is_valid(request, pid) ||
+        request.original_call_address != 0 ||
+        !shellui_hook_request_is_probe(request))
+        return false;
+
+    for (std::size_t i = 0; i < kShellUiHookPatchSize; ++i)
+        if (request.expected[i] != 0 || request.desired[i] != 0)
+            return false;
+    return true;
+}
+
+inline bool shellui_main_thread_guard_request_is_valid(
+    const ShellUiHookRequest& request, std::int32_t pid) noexcept {
+
+    if (!shellui_hook_request_common_is_valid(request, pid) ||
+        !shellui_hook_request_is_main_thread_guard(request) ||
+        request.expected[0] == 0xc3 ||
+        request.desired[0] != 0xc3)
+        return false;
+
+    for (std::size_t i = 1; i < kShellUiHookPatchSize; ++i)
+        if (request.desired[i] != request.expected[i])
+            return false;
+
+    return true;
+}
+
+inline bool shellui_hook_request_is_valid(
+    const ShellUiHookRequest& request, std::int32_t pid) noexcept {
+
+    if (!shellui_hook_request_common_is_valid(request, pid) ||
+        !shellui_user_address(request.original_call_address) ||
+        request.original_call_address == request.hook_address ||
+        request.original_call_address == request.method_address ||
+        request.displaced_size < 14 || request.displaced_size > 16 ||
+        shellui_hook_request_is_probe(request) ||
+        shellui_hook_request_is_main_thread_guard(request))
+        return false;
+
+    const std::size_t chain = shellui_hook_chain_offset(request.expected);
+    if (chain != 0) {     /* v0idFPS: the address, and nothing but the address */
+        std::uint8_t wanted[kShellUiHookPatchSize];
+        std::uint64_t previous = 0;
+        std::memcpy(wanted, request.expected, sizeof(wanted));
+        std::memcpy(&previous, wanted + chain, sizeof(previous));
+        std::memcpy(wanted + chain, &request.hook_address, sizeof(request.hook_address));
+        return request.displaced_size == 14 &&
+            previous == request.original_call_address &&
+            std::memcmp(wanted, request.desired, sizeof(wanted)) == 0;
+    }
+    if (std::memcmp(request.desired, kShellUiAbsoluteJumpPrefix, 6) != 0)
+        return false;
+
+    std::uint64_t target = 0;
+    std::memcpy(&target, request.desired + 6, sizeof(target));
+    if (target != request.hook_address)
+        return false;
+
+    for (std::size_t i = 14; i < request.displaced_size; ++i)
+        if (request.desired[i] != 0x90)
+            return false;
+
+    for (std::size_t i = request.displaced_size;
+         i < kShellUiHookPatchSize;
+         ++i)
+        if (request.desired[i] != request.expected[i])
+            return false;
+    return true;
+}
+
+inline ShellUiHookBackend shellui_hook_probe_backend(
+    std::uint32_t sdk) noexcept {
+    const std::uint32_t family = sdk & 0xffff0000U;
+    if ((family >= 0x01000000U && family <= 0x08200000U) ||
+        (family >= 0x09000000U && family < 0x0a000000U) ||
+        shellui_is_fw10_family(family) ||
+        (family >= 0x11000000U && family <= 0x13ff0000U) ||
+        shellui_is_fw14(sdk))
+        return ShellUiHookBackend::Mdbg;
+    if (family >= 0x08300000U && family <= 0x13ff0000U)
+        return ShellUiHookBackend::PtraceIo;
+    return ShellUiHookBackend::Unsupported;
+}
+
+inline bool shellui_hook_read_needs_mdbg_fallback(
+    ShellUiHookBackend backend, bool read_attempted,
+    int read_raw_rc, int read_errno) noexcept {
+    return backend == ShellUiHookBackend::PtraceIo &&
+        read_attempted &&
+        (read_raw_rc == EFAULT ||
+         (read_raw_rc == -1 && read_errno == EFAULT));
+}
+
+} // namespace prefbar

@@ -13,6 +13,7 @@
 #include "../src/plat.h"
 static void say(const char *k, const char *f, va_list a) { fprintf(stderr, "%s ", k); vfprintf(stderr, f, a); fputc('\n', stderr); }
 void plat_log(const char *f, ...) { va_list a; va_start(a, f); say("[log]", f, a); va_end(a); }
+void plat_log_sync(void) {}
 void plat_notify(const char *f, ...) { va_list a; va_start(a, f); say("[notification]", f, a); va_end(a); }
 void plat_banner(const char *t) { fprintf(stderr, "[banner] %s\n", t); }
 void plat_start(void) {}
@@ -39,6 +40,8 @@ int plat_procs(proc_t *o, int max) {
 }
 uint64_t plat_module(int pid, const char *n) { return ask(pid, "mod", n, NULL); }
 int plat_temp(void) { char p[256]; int t = -1; snprintf(p, sizeof(p), "%s/temp", plat_root()); FILE *f = fopen(p, "r"); if(f) { if(fscanf(f, "%d", &t) != 1) t = -1; fclose(f); } return t; }
+int plat_open_page(void) { char p[256]; snprintf(p, sizeof(p), "%s/opened", plat_root()); FILE *f = fopen(p, "a"); if(f) { fputs("x", f); fclose(f); } return 0; }
+void plat_temps(int *a, int *b) { *a = plat_temp(); *b = *a > 0 ? *a - 4 : -1; }
 int plat_make_code(int pid, uint64_t va, size_t n) { static vma_t v[4096]; int k = plat_vmas(pid, v, 4096); for(int i = 0; i < k; i++) if(v[i].start == va) return v[i].end == va + n ? 0 : -1; return -1; }       /* like the console: only a piece of its own */
 int plat_lang(void) { const char *l = getenv("VF_LANG"); return l ? atoi(l) : -1; }
 int plat_in_module(int pid, uint64_t base, uint64_t va) { (void)pid; return va > base && !getenv("VF_HEAP"); }
@@ -59,4 +62,4 @@ int plat_write_code(int pid, uint64_t va, const void *b, size_t n) { return plat
 int plat_write_data(int pid, uint64_t va, const void *b, size_t n) { return mem(pid, va, (void *)b, n, 1); }
 #include "../src/main.h"
 int tile_install(int p, const uint8_t *i, size_t n) { (void)p; (void)i; (void)n; return getenv("VF_TILE") ? atoi(getenv("VF_TILE")) : 0; }
-int console_ok(char *o, size_t n) { const char *f = getenv("VF_FW"); snprintf(o, n, "%s", f ? f : "14.23"); return atof(o) >= 14 && atof(o) < 14.43; }
+int console_ok(char *o, size_t n) { const char *f = getenv("VF_FW"); snprintf(o, n, "%s", f ? f : "14.23"); double v = atof(o); return v < 1 || v >= 14.43 ? 0 : v >= 14 ? 1 : 2; }

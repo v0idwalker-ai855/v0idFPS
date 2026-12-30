@@ -15,5 +15,5 @@ def load():
 def page(html): return html.replace('/*LANG*/', json.dumps(load(), ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/'))
 def c():
     q = lambda s: json.dumps(s, ensure_ascii=False)
-    return '#include "lang.h"\nconst notice_t notices[] = {\n' + ''.join('  {%s},\n' % ', '.join(q(x) for x in (k, t['s_lift'], t['fast'], t['mv'], t['go'], t['r_bad'], t['inst'], t['upd'], t['hot'])) for k, t in load().items()) + '};\nconst int nnotices = sizeof(notices) / sizeof(*notices);\n'
+    return '#include "lang.h"\nconst notice_t notices[] = {\n' + ''.join('  {%s},\n' % ', '.join(q(x) for x in (k, t['s_lift'], t['fast'], t['mv'], t['go'], t['r_bad'], t['inst'], t['upd'], t['hot'], t['fgoff'])) for k, t in load().items()) + '};\nconst int nnotices = sizeof(notices) / sizeof(*notices);\n'
 if __name__ == '__main__': print(len(load()), 'languages:', *load())

@@ -72,7 +72,7 @@ static int noted(char ver[16], char sha[65], int *good) {
 }
 
 /* To the program that starts payloads, on this same console. */
-static int start(const uint8_t *b, size_t n) {
+int loader_send(const uint8_t *b, size_t n) {
   int s = socket(AF_INET, SOCK_STREAM, 0), ok = 0; struct sockaddr_in a = {0}; struct timeval tv = {10, 0};
   if(s < 0) return -1;
   a.sin_family = AF_INET; a.sin_port = htons((uint16_t)(getenv("VF_LOADER") ? atoi(getenv("VF_LOADER")) : 9021)); a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
@@ -95,7 +95,7 @@ const char *update_take(const uint8_t *b, size_t n, const char *ver, const char 
   if(strcmp(h, sha)) return "damaged on the way";
   plat_log("update: %s, %zu bytes, checked", ver, n);
   if(whole("update.elf", b, n) || note_down(ver, sha, 0)) plat_log("update: could not be kept, it lasts until the next restart");
-  return start(b, n) ? "no loader on port 9021" : NULL;
+  return loader_send(b, n) ? "no loader on port 9021" : NULL;
 }
 
 int update_kept(void) {
@@ -105,7 +105,7 @@ int update_kept(void) {
   FILE *f = fopen(p, "rb"); uint8_t *b = f ? malloc(UPDATE_MAX) : NULL;
   if(b) {
     size_t n = fread(b, 1, UPDATE_MAX, f);
-    if(is_payload(b, n)) { sha256(b, n, h); done = !strcmp(h, sha) && !start(b, n); }
+    if(is_payload(b, n)) { sha256(b, n, h); done = !strcmp(h, sha) && !loader_send(b, n); }
   }
   free(b); if(f) fclose(f);
   plat_log("update: %s was kept, %s", ver, done ? "started instead of this one" : "but could not be started");

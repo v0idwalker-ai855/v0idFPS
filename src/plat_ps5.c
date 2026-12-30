@@ -24,6 +24,8 @@ typedef struct { uint32_t app_id; uint64_t unk1; uint32_t type; char title_id[10
 int sceKernelSendNotificationRequest(int, notify_t *, size_t, int);
 int sceKernelGetAppInfo(pid_t, app_info_t *);
 int sceKernelGetCpuTemperature(int *);
+int sceUserServiceInitialize(void *);
+int sceSystemServiceLaunchWebBrowser(const char *, void *);
 int sceKernelGetSocSensorTemperature(int, int *);
 /* Loaded while running, not at the start: a payload whose libraries do not load
  * ends without a word. */
@@ -31,7 +33,7 @@ static int (*big_app)(void);
 static int (*app_title)(int, char *);
 
 static FILE *lg;
-static long lg_size;
+static long lg_size; static int lg_new;
 const char *plat_root(void) { return ""; }
 uint64_t plat_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (uint64_t)t.tv_sec * 1000 + (uint64_t)t.tv_nsec / 1000000; }
 
@@ -39,8 +41,9 @@ void plat_log(const char *f, ...) {
   char m[512]; va_list a; va_start(a, f); vsnprintf(m, sizeof(m), f, a); va_end(a);
   klog_printf("[v0idFPS] %s\n", m);
   if(!lg) { mkdir("/data/VoidFPS", 0777); rename("/data/VoidFPS/log.txt", "/data/VoidFPS/log.old.txt"); lg = fopen("/data/VoidFPS/log.txt", "w"); }
-  if(lg && lg_size < 1 << 20) { lg_size += fprintf(lg, "[%8.2f] %s\n", (double)plat_ms() / 1000, m); fflush(lg); }
+  if(lg && lg_size < 1 << 20) { lg_size += fprintf(lg, "[%8.2f] %s\n", (double)plat_ms() / 1000, m); fflush(lg); lg_new = 1; }
 }
+void plat_log_sync(void) { if(lg && lg_new) { lg_new = 0; fsync(fileno(lg)); } }
 
 void plat_notify(const char *f, ...) {
   static notify_t r; va_list a; memset(&r, 0, sizeof(r));
@@ -49,17 +52,24 @@ void plat_notify(const char *f, ...) {
   sceKernelSendNotificationRequest(0, &r, sizeof(r), 0);
 }
 
-int plat_temp(void) {
-  int a = 0, b = 0;
-  if(sceKernelGetCpuTemperature(&a) || a < 5 || a > 130) a = -1;
-  if(sceKernelGetSocSensorTemperature(0, &b) || b < 5 || b > 130) b = -1;
-  return a > b ? a : b;
+void plat_temps(int *a, int *b) {
+  *a = *b = 0;
+  if(sceKernelGetCpuTemperature(a) || *a < 5 || *a > 130) *a = -1;
+  if(sceKernelGetSocSensorTemperature(0, b) || *b < 5 || *b > 130) *b = -1;
 }
+int plat_temp(void) { int a, b; plat_temps(&a, &b); return a > b ? a : b; }
 
 void plat_banner(const char *text) {
   static notify_t r; memset(&r, 0, sizeof(r));
   snprintf(r.message, sizeof(r.message), "%s", text);
   sceKernelSendNotificationRequest(0, &r, sizeof(r), 0);
+}
+
+int plat_open_page(void) {
+  static int once; char u[48];
+  if(!once) { once = 1; sceUserServiceInitialize(0); }
+  snprintf(u, sizeof(u), "http://127.0.0.1:%d/", PORT);
+  return sceSystemServiceLaunchWebBrowser(u, 0);
 }
 
 int plat_alive(int pid) { return !kill(pid, 0); }
@@ -233,9 +243,11 @@ int tile_install(int port, const uint8_t *icon, size_t icon_len) {
   return rc ? -1 : was ? 2 : 1;
 }
 
-/* 14.00 to 14.42 */
+/* 1.00 to 14.42, what the SDK knows the inside of: 1 = tried on a console, 2 = nobody has yet, 0 = no.
+ * Nothing here depends on the version itself: every function is asked for by name and
+ * every place is looked at before it is written to */
 int console_ok(char *out, size_t n) {
   uint32_t v = kernel_get_fw_version();
   snprintf(out, n, "%x.%02x", v >> 24, v >> 16 & 0xff);
-  return v >= 0x14000000 && v < 0x14430000;
+  return v < 0x01000000 || v >= 0x14430000 ? 0 : v >= 0x14000000 ? 1 : 2;
 }

@@ -15,6 +15,7 @@
 #include "lang.h"
 #include "main.h"
 #include "update.h"
+#include "bar.h"
 
 static volatile int quit;
 static char fw[16];
@@ -45,13 +46,13 @@ static void reply(int fd, int code, const char *type, const void *b, size_t n) {
 static void state_json(int fd) {
   str_t s = {0};
   app_lock();
-  add(&s, "{\"version\":\"%s\",\"fw\":\"%s\",\"active\":%d,\"autostart\":%d,\"notices\":%d,\"temp\":%d,\"hot\":%d,\"lang\":\"%s\",\"sys\":\"%s\",\"games\":[", VERSION, fw, g_active, g_autostart, g_notices, g_temp, g_hot, g_lang, lang_system());
+  add(&s, "{\"version\":\"%s\",\"fw\":\"%s\",\"active\":%d,\"autostart\":%d,\"notices\":%d,\"hz\":%d,\"temp\":%d,\"hot\":%d,\"lang\":\"%s\",\"sys\":\"%s\",\"bar\":{\"on\":%d,\"temp\":%d,\"pos\":%d,\"color\":%d,\"size\":%d,\"back\":%d,\"fps\":%d,\"fcolor\":%d,\"fsize\":%d,\"st\":%d,\"menu\":%d,\"combo\":%u},\"games\":[", VERSION, fw, g_active, g_autostart, g_notices, g_hz, g_temp, g_hot, g_lang, lang_system(), g_bar.on, g_bar.temp, g_bar.pos, g_bar.color, g_bar.size, g_bar.back, g_bar.fps, g_bar.fcolor, g_bar.fsize, g_bar_state, g_menu, g_combo);
   for(int i = 0; i < ngames; i++) {
     game_t *g = &games[i];
     add(&s, "%s{\"id\":\"%s\",\"name\":", i ? "," : "", g->tid); add_str(&s, g->name);
     add(&s, ",\"ver\":"); add_str(&s, g->ver);
-    add(&s, ",\"on\":%d,\"live\":%d,\"hz120\":%d,\"bad\":%d,\"engine\":%d,\"state\":%d,\"hz\":%d,\"smooth\":%d,\"sm\":%d,\"smhz\":%d,\"fps\":%d,\"own\":%d,\"met\":%d,\"gfx\":%d,\"res\":%d,\"rs\":%d,\"gcan\":%d,\"sh\":%d,\"gs\":%d,\"running\":%d,\"icon\":%d}",
-        game_on(g), g->live, g->hz120, g->bad, g->engine, g->state, g->hz_state, g->smooth != 2, g->sm_state, g->sm_hz, g->fps, g->own_limit, g->met, g->gfx, g->res ? g->res : 100, g->res_state, g->gfx_can, g->sharp, g->gfx_state, g->running, !!g->icon[0]);
+    add(&s, ",\"on\":%d,\"live\":%d,\"hz120\":%d,\"bad\":%d,\"engine\":%d,\"state\":%d,\"hz\":%d,\"smooth\":%d,\"sm\":%d,\"smhz\":%d,\"fps\":%d,\"own\":%d,\"met\":%d,\"gfx\":%d,\"res\":%d,\"rs\":%d,\"gcan\":%d,\"sh\":%d,\"gs\":%d,\"fg\":%d,\"fgs\":%d,\"gen\":%d,\"fgx\":%d,\"slow\":%d,\"fix\":%d,\"pt\":%d,\"ptv\":\"%s\",\"running\":%d,\"icon\":%d}",
+        game_on(g), g->live, game_hz(g), g->bad, g->engine, g->state, g->hz_state, g->smooth != 2, g->sm_state, g->sm_hz, g->fps, g->own_limit, g->met, g->gfx, g->res ? g->res : 100, g->res_state, g->gfx_can, g->sharp, g->gfx_state, g->fg, g->fgs, g->gen, g->fgx, g->slow, g->fixed, g->patch, g->patch_ver, g->running, !!g->icon[0]);
   }
   app_unlock();
   add(&s, "]}");
@@ -76,14 +77,28 @@ static void set(const char *url) {
     g_open = 1; g_active = !!n; plat_log("all games %s", n ? "on" : "off");
     for(int i = 0; i < ngames; i++) games[i].mode = MODE_AUTO;
   }
-  else if(g && !strcmp(k, "on")) { g_open = 1; g->mode = !!n == g_active ? MODE_AUTO : n ? MODE_ON : MODE_OFF; if(n) g->bad = 0; plat_log("%s: %s", g->tid, n ? "on" : "off"); }
+  else if(g && !strcmp(k, "on")) { g_open = 1; g->mode = !!n == g_active ? MODE_AUTO : n ? MODE_ON : MODE_OFF; if(n) { g->ran |= g->slow; g->bad = g->slow = 0; } plat_log("%s: %s", g->tid, n ? "on" : "off"); }
   else if(!strcmp(k, "lang")) { snprintf(g_lang, sizeof(g_lang), "%s", v); if(strcmp(say()->code, g_lang)) g_lang[0] = 0; }          /* "auto" too */
   else if(!strcmp(k, "autostart")) g_autostart = !!n;
   else if(!strcmp(k, "notices")) g_notices = !!n;
+  else if(!strcmp(k, "bar")) { g_bar.on = !!n; plat_log("counter %s", n ? "on" : "off"); }
+  else if(!strcmp(k, "menu")) { g_menu = !!n; plat_log("menu with buttons %s", n ? "on" : "off"); }
+  else if(!strcmp(k, "combo")) { uint32_t c = (uint32_t)n & BUTTONS; if(__builtin_popcount(c) >= 2 && __builtin_popcount(c) <= 4) g_combo = c; }
+  else if(!strcmp(k, "btemp")) g_bar.temp = n & 3;
+  else if(!strcmp(k, "bpos")) g_bar.pos = n & 3;
+  else if(!strcmp(k, "bcol") && n >= 0 && n < 6) g_bar.color = n;
+  else if(!strcmp(k, "bsize")) g_bar.size = n & 3;
+  else if(!strcmp(k, "ffps")) g_bar.fps = !!n;
+  else if(!strcmp(k, "fcol") && n >= 0 && n < 6) g_bar.fcolor = n;
+  else if(!strcmp(k, "fsize")) g_bar.fsize = n & 3;
+  else if(!strcmp(k, "bback")) g_bar.back = !!n;
   else if(g && !strcmp(k, "gfx")) { g_open = 1; g->gfx = n & 13; plat_log("%s: picture %d", g->tid, g->gfx); }
   else if(g && !strcmp(k, "res") && n >= 50 && n <= 150) { g_open = 1; g->res = n == 100 ? 0 : n; plat_log("%s: resolution %d%%", g->tid, n); }
+  else if(g && !strcmp(k, "fg")) { g_open = 1; g->fg = !!n; g->fgx = 0; if(n && !game_on(g)) { g->mode = g_active ? MODE_AUTO : MODE_ON; plat_log("%s: on, too", g->tid); }          /* they need the limit gone */
+    plat_log("%s: pictures in between %s", g->tid, n ? "wanted" : "not wanted"); }
   else if(!strcmp(k, "rescan")) games_scan();
-  else if(g && !strcmp(k, "hz120")) g->hz120 = !!n;
+  else if(g && !strcmp(k, "hz120")) { g->hz120 = !!n == g_hz ? 0 : n ? 1 : 2; plat_log("%s: 120 Hz %s", g->tid, n ? "on" : "off"); }
+  else if(!strcmp(k, "hz")) { g_hz = !!n; plat_log("120 Hz %s", n ? "on" : "off"); for(int i = 0; i < ngames; i++) games[i].hz120 = 0; }
   else if(g && !strcmp(k, "smooth")) { g->smooth = n ? 0 : 2; plat_log("%s: movement at 60 %s", g->tid, n ? "on" : "off"); }
   else save = 0;
   if(save) config_save();
@@ -185,7 +200,8 @@ int main(void) {
   plat_log("%s starting", VERSION);         /* first of all: it got here */
   int ok = console_ok(fw, sizeof(fw));
   plat_log("v0idFPS %s by v0idwalker-ai855, system software %s", VERSION, fw);
-  if(!ok) { plat_notify("made for 14.00 to 14.42, this console has %s. Nothing was changed", fw); return 1; }
+  if(!ok) { plat_notify("made for 1.00 to 14.42, this console has %s. Nothing was changed", fw); return 1; }
+  if(ok == 2) plat_notify("v0idFPS: not tested on %s yet. Please report how it goes", fw);
   plat_start();
   if(update_kept()) return 0;
   if((s = listen_on(port)) < 0) {
@@ -194,16 +210,16 @@ int main(void) {
     if(s < 0) { plat_notify("port %d is in use", port); return 1; }
   }
   plat_log("listening on %d", port);
-  app_lock(); games_scan(); config_load(); g_active = g_open = g_autostart; app_unlock();
+  app_lock(); games_scan(); config_load(); between_lost(); g_active = g_open = g_autostart; app_unlock();
   if(pthread_create(&th, NULL, web, &s)) { plat_notify("could not start its page"); return 1; }
   plat_log(g_active ? "%s on, %d games. Port %d" : "%s ready, %d games. Open it in Media (port %d)", VERSION, ngames, port);
   pthread_create(&tt, NULL, tile, &port);      /* slow, and may fail: on its own */
   uint64_t good = plat_ms() + (getenv("VF_GOOD") ? 500 : 60000);
   while(!quit) {
-    app_lock(); int ms = watcher_step(); app_unlock(); usleep((useconds_t)ms * 1000);
+    app_lock(); int ms = watcher_step(); bar_step(plat_ms()); app_unlock(); usleep((useconds_t)ms * 1000);
     if(good && plat_ms() > good) { good = 0; update_good(); }
   }
-  app_lock(); watcher_quit(); app_unlock();
+  app_lock(); watcher_quit(); bar_quit(); app_unlock();
   plat_log("stopped");
   return 0;
 }

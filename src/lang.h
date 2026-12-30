@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #pragma once
-typedef struct { const char *code, *lifted, *fast, *movement, *all, *twice, *installed, *updated, *hot; } notice_t;
+typedef struct { const char *code, *lifted, *fast, *movement, *all, *twice, *installed, *updated, *hot, *fgoff; } notice_t;
 extern const notice_t notices[];     /* made by tools/lang.py from lang.txt */
 extern const int nnotices;
 extern char g_lang[4];               /* chosen in the app, "" = as the console */

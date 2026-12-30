@@ -8,10 +8,11 @@
 #include <string.h>
 #include <sys/stat.h>
 #include "game.h"
+#include "bar.h"
 #include "lang.h"
 
 game_t games[MAX_GAMES];
-int ngames, g_active, g_open, g_autostart, g_notices;
+int ngames, g_active, g_hz, g_open, g_autostart, g_notices;
 static pthread_mutex_t mtx = PTHREAD_MUTEX_INITIALIZER;
 void app_lock(void) { pthread_mutex_lock(&mtx); }
 void app_unlock(void) { pthread_mutex_unlock(&mtx); }
@@ -27,6 +28,14 @@ static int is_tid(const char *s) {
   return 1;
 }
 
+/* People have reported these to go too fast without their limit, and their clock
+ * is not found yet. They keep it until their owner says otherwise. */
+static int known_fast(const char *tid) {
+  static const char *const t[] = {"PPSA01547", "PPSA29660", "PPSA38500"};
+  for(size_t i = 0; i < sizeof(t) / sizeof(t[0]); i++) if(!strcmp(t[i], tid)) return 1;
+  return 0;
+}
+
 game_t *game_get(const char *tid, int add) {
   for(int i = 0; i < ngames; i++) if(!strcmp(games[i].tid, tid)) return &games[i];
   if(!add || ngames >= MAX_GAMES || !is_tid(tid)) return NULL;
@@ -34,11 +43,13 @@ game_t *game_get(const char *tid, int add) {
   memset(g, 0, sizeof(*g));
   snprintf(g->tid, sizeof(g->tid), "%s", tid);
   snprintf(g->name, sizeof(g->name), "%s", tid);
+  g->slow = known_fast(tid);
   return g;
 }
 
 /* All games follow the big switch, but for those whose own was moved and those
  * that closed twice. */
+int game_hz(const game_t *g) { return g->hz120 == 1 || (!g->hz120 && g_hz); }
 int game_on(const game_t *g) { return g->bad < 2 && (g->mode == MODE_ON || (g->mode == MODE_AUTO && g_active)); }
 
 char g_lang[4];
@@ -151,6 +162,8 @@ static void read_meta(game_t *g) {
   }
 }
 
+void game_meta(game_t *g) { g->ver[0] = 0; read_meta(g); }
+
 void games_scan(void) {
   static const char *const dirs[] = {"/user/appmeta", "/system_data/priv/appmeta", "/mnt/ext0/user/appmeta",
     "/mnt/ext1/user/appmeta", "/user/app"};
@@ -173,11 +186,17 @@ void config_save(void) {
   cfg_path(p, sizeof(p)); snprintf(t, sizeof(t), "%s.new", p);
   FILE *f = fopen(t, "w");
   if(!f) return;
-  fprintf(f, "autostart %d\nnotices %d\n", g_autostart, g_notices);
+  fprintf(f, "autostart %d\nnotices %d\nhz %d\n", g_autostart, g_notices, g_hz);
+  fprintf(f, "counter %d %d %d %d %d %d %d %d %d\n", g_bar.on, g_bar.temp, g_bar.pos, g_bar.color, g_bar.size, g_bar.back, g_bar.fps, g_bar.fcolor, g_bar.fsize);
+  fprintf(f, "menu %d %u\n", g_menu, g_combo);
   if(g_lang[0]) fprintf(f, "lang %s\n", g_lang);
   for(int i = 0; i < ngames; i++) {
     game_t *g = &games[i];
     if(g->met) fprintf(f, "met %s\n", g->tid);
+    if(g->fg) fprintf(f, "between %s\n", g->tid);
+    if(g->fgx) fprintf(f, "went %s\n", g->tid);
+    if(g->ran) fprintf(f, "ran %s\n", g->tid);
+    if(g->slow) fprintf(f, "slow %s\n", g->tid);
     if(g->gfx) fprintf(f, "gfx %s %d\n", g->tid, g->gfx);
     if(g->res) fprintf(f, "res %s %d\n", g->tid, g->res);
     if(g->mode || g->hz120 || g->bad || g->engine || g->smooth)
@@ -187,21 +206,28 @@ void config_save(void) {
 }
 
 void config_load(void) {
-  char p[128], l[160], tid[10]; int a, b, c, d, e, h;
+  char p[128], l[160], tid[10]; int a, b, c, d, e, h, i, j, k;
   cfg_path(p, sizeof(p));
   FILE *f = fopen(p, "r");
   if(!f) return;
   while(fgets(l, sizeof(l), f)) {
     if(sscanf(l, "autostart %d", &a) == 1) g_autostart = !!a;
     else if(sscanf(l, "notices %d", &a) == 1) g_notices = !!a;
+    else if(sscanf(l, "hz %d", &a) == 1) g_hz = !!a;
+    else if(sscanf(l, "counter %d %d %d %d %d %d %d %d %d", &a, &b, &c, &d, &e, &h, &i, &j, &k) == 9) { g_bar.fps = !!i; g_bar.fcolor = j >= 0 && j < 6 ? j : 0; g_bar.fsize = k & 3; g_bar.on = !!a; g_bar.temp = b & 3; g_bar.pos = c & 3; g_bar.color = d >= 0 && d < 6 ? d : 0; g_bar.size = e & 3; g_bar.back = !!h; }
+    else if(sscanf(l, "menu %d %d", &a, &b) == 2) { g_menu = !!a; uint32_t w = (uint32_t)b & BUTTONS; if(__builtin_popcount(w) >= 2) g_combo = w; }
     else if(sscanf(l, "met %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g) g->met = 1; }
+    else if(sscanf(l, "between %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g) g->fg = 1; }
+    else if(sscanf(l, "went %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g) g->fgx = 1; }
+    else if(sscanf(l, "ran %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g) { g->ran = 1; g->slow = 0; } }
+    else if(sscanf(l, "slow %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g) g->slow = 1; }
     else if(sscanf(l, "gfx %9s %d", tid, &a) == 2) { game_t *g = game_get(tid, 1); if(g) { g->gfx = a & 13; if(a & 2) g->res = 125; } }        /* 2 = "full resolution", up to 0.19 */
     else if(sscanf(l, "res %9s %d", tid, &a) == 2) { game_t *g = game_get(tid, 1); if(g && a >= 50 && a <= 150 && a != 100) g->res = a; }
     else if(sscanf(l, "lang %3[a-z]", g_lang) == 1) { if(strcmp(say()->code, g_lang)) g_lang[0] = 0; }
     else if(e = h = 0, sscanf(l, "game %9s %d %d %d %d %d %d", tid, &a, &b, &c, &d, &e, &h) >= 5) {
       game_t *g = game_get(tid, 1);
       if(!g) continue;
-      g->mode = a >= 0 && a <= 2 ? a : 0; g->hz120 = !!c; g->bad = d < 0 ? 0 : d; g->smooth = h == 2 ? 2 : 0; g->engine = e > 0 && e <= ENG_UNITY ? e : 0;
+      g->mode = a >= 0 && a <= 2 ? a : 0; g->hz120 = c > 0 && c <= 2 ? c : 0; g->bad = d < 0 ? 0 : d; g->smooth = h == 2 ? 2 : 0; g->engine = e > 0 && e <= ENG_UNITY ? e : 0;
       (void)b;                                 /* no longer used */
     }
   }

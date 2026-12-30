@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Runs the real program against pretend games (real processes) on Linux."""
-import json, os, shutil, struct, subprocess, sys, tempfile, time, urllib.request
+import json, os, re, shutil, struct, subprocess, sys, tempfile, time, urllib.request
 here = os.path.dirname(os.path.abspath(__file__)); src = here + '/../src'
 tmp = tempfile.mkdtemp(); PORT = '18614'
 san = ['-fsanitize=address,undefined', '-fno-sanitize-recover=all']
-subprocess.check_call(['gcc', '-g', '-O1', '-Wall', '-Wextra', '-Wno-format-truncation', *san, '-I' + src, '-D_GNU_SOURCE', '-o', tmp + '/vf',
-    *[f'{src}/{f}.c' for f in ('main', 'watch', 'unity', 'icall', 'unreal', 'clock', 'update', 'titles', 'assets', 'notices')], here + '/plat_host.c', '-lpthread', '-lm'])
+subprocess.check_call(['gcc', '-g', '-O1', '-Wall', '-Wextra', '-Wno-format-truncation', *san, '-I' + src, '-I' + src + '/../bar/include', '-D_GNU_SOURCE', '-o', tmp + '/vf',
+    *[f'{src}/{f}.c' for f in ('main', 'watch', 'unity', 'icall', 'unreal', 'clock', 'update', 'bar', 'patch', 'fg5', 'titles', 'assets', 'notices')], here + '/plat_host.c', '-lpthread', '-lm'])
 subprocess.check_call(['gcc', '-O0', '-w', '-no-pie', '-o', tmp + '/game', here + '/fake_game.c', '-lm'])
 bad = 0
 def check(name, ok, info=''):
@@ -133,6 +133,38 @@ check('PS4 game of no known engine: its pictures are made sharper', wait(lambda:
 c.set('gfx', 0, 'CUSA10060'); time.sleep(1.2); P(); time.sleep(.5); r = P(); check('... off, live', r[0] > 20 and r[1] == 0 and r[2:] == [0, 0], r); c.set('gfx', 1, 'CUSA10060'); time.sleep(1.2); P(); time.sleep(.5); check('... on, live', P()[1] > 20)
 c.set('active', 0); check('... FPS off and on work as well', rate(g, 1) is not None and wait(lambda: g.ask('r').split()[0] == '1', 3), g.ask('r')); c.set('active', 1); check('... on', wait(lambda: g.ask('r').split()[0] == '0', 3), (g.ask('r'), L())); check('... pictures still counted', 55 <= c.game('CUSA10060')['fps'] <= 66, c.game('CUSA10060')); g.ask('q'); P(); time.sleep(.5); r = P(); check('... the game changes its pictures: they are left alone', r[0] > 20 and r[1] == 0 and r[2:] == [0, 0], r); g.close(); c.stop()
 c = Con(games=[('CUSA10060', 'Sh', '01.00')]); c.set('open', 1); g = Game(c, 'CUSA10060', 'none', 'FP'); time.sleep(3); c.set('gfx', 1, 'CUSA10060'); check('... switched on too late: says so, touches nothing', wait(lambda: c.game('CUSA10060')['sh'] == 4, 3) and P()[1:] == [0, 0, 0], c.game('CUSA10060')); g.close(); c.stop()
+# pictures in between
+subprocess.check_call(['gcc', '-O2', '-Wall', '-Wextra', '-o', tmp + '/fg', here + '/fg.c', '-lm'])
+for way, least in (('0 0', 1), ('24 6', 8), ('-50 20', 5), ('10 4 h', 4), ('24 6 h', 4)):
+    r = [float(x) for x in subprocess.check_output([tmp + '/fg', *way.split()]).split()]; check(f'picture in between, things move {way}: closer to the truth than mixing or repeating', r[0] > max(r[1], r[2]) + least and r[3] > 20, r)
+Q = lambda: [int(x) for x in g.ask('6').split()]
+check('... another scene: seen as such, and only then', [subprocess.check_output([tmp + '/fg', *a.split()]).split()[4] for a in ('24 6 c', '24 6', '60 -40', '0 0')] == [b'1', b'0', b'0', b'0'])
+c = Con(games=[('CUSA10070', 'Fg', '01.00')]); c.set('open', 1); c.set('fg', 1, 'CUSA10070'); time.sleep(.6); g = Game(c, 'CUSA10070', 'none', 'FP6h'); S = lambda: c.game('CUSA10070'); L = lambda: open(c.root + '/log').read()[-2600:]
+check('... a game that names its pictures right at the start is held until we listen', wait(lambda: S()['fgs'] == 2 and S()['gen'] >= 25, 60) and 'held for' in L(), (S(), L())); g.ask('6'); time.sleep(1); r = [int(x) for x in g.ask('6').split()]; check('... with little memory left, as in a real game: room for one picture of our own is enough', r[1] > 20 and r[2:] == [0, 0] and 'trying one' in L(), (r, L())); g.close(); c.stop()
+c = Con(games=[('CUSA10070', 'Fg', '01.00')]); c.set('open', 1); c.set('fg', 1, 'CUSA10070'); time.sleep(.6); g = Game(c, 'CUSA10070', 'none', 'FP6hj'); check('... two in two pieces', wait(lambda: S()['fgs'] == 2 and S()['gen'] >= 25, 60) and (g.ask('6'), time.sleep(1)) and [int(x) for x in g.ask('6').split()][2:] == [0, 0] and '2 of our own' in L(), (S(), L()))
+r = [S()['gen'] for _ in range(20) if not time.sleep(.13)]; check('... the number made is there all the time', min(r) >= 25, r); g.close(); c.stop()
+for flags, what in (('FP6', 'the game has memory left'),):
+    c = Con(games=[('CUSA10070', 'Fg', '01.00')]); c.set('open', 1); c.set('fg', 1, 'CUSA10070'); time.sleep(.6); g = Game(c, 'CUSA10070', 'none', flags); S = lambda: c.game('CUSA10070'); L = lambda: open(c.root + '/log').read()[-2600:]
+    check(f'pictures in between, {what}: on', wait(lambda: S()['fgs'] == 2 and S()['gen'] >= 25, 60), (S(), L())); Q(); time.sleep(2); r = Q(); check('... one before each of the game, right ones, in order', r[0] <= 1 and r[1] > 45 and r[2:] == [0, 0], r); check("... the game's own are counted apart", 27 <= S()['fps'] <= 33, S())
+    c.set('fg', 0, 'CUSA10070'); time.sleep(1.5); Q(); time.sleep(1); r = Q(); check('... off, live', r[0] > 20 and r[1] == 0 and r[2:] == [0, 0] and S()['fgs'] == 0, (r, S()))
+    c.set('fg', 1, 'CUSA10070'); c.set('gfx', 1, 'CUSA10070'); check('... on again; the sharper picture waits for the next start', wait(lambda: S()['fgs'] == 2, 14) and wait(lambda: S()['sh'] == 4, 4), S()); c.set('gfx', 0, 'CUSA10070')
+    c.set('active', 0); check('... not while the game has its limit', wait(lambda: S()['fgs'] == 5, 6), S()); c.set('active', 1); check('... with it lifted again', wait(lambda: S()['fgs'] == 2, 14), S()); g.close(); time.sleep(.5); check('... kept in the settings', 'between CUSA10070' in open(c.root + '/data/VoidFPS/config.txt').read()); c.stop()
+for fl, what in (('FP69', 'the system does not take our pictures'), ('FP6O', 'the game has left no memory')):
+    c = Con(games=[('CUSA10070', 'Fg', '01.00')]); c.set('open', 1); c.set('fg', 1, 'CUSA10070'); time.sleep(.6); g = Game(c, 'CUSA10070', 'none', fl); check(f'... {what}: said, game untouched', wait(lambda: S()['fgs'] == 3, 60) and (Q(), time.sleep(1), Q())[2][1:] == [0, 0, 0] and ('O' not in fl or g.ask('7') == '1'), (S(), L())); g.close(); c.stop()
+c = Con(games=[('CUSA10070', 'Fg', '01.00')]); c.set('open', 1); c.set('fg', 1, 'CUSA10070'); time.sleep(.6); g = Game(c, 'CUSA10070', 'none', 'FP'); check('... a game that has 60 by itself: ready, not used', wait(lambda: S()['fgs'] in (3, 5), 60) and S()['gen'] == 0, (S(), L())); g.close(); c.stop()
+c = Con(games=[('CUSA10070', 'Fg', '01.00')]); c.set('open', 1); c.set('fg', 1, 'CUSA10070'); time.sleep(.6); g = Game(c, 'CUSA10070', 'none', 'FP6m'); check('... a game that gets slower for them: noticed twice, then left alone and said', wait(lambda: S()['fgs'] == 2, 60) and wait(lambda: S()['fgs'] == 3, 80) and 'no time to spare' in L() and wait(lambda: S()['fps'] >= 28, 6), (S(), L())); g.close(); c.stop()
+c = Con(games=[('CUSA10070', 'Fg', '01.00')]); c.set('open', 1); c.set('fg', 1, 'CUSA10070'); time.sleep(.6); g = Game(c, 'CUSA10070', 'none', 'FP6z'); wait(lambda: S()['fgs'] == 2, 60); time.sleep(1.5); Q(); time.sleep(5); r = Q(); check('... pictures pile up: one of ours is left out now and then, never more than every 30', 3 <= r[0] <= 6 and r[1] > 110 and r[2:] == [0, 0], r); time.sleep(4); check('... said in the log, with the time it takes', 'to be quicker' in L() and 'waiting, then each step: 22.00 0.50' in L(), L()[-700:]); g.close(); c.stop()
+c = Con(games=[('CUSA10070', 'Fg', '01.00')]); c.set('open', 1); c.set('fg', 1, 'CUSA10070'); time.sleep(.6); g = Game(c, 'CUSA10070', 'none', 'FP6q'); check('... many wait for the TV already: none is added', wait(lambda: S()['fgs'] == 2, 60) and (Q(), time.sleep(2), Q())[2][1:] == [0, 0, 0] and Q()[1] == 0, (S(), L())); g.close(); c.stop()
+c = Con(games=[('CUSA10070', 'Fg', '01.00')]); c.set('open', 1); c.set('fg', 1, 'CUSA10070'); time.sleep(.6); g = Game(c, 'CUSA10070', 'none', 'FP6y'); wait(lambda: S()['fgs'] == 2, 60); time.sleep(1.5); Q(); time.sleep(5); r = Q(); check("... the TV takes one of the game's only at the third try: the game does not hear of it", r[0] <= 1 and r[1] > 110 and r[2:] == [0, 0], (r, L()[-600:])); g.close(); c.stop()
+c = Con(games=[('CUSA10070', 'Fg', '01.00')]); c.set('open', 1); c.set('fg', 1, 'CUSA10070'); time.sleep(.6); g = Game(c, 'CUSA10070', 'none', 'FP6x'); wait(lambda: S()['fgs'] == 2, 60); time.sleep(1.5); Q(); time.sleep(8); r = Q(); check("... the TV refuses one of the game's: the chip never waits for ours before another has taken it off", r[1] > 120 and r[2:] == [0, 0], (r, L()[-600:]))
+# the console goes off meanwhile (the program is killed, and the console was started at another time)
+note = c.root + '/data/VoidFPS/between.on'; check('... noted on the disk while they are on', open(note).read().startswith('CUSA10070 ')); c.p.kill(); c.p.wait(); g.close(); os.environ['VF_BOOT'] = '1000'
+n = open(c.root + '/log').read().count('Frame Gen'); c = Con(keep=c.root); check('the console went off with pictures in between: off for that game, and said', S()['fg'] == 0 and S()['fgx'] == 1 and not os.path.exists(note) and open(c.root + '/log').read().count('Frame Gen') > n, (S(), L())); c.stop()
+c = Con(keep=c.root); check('... still said after the next start', S()['fg'] == 0 and S()['fgx'] == 1, S()); c.set('open', 1); c.set('fg', 1, 'CUSA10070'); check('... until it is switched on again', S()['fg'] == 1 and S()['fgx'] == 0, S()); time.sleep(.6)
+g = Game(c, 'CUSA10070', 'none', 'FP6'); check('... noted again', wait(lambda: os.path.exists(note), 60)); c.p.kill(); c.p.wait(); c = Con(keep=c.root); check('only this program ended, not the console: nothing changes', S()['fg'] == 1 and S()['fgx'] == 0, S()); g.close(); c.stop(); check('... no note left', not os.path.exists(note)); os.environ.pop('VF_BOOT')
+c = Con(games=[('CUSA10070', 'Fg', '01.00')]); c.set('open', 1); c.set('on', 0, 'CUSA10070'); c.set('fg', 1, 'CUSA10070'); check('pictures in between switched on: the limit goes with it', S()['on'] == 1 and S()['fg'] == 1, S()); c.stop()
+c = Con(games=[('PPSA38500', 'Known', '01.00'), ('PPSA10031', 'Five', '01.00')]); c.set('open', 1); check('pictures in between are off for every game at first', not any(x['fg'] for x in c.state()['games']))
+G = lambda: c.game('PPSA38500'); g = Game(c, 'PPSA38500', 'none', 'F'); time.sleep(3); check('a game known to go too fast keeps its limit', G()['slow'] == 1 and g.ask('r').split()[0] == '1', (G(), g.ask('r'))); c.set('on', 1, 'PPSA38500'); check('... until its owner wants it otherwise', wait(lambda: g.ask('r').split()[0] == '0', 8) and G()['slow'] == 0, (G(), g.ask('r'))); g.close(); c.stop(); check('... which is kept', 'ran PPSA38500' in open(c.root + '/data/VoidFPS/config.txt').read())
 # new versions
 import hashlib, socket, threading
 os.environ.update(VF_LOADER='18699', VF_GOOD='1', VF_TILE='2'); got = []
@@ -173,6 +205,78 @@ g = Game(c, 'CUSA10044', 'none', 'FX'); check('... then: a normal PS4, and it di
 g = Game(c, 'PPSA10045', 'none', 'FY'); check('PS5 game: left alone it knows the TV', Z()[4:] == ['3840', '2160', '3840'], Z()); c.set('res', 75, 'PPSA10045'); time.sleep(.3); g.close(); time.sleep(.4); c.set('on', 1, 'PPSA10045')
 g = Game(c, 'PPSA10045', 'none', 'FY'); check('... then: a TV of 1080 lines', Z()[4:] == ['1920', '1080', '1920'] and g.first['rate'] == 0 and wait(lambda: c.game('PPSA10045')['rs'] == 2, 6) and rate(g, 0) is True, (Z(), c.game('PPSA10045'), L())); g.close(); time.sleep(.4); c.set('on', 1, 'CUSA10044')
 g = Game(c, 'CUSA10044', 'none', 'F'); check('... one that never asks: nothing breaks', g.first['rate'] == 0 and rate(g, 0) is True, (g.first, L())); g.close(); c.stop()
+# 120 Hz for all games, by one switch
+c = Con(games=[('CUSA10080', 'Hz', '01.00'), ('PPSA10081', 'Hz5', '01.000.000')]); c.set('active', 1); c.set('hz', 1); H = lambda t: c.game(t)['hz']
+g = Game(c, 'CUSA10080', 'none', 'G'); check('120 for all: a PS4 game asks for it as it starts', g.first['mode'] == 15 and g.first['rate'] == 0 and c.state()['hz'] == 1, g.first)
+check('... and the system says that it does it', wait(lambda: H('CUSA10080') == 3, 14), (c.game('CUSA10080'), open(c.root + '/log').read()[-900:])); g.close(); time.sleep(.4); c.set('on', 1, 'CUSA10080')
+g = Game(c, 'PPSA10081', 'none', 'G'); check('... a PS5 game as well', g.first['mode'] == 15); g.close(); time.sleep(.4); c.set('on', 1, 'PPSA10081')
+c.set('hz120', 0, 'PPSA10081'); g = Game(c, 'PPSA10081', 'none', 'G'); check('... but not the one that is left out', g.first['mode'] == 0 and H('PPSA10081') == 0, g.first); g.close(); time.sleep(.4); c.set('on', 1, 'PPSA10081')
+g = Game(c, 'CUSA10080', 'none', 'Gt'); check('... a TV without it: said, and the game goes on', wait(lambda: H('CUSA10080') == 2, 14) and g.first['mode'] == 0, (g.first, c.game('CUSA10080')))
+g.close(); time.sleep(.4); c.set('on', 1, 'CUSA10080')
+c.set('hz', 0); g = Game(c, 'CUSA10080', 'none', 'G'); check('... off: 60 as ever', g.first['mode'] == 0 and H('CUSA10080') == 0); time.sleep(7); c.set('hz', 1); check('... turned on in the running game', wait(lambda: H('CUSA10080') == 3, 10) and '120 Hz is asked for now' in open(c.root + '/log').read() and '120 Hz accepted (0x0)' in open(c.root + '/log').read(), (c.game('CUSA10080'), open(c.root + '/log').read()[-900:]))
+c2 = Con(keep=c.root); c2.set('active', 1); time.sleep(1.5); g.close(); time.sleep(.5); c2.set('on', 1, 'CUSA10080'); c = c2; g = Game(c, 'CUSA10080', 'none', 'G'); check('... a new copy sent while the game runs: asked for at its next start as well', g.first['mode'] == 15 and wait(lambda: H('CUSA10080') == 3, 14), (g.first, c.game('CUSA10080'), open(c.root + '/log').read()[-1200:]))
+c.set('hz', 0); check('... turned off again: from the next start', wait(lambda: H('CUSA10080') == 4, 3)); c.set('hz', 1); g.close(); root = c.root; c.stop(); c = Con(keep=root); check('... settings survive', c.state()['hz'] == 1); c.stop()
+# patches of others, from a folder
+def xml(ver, lines, name='60 FPS (With Deltatime)'): return '<Patch><!-- <ID>CUSA99999</ID> --><TitleID><ID>CUSA10090</ID></TitleID><Metadata Title="x" Name="Other" AppVer="%s" AppElf="eboot.bin"><PatchList><Line Type="bytes" Address="0x00400000" Value="00"/></PatchList></Metadata><Metadata Title="x"\n Name="%s"\n AppVer="%s"\n AppElf="eboot.bin"><PatchList>%s</PatchList></Metadata></Patch>' % (ver, name, ver, lines)
+def ln(t, at, v): return f'<Line Type="{t}" Address="0x{at:08x}" Value="{v}"/>'
+c = Con(games=[('CUSA10090', 'Parche', '01.09')]); c.set('open', 1); pd = c.root + '/data/VoidFPS/patches'; os.makedirs(pd)
+g = Game(c, 'CUSA10090', 'none', 'F'); pid = g.p.pid; b0 = 0x100000000; off = 0x2100
+def rd(p, at, n):
+    with open(f'/proc/{p}/mem', 'rb') as f: f.seek(at); return f.read(n)
+orig = rd(pid, b0 + off, 16); check('patch: none in the folder, none applied', c.game('CUSA10090')['pt'] == 0); g.close(); time.sleep(.4); c.set('on', 1, 'CUSA10090')
+def again(): g = Game(c, 'CUSA10090', 'none', 'F'); time.sleep(.8); r = c.game('CUSA10090'), rd(g.p.pid, b0 + off, 16); fps = wait(lambda: c.game('CUSA10090')['fps'] >= 55, 12); g.close(); time.sleep(.4); c.set('on', 1, 'CUSA10090'); return (*r, fps)
+A = 0x400000 + off; good = ln('bytes', A, '90eb1d') + ln('bytes32', A + 3, '0x11223344') + ln('float32', A + 8, '0.5')
+open(pd + '/a.xml', 'w').write(xml('01.09', good)); r = again(); check('... for this version: all of it is applied, the game goes on', r[0]['pt'] == 1 and r[1] == bytes.fromhex('90eb1d44332211') + orig[7:8] + bytes.fromhex('0000003f') + orig[12:] and r[2], r)
+open(pd + '/a.xml', 'w').write(xml('01.05', good)); r = again(); check('... for another version: not touched, and said', r[0]['pt'] == 2 and r[0]['ptv'] == '01.05' and r[1] == orig, r)
+open(pd + '/a.xml', 'w').write(xml('01.09', good + ln('mask', A, '90 ??'))); r = again(); check('... one line not understood: none of it', r[0]['pt'] == 3 and r[1] == orig and r[2], r)
+open(pd + '/a.xml', 'w').write(xml('01.09', good + ln('bytes', 0x3f000000, '90'))); r = again(); check('... one place that is not there: none of it', r[0]['pt'] == 3 and r[1] == orig and r[2], r)
+open(pd + '/a.xml', 'w').write(xml('01.09', good, 'Resolution 720p')); r = again(); check('... only those for 60', r[0]['pt'] == 0 and r[1] == orig, r)
+open(pd + '/a.xml', 'w').write('<Patch><ID>CUSA10090</ID><Metadata Name="60 FPS" AppVer='); r = again(); check('... a broken file', r[0]['pt'] == 0 and r[2], r); c.stop()
+# counter on top of the game
+subprocess.check_call(['g++', '-std=gnu++20', '-Wall', '-I' + src + '/../bar/include', '-o', tmp + '/bar', here + '/bar.cpp']); q = subprocess.run([tmp + '/bar'], capture_output=True, text=True); print(q.stdout, end=''); bad += q.returncode != 0
+import fcntl, socket
+def udp(): u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); u.bind(('127.0.0.1', 0)); u.settimeout(3); return u
+def pkt(u, fresh=True):
+    try:
+        if fresh:
+            u.settimeout(0)
+            try:
+                while True: u.recv(4096)
+            except OSError: pass
+            u.settimeout(3)
+        b = u.recv(4096)
+    except OSError: return None
+    f = struct.unpack('<IHHQ7BH6f', b[:49]); return dict(ok=len(b) == 1507 and f[0] == 0x42463076 and f[1] == 8, corner=f[4], on=bool(f[6] & 4), back=f[7], size=f[11], rgb=[round(x, 2) for x in f[14:17]], text=' / '.join(b[49 + i * 96:145 + i * 96].split(b'\0')[0].decode() for i in range(f[5])), size2=struct.unpack('<H', b[1489:1491])[0], rgb2=[round(x, 2) for x in struct.unpack('<3f', b[1491:1503])], combo=struct.unpack('<I', b[1503:])[0])
+u = udp(); ld = socket.socket(); ld.bind(('127.0.0.1', 0)); ld.listen(4); ld.settimeout(4)
+os.environ.update(VF_BAR=str(u.getsockname()[1]), VF_LOADER=str(ld.getsockname()[1]), VF_GOOD='1', VF_MENU='39777')
+c = Con(games=[('CUSA10070', 'Contador', '01.00')]); os.makedirs(c.root + '/system_tmp', exist_ok=True); open(c.root + '/temp', 'w').write('58'); c.set('open', 1); time.sleep(.3)
+g = Game(c, 'CUSA10070', 'none', 'F'); time.sleep(1.5); ld.settimeout(1)
+def loaded():
+    try: q = ld.accept()[0]
+    except OSError: return b''
+    b = b''
+    while (x := q.recv(1 << 16)): b += x
+    return b
+check('counter: off until it is asked for', c.state()['bar']['on'] == 0 and not loaded() and pkt(u) is None, c.state()['bar'])
+c.set('bar', 1); ld.settimeout(5); b = loaded(); check('... on: its drawing part is started, whole', b == open(here + '/../bar/bar.elf', 'rb').read() and c.state()['bar']['st'] == 1, (len(b), c.state()['bar']))
+open(c.root + '/system_tmp/v0idfps_bar2.pid', 'w').write(str(os.getpid())); check('... then shown, with the FPS and both temperatures', wait(lambda: c.state()['bar']['st'] == 2, 4) and wait(lambda: re.fullmatch(r'\d+ FPS / CPU 58C  GPU 54C', (pkt(u) or {}).get('text', '')), 8) and pkt(u)['ok'] and pkt(u)['on'], (pkt(u), c.state()['bar']))
+for k, v in (('btemp', 2), ('bpos', 3), ('bcol', 1), ('bsize', 3), ('bback', 0), ('fcol', 2), ('fsize', 2)): c.set(k, v)
+q = pkt(u); q = pkt(u); check('... place, background, which temperature; colour and size of the FPS and of the rest', q['corner'] == 3 and q['rgb'] == [1, .83, .25] and q['size'] == 44 and q['rgb2'] == [.36, .88, .65] and q['size2'] == 60 and q['back'] == 0 and q['text'].endswith('FPS / GPU 54C'), q)
+c.set('ffps', 0); q = pkt(u); q = pkt(u); check('... only the temperature', q['text'] == 'GPU 54C' and q['size'] == 60 and q['rgb'] == [.36, .88, .65], q); c.set('btemp', 0); q = pkt(u); q = pkt(u); check('... neither: nothing shown', q['on'] is False and q['ok'], q); c.set('ffps', 1); c.set('btemp', 2)
+fd = open(c.root + '/system_tmp/prefbar.lock', 'w'); fcntl.flock(fd, fcntl.LOCK_EX); check('... PrefBar itself is open: keeps quiet', wait(lambda: c.state()['bar']['st'] == 4, 4) and pkt(u) is None, c.state()['bar']); fcntl.flock(fd, fcntl.LOCK_UN); check('... and back', wait(lambda: c.state()['bar']['st'] == 2, 4))
+c.set('menu', 1); q = pkt(u); q = pkt(u); check('menu with buttons: L3 + R3 to begin with', q['combo'] == 6 and c.state()['bar']['combo'] == 6, q); c.set('combo', 0x408); q = pkt(u); q = pkt(u); check('... changed to others', q['combo'] == 0x408, q); c.set('combo', 8); check('... one button alone is refused', c.state()['bar']['combo'] == 0x408)
+x = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); x.sendto(b'menu', ('127.0.0.1', 39777)); O = lambda: len(open(c.root + '/opened').read()) if os.path.exists(c.root + '/opened') else 0; check('... held: the page opens', wait(lambda: O() == 1, 3)); x.sendto(b'menu', ('127.0.0.1', 39777)); x.sendto(b'nonsense', ('127.0.0.1', 39777)); time.sleep(.6); check('... not twice in a row', O() == 1)
+c.set('bar', 0); q = pkt(u); q = pkt(u); check('... works without the counter', q['on'] is False and q['combo'] == 0x408, q); c.set('bar', 1)
+g.close(); check('... no game: hidden', wait(lambda: (pkt(u) or {'on': 1})['on'] is False, 5) and pkt(u) is not None or pkt(u) is None)
+root = c.root; c.stop(); os.remove(root + '/system_tmp/v0idfps_bar2.pid'); c = Con(keep=root); s = c.state()['bar']; check('... buttons survive', s['menu'] == 1 and s['combo'] == 0x408, s); c.set('menu', 0); check('... settings survive', [s[k] for k in ('on', 'temp', 'pos', 'color', 'size', 'back', 'fps', 'fcolor', 'fsize')] == [1, 2, 3, 1, 3, 0, 1, 2, 2], s)
+c.set('open', 1); c.set('on', 1, 'CUSA10070'); g = Game(c, 'CUSA10070', 'none', 'F'); n = bool(loaded()); t0 = time.time(); open(c.root + '/system_tmp/v0idfps_bar2.log', 'w').write('x\nrenderer parked stage=runtime\n'); check('... gives up: said at once', wait(lambda: c.state()['bar']['st'] == 3, 3) and time.time() - t0 < 1.5); c.set('bar', 0); time.sleep(.7); c.set('bar', 1)
+n = n and bool(loaded()); check('... tried again after switching it off and on', n and not os.path.exists(c.root + '/system_tmp/v0idfps_bar2.log')); ld.settimeout(4); check('... never appears: one try, then it says so', n and wait(lambda: c.state()['bar']['st'] == 3, 6) and not loaded(), (n, c.state()['bar']))
+c.set('bar', 0); check('... off', c.state()['bar']['on'] == 0 and wait(lambda: c.state()['bar']['st'] == 0, 3))
+z = subprocess.Popen(['sleep', '60']); open(c.root + '/system_tmp/v0idfps_bar2.pid', 'w').write(str(z.pid)); c.set('bar', 1); y = wait(lambda: c.state()['bar']['st'] == 2, 4); z.kill(); z.wait(); check('... the screen of the system goes down: off by itself, not started again', y and wait(lambda: c.state()['bar']['on'] == 0, 4) and not loaded() and 'counter 0' in open(c.root + '/data/VoidFPS/config.txt').read(), (y, c.state()['bar']))
+g.close(); c.stop()
+c = Con(games=[('CUSA10071', 'Fg', '01.00')]); os.makedirs(c.root + '/system_tmp', exist_ok=True); open(c.root + '/system_tmp/v0idfps_bar2.pid', 'w').write(str(os.getpid())); c.set('open', 1); c.set('fg', 1, 'CUSA10071'); c.set('bar', 1); time.sleep(.6); g = Game(c, 'CUSA10071', 'none', 'FP6')
+def sums(): m = re.match(r'(\d+) FPS \((\d+) \+ (\d+) FG\)', (pkt(u) or {}).get('text', '')); return bool(m) and int(m[1]) == int(m[2]) + int(m[3]) and 27 <= int(m[2]) <= 33 and int(m[3]) >= 25
+check('counter: pictures in between are counted too, and apart', wait(sums, 60), (pkt(u), c.game('CUSA10071'))); g.close(); c.stop(); [os.environ.pop(k) for k in ('VF_MENU', 'VF_BAR', 'VF_LOADER', 'VF_GOOD')]; ld.close(); u.close()
 # games that were missed up to 0.15
 c = Con(); c.set('open', 1); r = []
 for _ in range(3): g = Game(c, 'CUSA20001', 'none', 'Q'); r.append((g.first['rate'], c.game('CUSA20001')['state'])); g.close(); time.sleep(.4); c.set('on', 1, 'CUSA20001')
@@ -181,15 +285,21 @@ g = Game(c, 'CUSA20002', 'none', 'mZF'); L = lambda: open(c.root + '/log').read(
 g = Game(c, 'CUSA20003', 'none', 'nF1'); check('never asks for a rate, sleeps by itself: 30, then 60', wait(lambda: 25 <= c.game('CUSA20003')['fps'] <= 33, 30) and wait(lambda: c.game('CUSA20003')['fps'] >= 55, 25), (c.game('CUSA20003'), L()))
 c.set('active', 0); check('... turned off: all put back', wait(lambda: g.ask('b') == '1 0', 3) and wait(lambda: c.game('CUSA20003')['fps'] <= 33, 6), (g.ask('b'), L())); c.set('active', 1); g.close(); time.sleep(.4)
 g = Game(c, 'CUSA20004', 'none', 'nF'); check('never asks and is at 60 already: only measured', wait(lambda: c.game('CUSA20004')['fps'] >= 55, 30) and (time.sleep(9) or 'CUSA20004: shows 30' not in L()), L()); g.close(); time.sleep(.4)
-g = Game(c, 'CUSA20005', 'none', 'FJ1'); check('its first function for pictures is never called: counts with the next, 60', wait(lambda: c.game('CUSA20005')['fps'] >= 55, 30) and g.ask('b') == '0 0', (c.game('CUSA20005'), g.ask('b'), L())); g.close(); c.stop()
+g = Game(c, 'CUSA20005', 'none', 'FJ1'); check('its first function for pictures is never called: counts with the next, 60', wait(lambda: c.game('CUSA20005')['fps'] >= 55, 30) and g.ask('b') == '0 0', (c.game('CUSA20005'), g.ask('b'), L())); g.close(); time.sleep(.4); c.set('on', 1, 'CUSA20005'); c.set('gfx', 1, 'CUSA20005'); g = Game(c, 'CUSA20005', 'none', 'FJ1'); check('... with the sharper picture on as well', wait(lambda: c.game('CUSA20005')['fps'] >= 55, 30), (c.game('CUSA20005'), L()))
+g.close(); c.stop()
 for flags, what in (('FA1', 'no function for pictures'), ('FAJ1', 'one that is never called')):
     c = Con(games=[('PPSA20012', 'Agc', '01.00')]); c.set('open', 1); g = Game(c, 'PPSA20012', 'none', flags); S = lambda: c.game('PPSA20012'); L = lambda: open(c.root + '/log').read()[-1800:]
     check(f'PS5 game, {what}: counted by the video output, 30, then 60', wait(lambda: 25 <= S()['fps'] <= 33, 30) and wait(lambda: S()['fps'] >= 55, 25), (S(), L()))
     c.set('active', 0); check('... turned off: all put back', wait(lambda: S()['fps'] and S()['fps'] <= 33, 9) and g.ask('b') == '1 0', (S(), g.ask('b'), L())); c.set('active', 1); g.close(); c.stop()
-for flags, what, want, word in (('FK', 'smallest step of 1/30', '200%', True), ('FAK', 'a PS5 game whose pictures cannot be counted', '200%', True), ('Fk', 'step as long as the picture', '100%', False)):
+for flags, what, want, word in (('FK', 'smallest step of 1/30', '200%', True), ('FAK', 'a PS5 game whose pictures cannot be counted', '200%', True), ('FK8', 'one that cannot be changed', '200%', True), ('Fk', 'step as long as the picture', '100%', False)):
     c = Con(games=[('CUSA20010', 'Clock', '01.00')]); c.set('open', 1); g = Game(c, 'CUSA20010', 'none', flags); L = lambda: open(c.root + '/log').read()
     near2 = lambda: any(abs(int(l.split(' goes at ')[1].split('%')[0]) - int(want[:-1])) <= 6 for l in L().split('\n') if ' goes at ' in l)
-    check(f'clock of its own, {what}: goes at {want}', wait(near2, 45) and ('TOO FAST' in L()) == word and ('two steps of 1/30' in L()) == word and g.ask('k') == 'untouched', L()[-1500:]); g.close(); c.stop()
+    check(f'clock of its own, {what}: goes at {want}', wait(near2, 45) and ('TOO FAST' in L()) == word and ('two steps of 1/30' in L()) == word, L()[-1500:]); G = lambda: c.game('CUSA20010')
+    if not word: time.sleep(9); check('... nothing written', g.ask('k') == 'untouched' and not G()['fix'] and not G()['slow'], (G(), L()[-900:]))
+    elif '8' in flags: check('... cannot be helped: its limit is back, and stays so', wait(lambda: G()['slow'] == 1, 40) and g.ask('k') == 'untouched' and 'slow CUSA20010' in open(c.root + '/data/VoidFPS/config.txt').read() and ('A' in flags or wait(lambda: g.ask('r').split()[0] == '1', 5)), (G(), L()[-1500:])); c.set('on', 1, 'CUSA20010'); check('... until its owner wants to see it again', G()['slow'] == 0)
+    else: check('... its smallest step made shorter: right speed, still no limit', wait(lambda: G()['fix'] == 1, 40) and g.ask('k') == 'changed' and not G()['slow'], (G(), L()[-1500:])); c.set('active', 0); check('... turned off: put back', wait(lambda: g.ask('k') == 'untouched', 12), L()[-900:])
+    g.close(); c.stop()
+c = Con(games=[('CUSA20011', 'Odd', '01.00')]); c.set('open', 1); g = Game(c, 'CUSA20011', 'none', 'FK7'); check('clock laid out in an unknown way: too fast by its step and the pictures, put right', wait(lambda: c.game('CUSA20011')['fix'] == 1, 75) and g.ask('k') == 'changed', open(c.root + '/log').read()[-1500:]); g.close(); c.stop()
 c = Con(games=[('CUSA10061', 'Po', '01.00')]); c.set('open', 1); c.set('gfx', 1, 'CUSA10061'); time.sleep(.6); g = Game(c, 'CUSA10061', 'none', 'FPO'); check('... little memory left: nothing is taken from the game', wait(lambda: c.game('CUSA10061')['sh'] == 3, 45) and 'too little memory' in open(c.root + '/log').read() and P()[1:] == [0, 0, 0], open(c.root + '/log').read()[-900:]); g.close(); c.stop()
 #END
 c = Con(xom=True); c.set('active', 1)
@@ -221,7 +331,7 @@ for u in ('/icon/../../etc', '/icon/PPSA99999', '/' + 'a' * 240, '/api/set'):
     try: c.req(u, False)
     except urllib.error.HTTPError as e: r = e.code
 check('strange addresses', r == 404 and c.p.poll() is None); c.stop()
-for fw, ok in (('13.60', 0), ('14.00', 1), ('14.42', 1), ('15.00', 0)):
+for fw, ok in (('0.90', 0), ('1.00', 1), ('12.40', 1), ('13.60', 1), ('14.00', 1), ('14.42', 1), ('15.00', 0)):
     os.environ['VF_FW'] = fw; r = tempfile.mkdtemp(dir=tmp); p = subprocess.Popen([tmp + '/vf'], env=dict(os.environ, VF_ROOT=r, VF_PORT=PORT), stderr=subprocess.DEVNULL); time.sleep(.8)
     check(f'system software {fw}: ' + ('runs' if ok else 'refuses'), (p.poll() is None) == bool(ok)); p.kill(); p.wait()
 print(LOG2[-2600:]); print(*[l for l in open(LOG) if 'clock' in l or 'Unity 2' in l or '  at' in l], sep=''); shutil.rmtree(tmp); print('all good' if not bad else f'{bad} FAILED'); sys.exit(bool(bad))

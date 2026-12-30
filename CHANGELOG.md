@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.39 (pre-release)
+
+Everything since 0.22. Tried on one console with system software 14.23, and partly only with simulated games. The app does not offer it as an update.
+
+**New**
+
+- **Frame Gen**, optional and experimental, off by default. It puts one generated picture between two of the game. First real game:
+  Bloodborne at 1080p, 30 drawn by the game and 30 generated. The app and the counter show both numbers apart. In a game that has 60 by itself it is not needed and
+  stays idle; the app says so
+- **Frame Gen in PS5 games** is there as a first try. It has only run with a simulated game, **never on a console, and may freeze it**. Save first
+- **Counter on the TV:** FPS and temperature on top of the game, off by default, with colour, size, position and background. Drawn by a part of PrefBar.
+  It also works next to the counter of a HEN
+- **Open the app with buttons** during a game: L3 + R3 or your own choice, off by default
+- Options have a tab of their own
+- Starts on system software 1.00 to 13.60 as well. Nobody has tested those yet, and it says so on screen
+- For advanced users: 60 FPS patches by others, in the format of [PS4-PS5-Game-Patch](https://github.com/illusion0001/PS4-PS5-Game-Patch), are applied from
+  `/data/VoidFPS/patches`, only for exactly the right version of a game. None come with v0idFPS
+
+**Changed**
+
+- **Grand Theft Auto VI keeps its 30 FPS limit** until you turn it off and on again in the app: it was reported to go too fast without it
+- Other games that go too fast: where the clock of the game can be found, its smallest step is made shorter, and if that does not help the limit comes back
+- A game's own waits are only shortened when it really sits at 30, no longer while it is loading
+- The log says when a game was running well and then stopped, to tell freezes apart in reports
+
+**Fixed**
+
+- With the sharper picture on, some games showed no FPS
+
+**Known**
+
+- Frame Gen: fast turns of the camera still look like 30, and the controls answer a little later
+- A test version with Frame Gen made a PS5 switch off in Crash Team Racing. The most likely cause is fixed, but that is not proven yet. Should it happen again,
+  v0idFPS switches Frame Gen off for that game at its next start and says so
+- Red Dead Redemption 2 froze once for one person after some minutes. The cause is not known
+
 ## 0.22
 
 - Sharper picture: only takes memory from a game once it has settled, and only if at least 64 MB are left for it. Up to now a game could close
@@ -49,6 +85,5 @@ First public version. A test version: tried on one console, with system software
 - One patch for all games: lifts the 30 FPS limit that PS4 and PS5 games ask the system for
 - Movement clock of Unity games follows the pictures
 - App under Media and page on port 8614, in 20 languages, with one switch for all games and one for each
-- 120 Hz switch for PS5 games, if the TV and the game support it
 - Experimental, tested with simulated games only: Unreal's own limits, shortening a game's own waits, the Graphics tab, and a sharper picture for PS4
   games of any engine

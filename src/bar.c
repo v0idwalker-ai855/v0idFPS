@@ -1,0 +1,128 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * The counter on top of the game. What draws it is PrefBar's renderer, which
+ * ../bar/bar.elf puts into the system's screen; here the text is written and
+ * sent to it, on this console only. Games are not touched for it. */
+#include <arpa/inet.h>
+#include <fcntl.h>
+#include <netinet/in.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/file.h>
+#include <sys/socket.h>
+#include <unistd.h>
+#include "prefbar/telemetry_wire.h"
+#include "bar.h"
+#include "game.h"
+#include "main.h"
+#include "update.h"
+
+bar_t g_bar = {0, 3, 0, 0, 0, 1, 1, 0, 1};
+int g_bar_state, g_menu;
+uint32_t g_combo = 6;                          /* L3 + R3 */
+static const float colors[][3] = {{1, 1, 1}, {.36f, .88f, .65f}, {1, .83f, .25f}, {.35f, .78f, 1}, {1, .45f, .42f}, {1, .5f, .85f}};
+static const uint16_t sizes[] = {24, 32, 44, 60};
+static int ears = -1, udp = -1, shown, tries, home;
+static uint64_t seq, since, next, again;
+
+/* A renderer leaves the number of the process it lives in, the system's screen. */
+static int lives_in(const char *file) {
+  char p[160]; int pid = 0; snprintf(p, sizeof(p), "%s/system_tmp/%s", plat_root(), file);
+  FILE *f = fopen(p, "r"); if(!f) return 0;
+  if(fscanf(f, "%d", &pid) != 1) pid = 0;
+  fclose(f);
+  return pid > 0 && plat_alive(pid) ? pid : 0;
+}
+/* It gave up, and says so in its log. */
+static int parked(void) {
+  char p[160], l[200]; int yes = 0; snprintf(p, sizeof(p), "%s/system_tmp/v0idfps_bar2.log", plat_root());
+  FILE *f = tries ? fopen(p, "r") : NULL; if(!f) return 0;
+  while(fgets(l, sizeof(l), f)) yes |= !strncmp(l, "renderer parked", 15);
+  fclose(f);
+  return yes;
+}
+static void tell(const char *path) {
+  char p[160], l[200]; snprintf(p, sizeof(p), "%s%s", plat_root(), path);
+  FILE *f = fopen(p, "r"); if(!f) return;
+  for(int i = 0; i < 24 && fgets(l, sizeof(l), f); i++) { l[strcspn(l, "\r\n")] = 0; plat_log("  %s", l); }
+  fclose(f);
+}
+/* PrefBar itself keeps this file locked while it runs. */
+static int prefbar_open(void) {
+  if(lives_in("prefbar_shellui.pid")) return 1;
+  char p[160]; snprintf(p, sizeof(p), "%s/system_tmp/prefbar.lock", plat_root());
+  int fd = open(p, O_RDWR), busy = 0; if(fd < 0) return 0;
+  if(flock(fd, LOCK_EX | LOCK_NB)) busy = 1; else flock(fd, LOCK_UN);
+  close(fd);
+  return busy;
+}
+
+static void put(const game_t *g) {
+  prefbar_wire_t w; size_t n = PREFBAR_ROW_LEN; int cpu, gpu, rows = 0; struct sockaddr_in a = {0}; char c[24] = "", d[24] = "";
+  const float *one = colors[g_bar.fcolor], *two = colors[g_bar.color]; uint16_t big = sizes[g_bar.fsize];
+  memset(&w, 0, sizeof(w));
+  w.magic = PREFBAR_WIRE_MAGIC; w.version = PREFBAR_WIRE_VERSION; w.size = sizeof(w); w.sequence = ++seq;
+  w.corner = (uint8_t)g_bar.pos; w.background_enabled = (uint8_t)g_bar.back; w.background_opacity = 55; w.spacing = PREFBAR_SPACING_NORMAL;
+  if(!g_bar.fps) { one = two; big = sizes[g_bar.size]; }
+  w.font_size = big; w.font2 = sizes[g_bar.size]; w.margin_x = w.margin_y = 24; w.a = 1;
+  w.r = one[0]; w.g = one[1]; w.b = one[2]; w.r2 = two[0]; w.g2 = two[1]; w.b2 = two[2];
+  w.flags = PREFBAR_WIRE_FLAG_TEXT_SHADOW | (g && g_bar.on ? PREFBAR_WIRE_FLAG_OVERLAY_ENABLED : 0);
+  w.combo = g && g_menu ? g_combo : 0;
+  if(g_bar.fps) { if(g && g->fps > 0 && g->gen > 0) snprintf(w.text[rows++], n, "%d FPS (%d + %d FG)", g->fps + g->gen, g->fps, g->gen); else if(g && g->fps > 0) snprintf(w.text[rows++], n, "%d FPS", g->fps); else snprintf(w.text[rows++], n, "-- FPS"); }
+  plat_temps(&cpu, &gpu);
+  if((g_bar.temp & 1) && cpu > 0) snprintf(c, sizeof(c), "CPU %dC", cpu);
+  if((g_bar.temp & 2) && gpu > 0) snprintf(d, sizeof(d), "GPU %dC", gpu);
+  if(c[0] || d[0]) snprintf(w.text[rows++], n, "%s%s%s", c, c[0] && d[0] ? "  " : "", d);
+  if(!rows) w.flags &= (uint8_t)~PREFBAR_WIRE_FLAG_OVERLAY_ENABLED;
+  w.rows = (uint8_t)(rows ? rows : 1);
+  if(udp < 0 && (udp = socket(AF_INET, SOCK_DGRAM, 0)) < 0) return;
+  a.sin_family = AF_INET; a.sin_addr.s_addr = htonl(INADDR_LOOPBACK); a.sin_port = htons((uint16_t)(getenv("VF_BAR") ? atoi(getenv("VF_BAR")) : (int)PREFBAR_WIRE_PORT));
+  sendto(udp, &w, sizeof(w), 0, (struct sockaddr *)&a, sizeof(a));
+}
+
+/* The renderer says when the buttons were held. */
+static void listen_menu(uint64_t now) {
+  static uint64_t last; char b[8]; struct sockaddr_in a = {0};
+  if(!g_menu) { if(ears >= 0) { close(ears); ears = -1; } return; }
+  if(ears < 0) {
+    if((ears = socket(AF_INET, SOCK_DGRAM, 0)) < 0) return;
+    a.sin_family = AF_INET; a.sin_addr.s_addr = htonl(INADDR_LOOPBACK); a.sin_port = htons((uint16_t)(getenv("VF_MENU") ? atoi(getenv("VF_MENU")) : (int)V0IDFPS_MENU_PORT));
+    fcntl(ears, F_SETFL, O_NONBLOCK);
+    if(bind(ears, (struct sockaddr *)&a, sizeof(a))) { close(ears); ears = -1; return; }
+  }
+  ssize_t k = recv(ears, b, sizeof(b), 0);
+  if(k != 4 || memcmp(b, "menu", 4) || now - last < 3000) return;
+  last = now; int r = plat_open_page(); plat_log("menu: opened with the buttons (0x%x)", (unsigned)r);
+}
+
+void bar_step(uint64_t now) {
+  int want = g_bar.on || g_menu;
+  listen_menu(now);
+  if(now < next) return;
+  next = now + (getenv("VF_GOOD") ? 300 : 1000);
+  const game_t *g = NULL;
+  for(int i = 0; i < ngames && !g; i++) if(games[i].running) g = &games[i];
+  if(!g || !want) { since = 0; if(!want) { g_bar_state = 0; tries = 0; again = 0; } }
+  else if(!since) since = now;
+  if(home && !lives_in("v0idfps_bar2.pid") && want) since = now;       /* also seen without a game */
+  if(!since) { if(shown) { put(NULL); shown--; } return; }                /* more than once: one may get lost */
+  if(prefbar_open()) { if(g_bar_state != 4) plat_log("counter: PrefBar is open and shows its own"); g_bar_state = 4; return; }
+  int pid = lives_in("v0idfps_bar2.pid");
+  if(home && pid != home) {                    /* the system's screen was started again: perhaps because of this */
+    home = 0; g_bar.on = g_menu = 0; shown = 0; config_save();
+    plat_log("counter: the system's screen was started again, so the counter is off now"); tell("/system_tmp/v0idfps_bar2.log");
+    return;
+  }
+  if(pid) {
+    if(g_bar_state != 2) { plat_log("counter: shown on top of the game"); tell("/data/VoidFPS/bar.log"); tell("/system_tmp/v0idfps_bar2.log"); }
+    home = pid; g_bar_state = 2; tries = 0; put(g); shown = 4; return;
+  }
+  if(g_bar_state != 3) g_bar_state = 1;
+  if(now - since < (getenv("VF_GOOD") ? 500 : 8000) || g_bar_state == 3 || (now < again && !parked())) return;      /* not while a game is starting */
+  if(tries++) { g_bar_state = 3; plat_log("counter: could not be shown"); tell("/data/VoidFPS/bar.log"); tell("/system_tmp/v0idfps_bar2.log"); return; }
+  again = now + (getenv("VF_GOOD") ? 2000 : 90000);
+  { char p[160]; snprintf(p, sizeof(p), "%s/system_tmp/v0idfps_bar2.log", plat_root()); unlink(p); }
+  plat_log("counter: %s", loader_send(bar_elf, bar_elf_len) ? "no loader on port 9021" : "its drawing part is started");
+}
+
+void bar_quit(void) { if(shown) { put(NULL); put(NULL); } }
