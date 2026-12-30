@@ -22,7 +22,7 @@ static rgb_t pic[2][H][W], want[H][W], out[H][W], mix[H][W], last[H][W], lastw[H
 #ifndef OLD
 #define BW ((W + 15) / 16)
 #define BH ((H + 15) / 16)
-#define WORDS ((BW * 18 + 2) * BH + 4)      /* as cells_of() in src/watch.c */
+#define WORDS ((BW * 18 + 2) * BH + 400)     /* as cells_of() in src/watch.c */
 typedef struct { unsigned a, b, c; } tri_t; typedef struct { unsigned a, b, c, d; } four_t;
 static unsigned mem[WORDS]; static int top;
 static unsigned *word(int i) { if(i < 0 || i >= WORDS) { printf("outside: %d\n", i); exit(1); } if(i > top) top = i; return mem + i; }
@@ -34,6 +34,9 @@ static four_t GET4(int i) { four_t t = {*word(i), mem[i + 1], mem[i + 2], *word(
 #define PUT2(i, v) (((unsigned short *)mem)[(word((i) / 2), (i))] = (unsigned short)(v))
 static void TOP(int i, unsigned v) { unsigned *w = word(i); if(v > *w) *w = v; }
 #define ROOT sqrtf
+#define BITS16 __builtin_popcount
+#define NUM(u) (((union { unsigned a; float b; }){u}).b)
+#define BITS(f) (((union { float b; unsigned a; }){f}).a)
 #define TIMES(a, b) ((a) * (b))
 #define PART(v) (1 / (v))
 #define SMALL
@@ -51,9 +54,11 @@ static inline rgb_t TEX(int w, float x, float y) {                     /* as the
 #define BLOCKS for(int y = 0; y < BH; y++) for(int x = 0; x < BW; x++)
 static int make(void) {
   BLOCKS shrink(0, x, y);
+  for(int i = 0; i < 512; i++) sweep(0, i);
   BLOCKS coarse(0, x, y);
   BLOCKS own(0, x, y);
   BLOCKS world(0, x, y);
+  for(int i = 0; i < 64; i++) guess(0, i);
   BLOCKS closer(0, x, y);
   for(int y = 0; y < BH * 2; y++) for(int x = 0; x < BW * 2; x++) apart(0, x, y);
   BLOCKS calm(0, x, y);

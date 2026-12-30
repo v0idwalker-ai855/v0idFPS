@@ -2,7 +2,7 @@
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
-#define VERSION "0.39"
+#define VERSION "0.40"
 #define TILE_ID "VFPS00014"
 #define PORT 8614
 /* 0 = was there, 1 = new, 2 = in place of another version, -1 = failed */

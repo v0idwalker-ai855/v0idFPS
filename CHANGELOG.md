@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.40 (pre-release)
+
+Tried on one console with system software 14.23. The app does not offer it as an update.
+
+**New**
+
+- **Report**, a tab of its own: writes the report for you, with the game, the versions and the log, for you to look at and send on GitHub. On the TV it
+  shows a code to scan with a phone
+- Frame Gen, PS4 games with pictures above 1920 x 1080: from the next start on such a game is told that it runs on a normal PS4 while Frame Gen is on, so
+  that it draws a size that can be done in time
+- The app says when a game does not need Frame Gen, because it has 60 by itself, and the log always says why it is not on
+
+**Changed**
+
+- The app is smaller: more games and options fit on the screen
+- Frame Gen follows fast turns of the camera a lot better. Tried in Bloodborne: smoother, with small errors around the character left. It also takes less time
+
 ## 0.39 (pre-release)
 
 Everything since 0.22. Tried on one console with system software 14.23, and partly only with simulated games. The app does not offer it as an update.

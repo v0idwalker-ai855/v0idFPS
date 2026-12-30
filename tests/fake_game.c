@@ -6,7 +6,9 @@
  *        A=made for the PS5: pictures inside its command lists, it only reads the pad
  *        X=asks which PS4 it runs on, a Pro  I=does not let its resolution be changed
  *        Y=asks how big the TV is  O=has little memory to spare
- *        J=its first function for pictures is never called */
+ *        J=its first function for pictures is never called
+ *        g=its pictures are 3840 x 2160 unless it is told that this is a normal PS4  i=always
+ *        0=draws 60 by itself */
 #define _GNU_SOURCE
 #include <stdint.h>
 #include <stdio.h>
@@ -76,7 +78,7 @@ static int crowd, balk, refused; static int SixStat(int h, uint32_t *o) { badarg
 static int second, given, tired, late; static int AllocMain(size_t len, size_t align, int type, uint64_t *phys) { badargs += align != 0x10000 || type != 3 || len < 1920 * 1080 * 4; if(nomem == 1 || (nomem == 3 && (len > 16u << 20 || (given && !second)))) return (int)0x8002000c; given++; *phys = 0x7654000; return 0; }
 static int MapDirect(void **out, size_t len, int prot, int fl, uint64_t phys, size_t align) { badargs += prot != 0x33 || fl || phys != 0x7654000 || align != 0x10000 || *out; { char *q = mmap(NULL, len + 0x10000, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0); *out = (void *)(((uint64_t)q + 0xffff) & ~0xffffull); } return 0; }
 static int freed; static int Release(void *a, size_t n) { freed++; badargs += munmap(a, n) != 0; return 0; } static int Labels(int h, uint64_t **o) { badargs += h != 0x1234567; *o = labels; return 16; }
-static int RegSix(int h, int start, const uint64_t *a, int n, const uint32_t *at) { badargs += h != 0x1234567 || n != (start && (nomem & 1) && !second ? 1 : 2) || at[3] != 1920 || (start != 0 && start != 2); if(start == 2 && nomem == 1) return (int)0x80290014; if(start == 2 && nomem == 3 && !second) { own[0] = own[1] = a[0]; badargs += a[0] & 0xffff; return 5; } if(start == 2) { own[0] = a[0]; own[1] = a[1]; badargs += (a[0] | a[1]) & 0xffff || (a[1] > a[0] ? a[1] - a[0] : a[0] - a[1]) < 1920 * 1080 * 4; if(nomem == 2) return (int)0x80290001; } return 5; }
+static int giant; static int RegSix(int h, int start, const uint64_t *a, int n, const uint32_t *at) { badargs += h != 0x1234567 || n != (start && (nomem & 1) && !second ? 1 : 2) || at[3] != (giant ? 3840 : 1920) || (start != 0 && start != 2); if(start == 2 && nomem == 1) return (int)0x80290014; if(start == 2 && nomem == 3 && !second) { own[0] = own[1] = a[0]; badargs += a[0] & 0xffff; return 5; } if(start == 2) { own[0] = a[0]; own[1] = a[1]; badargs += (a[0] | a[1]) & 0xffff || (a[1] > a[0] ? a[1] - a[0] : a[0] - a[1]) < 1920 * 1080 * 4; if(nomem == 2) return (int)0x80290001; } return 5; }
 static int SubmitSix(uint32_t n, uint32_t **d, uint32_t *s, uint32_t **c, uint32_t *cs, uint32_t h, uint32_t i, uint32_t m, uint64_t arg) {
   badargs += h != 0x1234567 || c || cs || i > 3;
   if(i > 1 || fg_due >= 0) fg_wrong += m != 1; else badargs += m != 3;
@@ -88,14 +90,14 @@ static int SubmitSix(uint32_t n, uint32_t **d, uint32_t *s, uint32_t **c, uint32
     fg_due = -1; before = i; fg_last = arg; labels[i] = 1; labels[1 - i] = 0; return 0; }
   fg_wrong += n != 3 || d[0] != dcb || s[0] != 4000 - 256 || s[2] != 256 || d[2][0] != 0xc03e1000 || d[2][1] != 0x68750777 || (s[1] & 63) || (int)i - 2 != fg_turn || arg != fg_last || before > 1; if(nomem != 3 || second) fg_turn ^= 1;
   uint32_t k = 0, disp = 0, waits = 0, stamps = 0, *t = 0; while(k < s[1] / 4) { uint32_t p = d[1][k], op = p >> 8 & 255; if(p == 0x80000000) { k++; continue; } if(p >> 30 != 3) { fg_wrong++; break; }
-    if(op == 0x15) { disp++; fg_wrong += disp < 7 ? d[1][k + 1] != 15 || d[1][k + 2] != 9 : disp < 8 ? d[1][k + 1] != 1 || d[1][k + 2] != 1 : disp < 9 ? d[1][k + 1] != 30 || d[1][k + 2] != 17 : d[1][k + 1] != 240 || d[1][k + 2] != 135; }
+    if(op == 0x15) { disp++; fg_wrong += disp == 2 ? d[1][k + 1] != 8 || d[1][k + 2] != 1 : disp == 6 || disp == 9 ? d[1][k + 1] != 1 || d[1][k + 2] != 1 : disp < 9 ? d[1][k + 1] != 15 || d[1][k + 2] != 9 : disp < 11 ? d[1][k + 1] != 30 || d[1][k + 2] != 17 : d[1][k + 1] != 240 || d[1][k + 2] != 135; }
     if(op == 0x3c && !disp && !d[1][k + 4]) waits += *(uint64_t *)(d[1][k + 2] | (uint64_t)d[1][k + 3] << 32) == 0 && (d[1][k + 2] | (uint64_t)d[1][k + 3] << 32) == (uint64_t)&labels[i];
     if(op == 0x47 && d[1][k + 3] >> 29 == 3) { static uint64_t tick; *(volatile uint64_t *)(d[1][k + 2] | (uint64_t)(d[1][k + 3] & 0xffff) << 32) = tick += late && ++stamps == 2 ? 2200000 : 50000; } else if(op == 0x47) *(volatile uint32_t *)(d[1][k + 2] | (uint64_t)(d[1][k + 3] & 0xffff) << 32) = d[1][k + 4];
     if(op == 0x76 && d[1][k + 1] == 0x240) t = (uint32_t *)(d[1][k + 2] | (uint64_t)d[1][k + 3] << 32); k += (p >> 16 & 0x3fff) + 2; }
-  fg_wrong += k != s[1] / 4 || disp != 9 || waits != 1 || !t; if(!t) return 0;
-  fg_due = 1 - (int)before; fg_wrong += t[0] != (uint32_t)(shots[before & 1] >> 8) || t[8] != (uint32_t)(shots[fg_due] >> 8) || t[16] != (uint32_t)(own[i - 2] >> 8) || t[28] != 1920 || t[29] != 1080 || t[30] != 120 || t[31] != 68 || t[26] != (120 * 18 + 2) * 68 * 4 + 16 || t[27] != 0x27fac;
+  fg_wrong += k != s[1] / 4 || disp != 11 || waits != 1 || !t; if(!t) return 0;
+  fg_due = 1 - (int)before; fg_wrong += t[0] != (uint32_t)(shots[before & 1] >> 8) || t[8] != (uint32_t)(shots[fg_due] >> 8) || t[16] != (uint32_t)(own[i - 2] >> 8) || t[28] != 1920 || t[29] != 1080 || t[30] != 120 || t[31] != 68 || t[26] != (120 * 18 + 2) * 68 * 4 + 1616 || t[27] != 0x27fac;
   *(volatile char *)(t[24] | (uint64_t)t[25] << 32) = 1; *(volatile char *)((t[24] | (uint64_t)t[25] << 32) + t[26] - 1) = 1; return 0; }
-static void *handing_over(void *p) { (void)p; dcb[1000 - 64] = 0xc03e1000; for(uint32_t n = 0;; n++) { usleep(six ? tired && fg_pairs != tired - 1 ? 45000 : 33000 : 16000); if(tired) tired = fg_pairs + 1; uint32_t *d = dcb, s = 4000;
+static int swift; static void *handing_over(void *p) { (void)p; dcb[1000 - 64] = 0xc03e1000; for(uint32_t n = 0;; n++) { usleep(six && !swift ? tired && fg_pairs != tired - 1 ? 45000 : 33000 : 16000); if(tired) tired = fg_pairs + 1; uint32_t *d = dcb, s = 4000;
     badargs += ((int (*)(uint32_t, uint32_t **, uint32_t *, void *, void *, uint32_t, uint32_t, uint32_t, long))*(volatile uint64_t *)flip_slot)(1, &d, &s, NULL, NULL, 0x1234567, n & 1, 3, 0x123456789al) != 0 && !refused; } }
 static uint64_t *brake_got, *pad_got; static int brake_kind;
 static void *own_engine(void *p) {
@@ -247,7 +249,7 @@ int main(int c, char **v) {
     if(strchr(f, 'A')) { pad_got = &got[14]; *pad_got = (uint64_t)&Pad; fprintf(o, "sym scePadReadState %llx\nsym sceVideoOutGetFlipStatus %llx\n", (unsigned long long)&Pad, (unsigned long long)&FlipStat); }
     if(strchr(f, 'J')) { got[13] = (uint64_t)&Dead; fprintf(o, "sym sceGnmSubmitAndFlipCommandBuffers %llx\n", (unsigned long long)got[13]); }      /* there, never called */
     if(strchr(f, 'P')) { *flip_slot = flip_real = strchr(f, '6') ? (uint64_t)&SubmitSix : (uint64_t)&Submit9; got[12] = strchr(f, '6') ? (uint64_t)&RegSix : (uint64_t)&RegBuffers; fprintf(o, "sym sceGnmSubmitAndFlipCommandBuffers %llx\nsym sceVideoOutRegisterBuffers %llx\nsym sceKernelMapFlexibleMemory %llx\nsym sceKernelMprotect %llx\nsym sceKernelAvailableFlexibleMemorySize %llx\n", (unsigned long long)flip_real, (unsigned long long)got[12], (unsigned long long)&MapFlex, (unsigned long long)&Mprot, (unsigned long long)&Room); if(strchr(f, 'O')) room = 60;
-      if(strchr(f, '6')) { six = 1; second = !!strchr(f, 'j'); tired = !!strchr(f, 'm'); late = !!strchr(f, 'z'); crowd = !!strchr(f, 'q'); balk = strchr(f, 'x') ? 44 : strchr(f, 'y') ? 4 : 0; fprintf(o, "sym sceVideoOutGetFlipStatus %llx\n", (unsigned long long)&SixStat);       /* z = the last one is always long on the TV */
+      if(strchr(f, '6')) { six = 1; swift = !!strchr(f, '0'); second = !!strchr(f, 'j'); tired = !!strchr(f, 'm'); late = !!strchr(f, 'z'); crowd = !!strchr(f, 'q'); balk = strchr(f, 'x') ? 44 : strchr(f, 'y') ? 4 : 0; fprintf(o, "sym sceVideoOutGetFlipStatus %llx\n", (unsigned long long)&SixStat);       /* z = the last one is always long on the TV */
                  /* m = gets slower for every picture in between */ nomem = strchr(f, '9') ? 2 : strchr(f, 'O') ? 1 : strchr(f, 'h') ? 3 : 0; fprintf(o, "sym sceKernelAllocateMainDirectMemory %llx\nsym sceKernelMapDirectMemory %llx\nsym sceVideoOutGetBufferLabelAddress %llx\nsym sceKernelReleaseFlexibleMemory %llx\n", (unsigned long long)&AllocMain, (unsigned long long)&MapDirect, (unsigned long long)&Labels, (unsigned long long)&Release); room = 27; }
       pthread_create(&th, NULL, handing_over, NULL); }
     else if(strpbrk(f, "12345")) { brake_kind = *strpbrk(f, "12345") - '0'; brake_got = &got[20]; brake_got[0] = (uint64_t)&USleep; brake_got[1] = (uint64_t)&NSleep; brake_got[2] = (uint64_t)&WaitVblank;
@@ -267,7 +269,8 @@ int main(int c, char **v) {
   int h = ((int (*)(int, int, int, void *))got[7])(0xff, 0, 0, NULL), r = 0;
   if(got[17]) { uint32_t o[12] = {0}; badargs += ((int (*)(int, uint32_t *))got[17])(0x1234567, o) != 0 || o[4] != 60; tv_w = (int)o[0]; tv_h = (int)o[1]; pane_w = (int)o[2]; }
   if(got[16]) which = ((int (*)(void))got[16])();
-  if(strstr(f, "FP")) { uint32_t at[12] = {0x80000000, 0, 0, 1920, 1080, 1920}; badargs += ((int (*)(int, int, const uint64_t *, int, const uint32_t *))got[12])(h, 0, shots, 2, at) != 5; }
+  if(strchr(f, 'g') && (which || strchr(f, 'i'))) giant = 1;
+  if(strstr(f, "FP")) { uint32_t at[12] = {0x80000000, 0, 0, giant ? 3840 : 1920, giant ? 2160 : 1080, giant ? 3840 : 1920}; badargs += ((int (*)(int, int, const uint64_t *, int, const uint32_t *))got[12])(h, 0, shots, 2, at) != 5; }
   if(*slot) r = ((int (*)(int, int))*slot)(h, 1);
   unsigned sum = 0; if(!strchr(f, 'E')) for(size_t i = 0; i < text; i++) sum = sum * 31 + t[i];
   printf("{\"handle\":%d,\"ret\":%d,\"rate\":%d,\"mode\":%d,\"neo\":%d,\"text\":%u}\n", h, r, rate, mode, neo, sum); fflush(stdout);

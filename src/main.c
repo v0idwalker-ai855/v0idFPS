@@ -43,6 +43,15 @@ static void reply(int fd, int code, const char *type, const void *b, size_t n) {
   send_all(fd, h, (size_t)k); send_all(fd, b, n);
 }
 
+/* The console's address in the network, for the QR code. Nothing is sent to find it out */
+static const char *own_ip(void) {
+  static char ip[INET_ADDRSTRLEN]; struct sockaddr_in a = {0}; socklen_t n = sizeof(a); int s = socket(AF_INET, SOCK_DGRAM, 0); ip[0] = 0;
+  a.sin_family = AF_INET; a.sin_port = htons(53); a.sin_addr.s_addr = htonl(0x08080808);
+  if(s >= 0 && !connect(s, (struct sockaddr *)&a, sizeof(a)) && !getsockname(s, (struct sockaddr *)&a, &n)) inet_ntop(AF_INET, &a.sin_addr, ip, sizeof(ip));
+  if(s >= 0) close(s);
+  return ip;
+}
+
 static void state_json(int fd) {
   str_t s = {0};
   app_lock();
@@ -55,7 +64,7 @@ static void state_json(int fd) {
         game_on(g), g->live, game_hz(g), g->bad, g->engine, g->state, g->hz_state, g->smooth != 2, g->sm_state, g->sm_hz, g->fps, g->own_limit, g->met, g->gfx, g->res ? g->res : 100, g->res_state, g->gfx_can, g->sharp, g->gfx_state, g->fg, g->fgs, g->gen, g->fgx, g->slow, g->fixed, g->patch, g->patch_ver, g->running, !!g->icon[0]);
   }
   app_unlock();
-  add(&s, "]}");
+  add(&s, "],\"ip\":\"%s\"}", own_ip());
   reply(fd, 200, "application/json; charset=utf-8", s.p, s.n);
   free(s.p);
 }
@@ -94,7 +103,7 @@ static void set(const char *url) {
   else if(!strcmp(k, "bback")) g_bar.back = !!n;
   else if(g && !strcmp(k, "gfx")) { g_open = 1; g->gfx = n & 13; plat_log("%s: picture %d", g->tid, g->gfx); }
   else if(g && !strcmp(k, "res") && n >= 50 && n <= 150) { g_open = 1; g->res = n == 100 ? 0 : n; plat_log("%s: resolution %d%%", g->tid, n); }
-  else if(g && !strcmp(k, "fg")) { g_open = 1; g->fg = !!n; g->fgx = 0; if(n && !game_on(g)) { g->mode = g_active ? MODE_AUTO : MODE_ON; plat_log("%s: on, too", g->tid); }          /* they need the limit gone */
+  else if(g && !strcmp(k, "fg")) { g_open = 1; g->fg = !!n; g->fgx = 0; if(g->base == 2) g->base = 0; if(n && !game_on(g)) { g->mode = g_active ? MODE_AUTO : MODE_ON; plat_log("%s: on, too", g->tid); }          /* they need the limit gone */
     plat_log("%s: pictures in between %s", g->tid, n ? "wanted" : "not wanted"); }
   else if(!strcmp(k, "rescan")) games_scan();
   else if(g && !strcmp(k, "hz120")) { g->hz120 = !!n == g_hz ? 0 : n ? 1 : 2; plat_log("%s: 120 Hz %s", g->tid, n ? "on" : "off"); }

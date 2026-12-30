@@ -14,9 +14,10 @@ typedef struct {
 } fg5_game_t;
 typedef struct {
   int step, go, ready, fps, made, before, still, idle, low, strikes, rushes, n[I5_NUM], put[I5_NUM];
-  uint64_t next, since, when, at[I5_NUM][FG5_SLOT], fn[I5_NUM], rec, block, shot, total; uint32_t flips, sum;
+  uint64_t next, since, when, at[I5_NUM][FG5_SLOT], fn[I5_NUM], rec, block, shot, total; uint32_t flips, sum, named;
 } fg5_t;                                   /* all 0 for a new game. fps: pictures of the game itself a second; made: ours */
 int  fg5_step(fg5_t *f, const fg5_game_t *g, int want, int may, uint64_t now);       /* want: switched on; may: it can go on now, the console is not hot */
 #define FG5_END 10
+const char *fg5_waits(const fg5_t *f);     /* what is still missing although it is wanted; NULL = nothing that has to do with how the game shows its pictures */
 static inline int fg5_busy(const fg5_t *f) { return f->step > 0 && f->step < FG5_END; }      /* it counts the pictures now, and has the end of the game's data */
 void fg5_out(fg5_t *f, int pid);           /* the game as it was */

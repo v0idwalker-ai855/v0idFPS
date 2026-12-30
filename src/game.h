@@ -17,6 +17,7 @@ typedef struct {
   int fg, fgs, gen;              /* pictures in between: wanted; 1 soon, 2 on, 3 not possible, 4 at the next start, 5 not needed now; how many a second */
   int ran;                       /* one of those known to go too fast, and its owner wants it without its limit all the same */
   int fgx;                       /* the console went off while pictures in between were on in this one */
+  int base;                      /* 1: its pictures were too big for pictures in between, told that it runs on a normal PS4 while they are wanted; 2: that did not help */
   int slow;                      /* went too fast without its limit and could not be helped: has it back */
   int fixed;                     /* went too fast and has a shorter smallest step now */
   int patch; char patch_ver[12];  /* PT_*, a patch of somebody else for this game */

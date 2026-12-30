@@ -19,8 +19,8 @@ float part(float v) __asm__("llvm.amdgcn.rcp.f32");
 float med(float a, float b, float c) __asm__("llvm.amdgcn.fmed3.f32");
 typedef struct { v8i old, new_, out; v4i mem; int w, h, cw, ch; } table_t;                        /* as blob.c writes it: 32 words */
 typedef const __attribute__((address_space(4))) table_t *tab_t;
-#define ARGS v8i t0, v8i t1, v4i mem, int BW, int BH
-#define PASS t0, t1, mem, BW, BH
+#define ARGS v8i t0, v8i t1, v4i mem, int BW, int BH, int W, int H
+#define PASS t0, t1, mem, BW, BH, W, H
 /* how to read between pixels (S#): in pixels, edges go on, the four around it, no smaller pictures */
 #define SMOOTH (v4i){2 | 2 << 3 | 2 << 6 | 1 << 15, 0, 1 << 20 | 1 << 22, 0}
 #define TEX(w, x, y) tex((w) ? t1 : t0, x, y)
@@ -32,6 +32,9 @@ typedef const __attribute__((address_space(4))) table_t *tab_t;
 #define SAD __builtin_amdgcn_sad_u8
 #define ALIGN __builtin_amdgcn_alignbyte
 #define ROOT root
+#define BITS16 __builtin_popcount
+#define NUM(u) __builtin_bit_cast(float, (unsigned)(u))
+#define BITS(f) __builtin_bit_cast(unsigned, (float)(f))
 #define TIMES times
 #define PART part
 #define MIDDLE med
@@ -43,12 +46,14 @@ FN four_t four(v4i mem, int i) { v4i v = buf_4(mem, i * 4, 0, 0); four_t t = {(u
 #define GET3(i) tri(mem, i)
 #define GET4(i) four(mem, i)
 #include "fg_core.h"
-#define OPEN tab_t t = (tab_t)tab; v8i t0 = t->old, t1 = t->new_; v4i mem = t->mem; int BW = (t->w + 15) >> 4, BH = (t->h + 15) >> 4, x = gx * 8 + tx, y = gy * 8 + ty; (void)arg; (void)t0; (void)t1
+#define OPEN tab_t t = (tab_t)tab; v8i t0 = t->old, t1 = t->new_; v4i mem = t->mem; int BW = (t->w + 15) >> 4, BH = (t->h + 15) >> 4, W = t->w, H = t->h, x = gx * 8 + tx, y = gy * 8 + ty; (void)arg; (void)t0; (void)t1
 #define PROG(n) void main_##n(unsigned long tab, int arg, int gx, int gy, int tx, int ty) { OPEN; if(x >= BW || y >= BH) return; n(PASS, x, y); }
 PROG(shrink) PROG(coarse) PROG(own) PROG(world) PROG(closer) PROG(calm)
+void main_sweep(unsigned long tab, int arg, int gx, int gy, int tx, int ty) { OPEN; (void)x; (void)y; sweep(PASS, gx * 64 + ty * 8 + tx); }
+void main_camera(unsigned long tab, int arg, int gx, int gy, int tx, int ty) { OPEN; (void)x; (void)y; guess(PASS, ty * 8 + tx); }
 void main_apart(unsigned long tab, int arg, int gx, int gy, int tx, int ty) { OPEN; if(x >= BW * 2 || y >= BH * 2) return; apart(PASS, x, y); }
 void main_cut(unsigned long tab, int arg, int gx, int gy, int tx, int ty) { OPEN; if(x | y) return; PUT(AT_CUT, another(PASS)); }
 void main_between(unsigned long tab, int arg, int gx, int gy, int tx, int ty) {
-  OPEN; if(x >= t->w || y >= t->h) return;
+  OPEN; if(x >= W || y >= H) return;
   rgb_t c = GETS(AT_CUT) ? tex(t1, (float)x + .5f, (float)y + .5f) : between(PASS, x, y, gx, gy); img_store((v4f){c.x, c.y, c.z, 1}, 15, x, y, t->out, 0, 0);
 }

@@ -1,5 +1,5 @@
 # One language each: code|its own name, then the texts in the order of KEYS
-KEYS log logok sm smnote mv mea go ot more hint1 hint0 l2 l3 fw auto scan games none hz hznote s_lift s_nolim s_fail s_off s_wait r_none r_bad fast by lost lang pic sharp res tex noblur nopic heavy notices still credits thanks inst upd u_chk u_none u_get u_busy u_fail hot perf bal qual noen bar barn btemp bpos bcol bsize bback menu menun pt1 pt2 pt3 fgwhat fgcost fgps5 fgrun fgidle fgno slow fix fgoff fg60
+KEYS log logok sm smnote mv mea go ot more hint1 hint0 l2 l3 fw auto scan games none hz hznote s_lift s_nolim s_fail s_off s_wait r_none r_bad fast by lost lang pic sharp res tex noblur nopic heavy notices still credits thanks inst upd u_chk u_none u_get u_busy u_fail hot perf bal qual noen bar barn btemp bpos bcol bsize bback menu menun pt1 pt2 pt3 fgwhat fgcost fgps5 fgrun fgidle fgno slow fix fgoff fg60 bug bugn bugw bugq bugb bugg bugt
 en|English
 Copy the log
 Log copied
@@ -77,6 +77,13 @@ It ran too fast, so it has its 30 FPS limit back. Turn it off and on to try agai
 It ran too fast; its speed was corrected
 The console went off while Frame Gen was on: switched off for this game
 Already at {r} FPS by itself: Frame Gen is not needed here
+Report a problem
+Opens a report on GitHub with the game, the versions and the log filled in. It is public and needs a GitHub account. Nothing is sent until you send it there.
+What happened? (optional)
+Scan this with your phone, in the same network:
+Create the report
+Game
+Report
 zh|简体中文
 复制日志
 日志已复制
@@ -154,6 +161,13 @@ PS5 游戏:首次尝试,可能使主机死机。请先存档
 它运行过快;速度已修正
 Frame Gen 开启时主机关机了：已为此游戏关闭
 游戏本身已达 {r} FPS：无需 Frame Gen
+报告问题
+在 GitHub 上打开一份报告，已填好游戏、版本和日志。报告是公开的，需要 GitHub 账号。在那里提交之前不会发送任何内容。
+发生了什么？（可选）
+用同一网络中的手机扫描：
+创建报告
+游戏
+反馈
 hi|हिन्दी
 लॉग कॉपी करें
 लॉग कॉपी हो गया
@@ -231,6 +245,13 @@ PS5 गेम: पहली कोशिश, कंसोल अटक सकत
 यह बहुत तेज़ चला; गति ठीक कर दी गई
 Frame Gen चालू रहते कंसोल बंद हो गया: इस गेम के लिए इसे बंद किया गया
 गेम खुद ही {r} FPS पर है: यहाँ Frame Gen की ज़रूरत नहीं
+समस्या की रिपोर्ट करें
+GitHub पर रिपोर्ट खुलती है जिसमें गेम, संस्करण और लॉग पहले से भरे होते हैं। यह सार्वजनिक है और GitHub खाता चाहिए। वहाँ भेजने से पहले कुछ नहीं भेजा जाता।
+क्या हुआ? (वैकल्पिक)
+उसी नेटवर्क में अपने फ़ोन से इसे स्कैन करें:
+रिपोर्ट बनाएँ
+गेम
+रिपोर्ट
 es|Español
 Copiar el registro
 Registro copiado
@@ -308,6 +329,13 @@ Iba demasiado rápido, así que tiene otra vez su límite de 30 FPS. Apágalo y 
 Iba demasiado rápido; se corrigió su velocidad
 La consola se apagó con Frame Gen encendido: se desactivó en este juego
 Ya va a {r} FPS por sí solo: aquí no hace falta Frame Gen
+Reportar un problema
+Abre un reporte en GitHub con el juego, las versiones y el registro ya puestos. Es público y necesita una cuenta de GitHub. No se envía nada hasta que lo envíes allí.
+¿Qué pasó? (opcional)
+Escanéalo con el teléfono, en la misma red:
+Crear el reporte
+Juego
+Reportar
 ar|العربية
 نسخ السجل
 تم نسخ السجل
@@ -385,6 +413,13 @@ ar|العربية
 كانت أسرع من اللازم؛ تم تصحيح سرعتها
 انطفأ الجهاز أثناء تشغيل Frame Gen: تم إيقافه لهذه اللعبة
 اللعبة تعمل أصلًا بسرعة {r} FPS: لا حاجة إلى Frame Gen هنا
+الإبلاغ عن مشكلة
+يفتح بلاغًا على GitHub مع تعبئة اللعبة والإصدارات والسجل. البلاغ علني ويحتاج إلى حساب GitHub. لا يُرسل شيء قبل أن ترسله هناك.
+ماذا حدث؟ (اختياري)
+امسحه بهاتفك على الشبكة نفسها:
+إنشاء البلاغ
+اللعبة
+إبلاغ
 fr|Français
 Copier le journal
 Journal copié
@@ -462,6 +497,13 @@ Il allait trop vite : sa limite de 30 FPS est revenue. Désactivez puis réactiv
 Il allait trop vite ; sa vitesse a été corrigée
 La console s’est éteinte avec Frame Gen activé : désactivé pour ce jeu
 Déjà à {r} FPS sans aide : Frame Gen n’est pas nécessaire ici
+Signaler un problème
+Ouvre un rapport sur GitHub avec le jeu, les versions et le journal déjà remplis. Il est public et demande un compte GitHub. Rien n’est envoyé avant que vous l’envoyiez là-bas.
+Que s’est-il passé ? (facultatif)
+Scannez ceci avec votre téléphone, sur le même réseau :
+Créer le rapport
+Jeu
+Signaler
 bn|বাংলা
 লগ কপি করুন
 লগ কপি হয়েছে
@@ -539,6 +581,13 @@ PS5 গেম: প্রথম চেষ্টা, কনসোল আটকে 
 এটি বেশি দ্রুত চলছিল; গতি ঠিক করা হয়েছে
 Frame Gen চালু থাকতে কনসোল বন্ধ হয়ে গেছে: এই গেমে তা বন্ধ করা হলো
 গেমটি নিজেই {r} FPS-এ চলছে: এখানে Frame Gen লাগবে না
+সমস্যা জানান
+GitHub-এ একটি রিপোর্ট খোলে, যেখানে গেম, সংস্করণ ও লগ আগে থেকেই পূরণ করা থাকে। এটি সবার জন্য দৃশ্যমান এবং GitHub অ্যাকাউন্ট লাগে। সেখানে পাঠানোর আগে কিছুই পাঠানো হয় না।
+কী হয়েছিল? (ঐচ্ছিক)
+একই নেটওয়ার্কে থাকা ফোন দিয়ে এটি স্ক্যান করুন:
+রিপোর্ট তৈরি করুন
+গেম
+রিপোর্ট
 pt|Português
 Copiar o registro
 Registro copiado
@@ -616,6 +665,13 @@ Ia rápido demais, então voltou ao limite de 30 FPS. Desligue e ligue para tent
 Ia rápido demais; a velocidade foi corrigida
 O console desligou com o Frame Gen ligado: foi desativado neste jogo
 Já está a {r} FPS sozinho: aqui o Frame Gen não é necessário
+Relatar um problema
+Abre um relato no GitHub com o jogo, as versões e o registro já preenchidos. É público e precisa de uma conta do GitHub. Nada é enviado até você enviar lá.
+O que aconteceu? (opcional)
+Escaneie com o celular, na mesma rede:
+Criar o relato
+Jogo
+Relatar
 ru|Русский
 Скопировать журнал
 Журнал скопирован
@@ -693,6 +749,13 @@ ru|Русский
 Игра шла слишком быстро; скорость исправлена
 Консоль выключилась при включённом Frame Gen: для этой игры он отключён
 Игра и так идёт на {r} FPS: Frame Gen здесь не нужен
+Сообщить о проблеме
+Открывает отчёт на GitHub, где уже указаны игра, версии и журнал. Он виден всем, нужна учётная запись GitHub. Ничего не отправляется, пока вы не отправите его там.
+Что случилось? (необязательно)
+Отсканируйте телефоном в той же сети:
+Создать отчёт
+Игра
+Сообщить
 ur|اردو
 لاگ کاپی کریں
 لاگ کاپی ہو گیا
@@ -770,6 +833,13 @@ PS5 گیمز: پہلی کوشش، کنسول جم سکتا ہے۔ پہلے مح�
 یہ بہت تیز چلی؛ رفتار درست کر دی گئی
 Frame Gen آن ہونے پر کنسول بند ہو گیا: اس گیم کے لیے اسے بند کر دیا گیا
 گیم خود ہی {r} FPS پر ہے: یہاں Frame Gen کی ضرورت نہیں
+مسئلے کی اطلاع دیں
+GitHub پر ایک رپورٹ کھلتی ہے جس میں گیم، ورژن اور لاگ پہلے سے بھرے ہوتے ہیں۔ یہ سب کو نظر آتی ہے اور GitHub اکاؤنٹ چاہیے۔ وہاں بھیجنے سے پہلے کچھ نہیں بھیجا جاتا۔
+کیا ہوا؟ (اختیاری)
+اسی نیٹ ورک پر اپنے فون سے اسے اسکین کریں:
+رپورٹ بنائیں
+گیم
+اطلاع
 id|Bahasa Indonesia
 Salin log
 Log disalin
@@ -847,6 +917,13 @@ Tadi terlalu cepat, jadi batas 30 FPS dikembalikan. Matikan lalu nyalakan untuk 
 Tadi terlalu cepat; kecepatannya sudah diperbaiki
 Konsol mati saat Frame Gen aktif: dimatikan untuk game ini
 Sudah {r} FPS dengan sendirinya: Frame Gen tidak diperlukan di sini
+Laporkan masalah
+Membuka laporan di GitHub dengan game, versi, dan log yang sudah terisi. Laporan ini publik dan perlu akun GitHub. Tidak ada yang dikirim sebelum kamu mengirimnya di sana.
+Apa yang terjadi? (opsional)
+Pindai dengan ponsel di jaringan yang sama:
+Buat laporan
+Game
+Lapor
 de|Deutsch
 Protokoll kopieren
 Protokoll kopiert
@@ -924,6 +1001,13 @@ Es lief zu schnell und hat seine Grenze von 30 FPS zurück. Aus- und einschalten
 Es lief zu schnell; das Tempo wurde berichtigt
 Die Konsole ging mit Frame Gen aus: für dieses Spiel abgeschaltet
 Läuft schon von selbst mit {r} FPS: Frame Gen ist hier nicht nötig
+Problem melden
+Öffnet einen Bericht auf GitHub, in dem Spiel, Versionen und Protokoll schon stehen. Er ist öffentlich und braucht ein GitHub-Konto. Es wird nichts gesendet, bevor du ihn dort abschickst.
+Was ist passiert? (freiwillig)
+Mit dem Handy im selben Netz scannen:
+Bericht erstellen
+Spiel
+Melden
 ja|日本語
 ログをコピー
 コピーしました
@@ -1001,6 +1085,13 @@ PS5 ゲーム:初めての試みで、本体が固まることがあります。
 速くなりすぎたため、速度を直しました
 Frame Gen の使用中に本体の電源が切れたため、このゲームではオフにしました
 もともと {r} FPS で動いているため、Frame Gen は不要です
+問題を報告
+ゲーム、バージョン、ログが入力済みの報告を GitHub で開きます。報告は公開され、GitHub アカウントが必要です。そこで送信するまで何も送られません。
+何が起きましたか？（任意）
+同じネットワークのスマホで読み取ってください：
+報告を作成
+ゲーム
+報告
 vi|Tiếng Việt
 Sao chép nhật ký
 Đã sao chép nhật ký
@@ -1078,6 +1169,13 @@ Trò chơi chạy quá nhanh nên đã trả lại giới hạn 30 FPS. Tắt r�
 Trò chơi chạy quá nhanh; tốc độ đã được sửa
 Máy đã tắt khi Frame Gen đang bật: đã tắt nó cho trò chơi này
 Trò chơi tự đạt {r} FPS: không cần Frame Gen ở đây
+Báo lỗi
+Mở một báo cáo trên GitHub đã điền sẵn trò chơi, phiên bản và nhật ký. Báo cáo là công khai và cần tài khoản GitHub. Không có gì được gửi cho đến khi bạn gửi ở đó.
+Chuyện gì đã xảy ra? (không bắt buộc)
+Quét bằng điện thoại trong cùng mạng:
+Tạo báo cáo
+Trò chơi
+Báo lỗi
 tr|Türkçe
 Günlüğü kopyala
 Günlük kopyalandı
@@ -1155,6 +1253,13 @@ Bu oyunda mümkün değil. Nedeni günlükte
 Çok hızlı çalışıyordu; hızı düzeltildi
 Frame Gen açıkken konsol kapandı: bu oyun için kapatıldı
 Zaten kendi başına {r} FPS: burada Frame Gen gerekmez
+Sorun bildir
+GitHub’da oyunu, sürümleri ve günlüğü doldurulmuş bir bildirim açar. Herkese açıktır ve GitHub hesabı gerekir. Orada göndermeden hiçbir şey gönderilmez.
+Ne oldu? (isteğe bağlı)
+Aynı ağdaki telefonunla tara:
+Bildirimi oluştur
+Oyun
+Bildir
 ko|한국어
 로그 복사
 로그를 복사했습니다
@@ -1232,6 +1337,13 @@ PS5 게임: 첫 시도라 본체가 멈출 수 있습니다. 먼저 저장하세
 너무 빨라져서 속도를 바로잡았습니다
 Frame Gen 사용 중 본체가 꺼져 이 게임에서는 껐습니다
 이미 자체적으로 {r} FPS입니다: Frame Gen이 필요 없습니다
+문제 신고
+게임, 버전, 로그가 채워진 신고를 GitHub에서 엽니다. 공개되며 GitHub 계정이 필요합니다. 거기서 보내기 전에는 아무것도 전송되지 않습니다.
+무슨 일이 있었나요? (선택)
+같은 네트워크의 휴대폰으로 스캔하세요:
+신고 만들기
+게임
+신고
 it|Italiano
 Copia il registro
 Registro copiato
@@ -1309,6 +1421,13 @@ Andava troppo veloce, quindi ha di nuovo il limite di 30 FPS. Spegni e riaccendi
 Andava troppo veloce; la velocità è stata corretta
 La console si è spenta con Frame Gen attivo: disattivato per questo gioco
 Va già a {r} FPS da solo: qui Frame Gen non serve
+Segnala un problema
+Apre una segnalazione su GitHub con gioco, versioni e registro già inseriti. È pubblica e richiede un account GitHub. Non viene inviato nulla finché non la invii lì.
+Che cosa è successo? (facoltativo)
+Scansiona con il telefono, nella stessa rete:
+Crea la segnalazione
+Gioco
+Segnala
 fa|فارسی
 کپی گزارش
 گزارش کپی شد
@@ -1386,6 +1505,13 @@ FPS را روی بازی نشان می‌دهد.
 خیلی تند شده بود؛ سرعتش درست شد
 کنسول هنگام روشن بودن Frame Gen خاموش شد: برای این بازی غیرفعال شد
 بازی خودش با {r} FPS اجرا می‌شود: اینجا به Frame Gen نیازی نیست
+گزارش مشکل
+گزارشی در GitHub باز می‌کند که بازی، نسخه‌ها و گزارش آن از پیش پر شده‌اند. عمومی است و حساب GitHub می‌خواهد. تا آنجا ارسال نکنید چیزی فرستاده نمی‌شود.
+چه اتفاقی افتاد؟ (اختیاری)
+با تلفن خود در همان شبکه اسکن کنید:
+ساختن گزارش
+بازی
+گزارش
 th|ไทย
 คัดลอกบันทึก
 คัดลอกบันทึกแล้ว
@@ -1463,6 +1589,13 @@ th|ไทย
 เกมเร็วเกินไป ได้แก้ความเร็วแล้ว
 เครื่องดับขณะเปิด Frame Gen: ปิดสำหรับเกมนี้แล้ว
 เกมทำได้ {r} FPS อยู่แล้ว: ไม่จำเป็นต้องใช้ Frame Gen
+แจ้งปัญหา
+เปิดรายงานบน GitHub ที่กรอกเกม เวอร์ชัน และบันทึกไว้แล้ว รายงานเป็นสาธารณะและต้องมีบัญชี GitHub จะไม่มีการส่งอะไรจนกว่าคุณจะส่งที่นั่น
+เกิดอะไรขึ้น? (ไม่บังคับ)
+สแกนด้วยโทรศัพท์ในเครือข่ายเดียวกัน:
+สร้างรายงาน
+เกม
+แจ้งปัญหา
 pl|Polski
 Kopiuj dziennik
 Dziennik skopiowany
@@ -1540,3 +1673,10 @@ Działała za szybko, więc ma z powrotem limit 30 FPS. Wyłącz i włącz, aby 
 Działała za szybko; prędkość poprawiono
 Konsola wyłączyła się przy włączonym Frame Gen: wyłączono go dla tej gry
 Gra sama ma już {r} FPS: Frame Gen nie jest tu potrzebny
+Zgłoś problem
+Otwiera zgłoszenie na GitHubie z wpisaną już grą, wersjami i dziennikiem. Jest publiczne i wymaga konta GitHub. Nic nie zostanie wysłane, dopóki nie wyślesz go tam.
+Co się stało? (opcjonalnie)
+Zeskanuj telefonem w tej samej sieci:
+Utwórz zgłoszenie
+Gra
+Zgłoś

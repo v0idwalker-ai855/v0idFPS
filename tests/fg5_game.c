@@ -9,7 +9,7 @@
  * N it does not take a flip of ours  F lists nearly full  U other lists  T TV at 120 Hz  S 60 a second
  * B the chip never reports  E goes by flip events  W ... and lets the chip wait  H 3840 x 2160
  * C three pictures  X with an option  V gets slower by it  Z a library that comes late  K 10 bit  P flips from the processor
- * A for the whole program: asks for 30 like any game */
+ * A for the whole program: asks for 30 like any game  Q has the function for its lists, never calls it */
 #define _GNU_SOURCE
 #include <math.h>
 #include <pthread.h>
@@ -189,7 +189,7 @@ int main(int c, char **v) {
     for(;;) { pthread_mutex_lock(&lock); int busy = cur == i; for(unsigned q = qr; q != qw; q++) busy |= queue[q % 64] == i; pthread_mutex_unlock(&lock); if(!busy) break; usleep(300); }
     truth.n = k; if(lists < quick) draw(pic[i], w, h, (float)k, truth.vx, truth.vy, 1, hdr);
     dcb_t d = {mem[k % 3], mem[k % 3] + 4096, mem[k % 3], mem[k % 3] + 4096, NULL, NULL, 0}; if(cap < 4096) d.top = d.down = d.bottom + cap; *d.up++ = 0xc0021000; *d.up++ = 0; *d.up++ = 0; *d.up++ = 0;
-    u64 fl = ((volatile u64 *)got)[5]; int64_t arg = 0x500000000ll + k;
+    u64 fl = IS('Q') ? 0 : ((volatile u64 *)got)[5]; int64_t arg = 0x500000000ll + k;
     if(fl) { u32 *ret = ((u32 *(*)(dcb_t *, u32, int, u32, int64_t))fl)(&d, HANDLE, i, 1, arg); badargs += ret != d.up - 24; int dis = chip(d.bottom, d.up); changed += dis != 0; if(!dis) { orig++; badargs += d.up - d.bottom != 28; } }
     u64 st[16]; badargs += ((int (*)(int, u64 *))((volatile u64 *)got)[7])(HANDLE, st); if((int)st[7] >= n) odd_cur++;
     if(++frames % 8 == 0) {

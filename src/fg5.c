@@ -28,6 +28,9 @@
 #define FASTEST 36
 #define TOO_FAST 45
 #define BIG 0x200000ull
+#ifndef SILENT
+#define SILENT 120000                          /* so long without one picture by way of the list */
+#endif
 #define FIELD(m) offsetof(rec5_t, m)
 enum { F_NEW, F_SEEK, F_LISTEN, F_DMEM, F_AVAIL, F_FLEX, F_MAP, F_SPLIT, F_SETUP, F_RUN, F_FAIL, F_LATE };
 _Static_assert(F_FAIL == FG5_END, "see fg5.h");
@@ -221,6 +224,15 @@ static void watch(fg5_t *f, const fg5_game_t *g, int may) {
   if(f->still >= 5) { set_go(f, g->pid, 0); f->low = f->fps; f->still = -2; plat_log("%s: %d of its own instead of %d, paused", g->tid, f->fps, f->before); }
 }
 
+const char *fg5_waits(const fg5_t *f) {
+  if(f->step == F_SEEK) return f->n[I5_REG] ? "its pictures are not listened to yet" : "where it names its pictures has not been found yet";
+  if(f->step == F_LISTEN) return !f->put[I5_FLIP] ? "it does not have sceAgcDcbSetFlip so far, the only way of showing a picture that is known here"
+    : !f->flips ? "it has sceAgcDcbSetFlip but has not called it once: its pictures go to the TV in another way, or it shows none"
+    : !f->named ? "it has not named its pictures since we listen" : NULL;
+  if(f->step > F_LISTEN && f->step < F_RUN) return "it has not handed over a picture since it was asked for memory";
+  return f->step == F_RUN && !f->go && f->low ? "paused, the game got slower by them" : NULL;
+}
+
 int fg5_step(fg5_t *f, const fg5_game_t *g, int want, int may, uint64_t now) {
   rec5_t r; const char *why; int pid = g->pid;
   if(!f->step) {
@@ -241,12 +253,13 @@ int fg5_step(fg5_t *f, const fg5_game_t *g, int want, int may, uint64_t now) {
   }
   if(!f->put[I5_FLIP] && f->step == F_LISTEN) {                   /* the library for that may come later */
     if(!f->n[I5_FLIP]) look(f, g, now - f->since > 15000);
-    if(f->n[I5_FLIP]) { if(!count(f, g)) fail(f, g, "could not be written"); }
+    if(f->n[I5_FLIP]) { if(!count(f, g)) fail(f, g, "could not be written"); else { f->since = now; plat_log("%s: has sceAgcDcbSetFlip in %d places, waiting for the first picture", g->tid, f->n[I5_FLIP]); } }
     else if(now - f->since > 40000) fail(f, g, "it hands over its pictures in another way"); else f->next = now + 500;
     goto say;
   }
   if(plat_read(pid, f->rec, &r, sizeof(r))) { fail(f, g, "its notes are gone"); goto say; }
-  int fresh = measure(f, r.seen, now);
+  int fresh = measure(f, r.seen, now); f->named = r.num;
+  if(f->step == F_LISTEN && !r.seen && now - f->since > SILENT) { fail(f, g, "it has sceAgcDcbSetFlip but never calls it, its pictures go to the TV in another way"); goto say; }
   if(calling) prepare(f, g, &r, now);
   else if(fresh && f->step == F_RUN) watch(f, g, want && may);
   else if(fresh && f->step == F_LISTEN) {

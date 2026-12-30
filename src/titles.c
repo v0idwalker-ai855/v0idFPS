@@ -195,6 +195,7 @@ void config_save(void) {
     if(g->met) fprintf(f, "met %s\n", g->tid);
     if(g->fg) fprintf(f, "between %s\n", g->tid);
     if(g->fgx) fprintf(f, "went %s\n", g->tid);
+    if(g->base) fprintf(f, "base %s %d\n", g->tid, g->base);
     if(g->ran) fprintf(f, "ran %s\n", g->tid);
     if(g->slow) fprintf(f, "slow %s\n", g->tid);
     if(g->gfx) fprintf(f, "gfx %s %d\n", g->tid, g->gfx);
@@ -219,6 +220,7 @@ void config_load(void) {
     else if(sscanf(l, "met %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g) g->met = 1; }
     else if(sscanf(l, "between %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g) g->fg = 1; }
     else if(sscanf(l, "went %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g) g->fgx = 1; }
+    else if(sscanf(l, "base %9s %d", tid, &a) == 2) { game_t *g = game_get(tid, 1); if(g) g->base = a == 1 || a == 2 ? a : 0; }
     else if(sscanf(l, "ran %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g) { g->ran = 1; g->slow = 0; } }
     else if(sscanf(l, "slow %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g) g->slow = 1; }
     else if(sscanf(l, "gfx %9s %d", tid, &a) == 2) { game_t *g = game_get(tid, 1); if(g) { g->gfx = a & 13; if(a & 2) g->res = 125; } }        /* 2 = "full resolution", up to 0.19 */

@@ -7,7 +7,7 @@
 **Lifts the 30 FPS limit of PS4 and PS5 games, with one method for all of them.**<br>
 Free and open source, for a PS5 with homebrew. Runs on system software 1.00 to 14.42, tested on 14.23.
 
-![Version 0.39](https://img.shields.io/badge/version-0.39-5ce6a0)
+![Version 0.40](https://img.shields.io/badge/version-0.40-5ce6a0)
 ![Pre-release](https://img.shields.io/badge/pre--release-yellow)
 ![Early stage](https://img.shields.io/badge/status-very_early_stage-ff9f5c)
 ![Accepts 1.00 to 14.42](https://img.shields.io/badge/accepts-1.00_to_14.42-46beff)
@@ -88,7 +88,7 @@ You never have to use it. It is **off by default**, it has a tab of its own, and
 - The graphics chip works more, so a very heavy game may draw fewer real pictures than before
 
 **Where it works:** PS4 games up to 1080p that hand over their pictures in the usual way and have some memory left. So far it has been tried in **one**
-real game, Bloodborne: 30 drawn and 30 generated. Fast turns of the camera still look like 30. The app says so where it is not possible, and it stops
+real game, Bloodborne: 30 drawn and 30 generated. Fast turns of the camera look better since 0.40, with small errors left around the character. The app says so where it is not possible, and it stops
 by itself if the game gets slower for it.
 
 > [!WARNING]
@@ -114,7 +114,7 @@ by itself if the game gets slower for it.
 
 </details>
 
-*These pictures show the real app, version 0.39, with demo entries and simulated games.*
+*These pictures show the real app, version 0.40, with demo entries and simulated games.*
 
 ## Compatibility
 
@@ -134,20 +134,20 @@ You do not need to know how to program. The most useful things right now, in thi
 1. **Try it on system software other than 14.23** and [tell us](https://github.com/v0idwalker-ai855/v0idFPS/issues/new/choose) your version and whether it
    starts. "It works" is as useful as "it does not"
 2. **Say how a game runs:** its name, its number (CUSA or PPSA), the FPS before and after, and whether it goes at the right speed
-3. **Add your log** if something goes wrong: **Options › Copy the log** in the app. It is plain text, so you can read it before you send it
+3. **Add your log** if something goes wrong: **Report › Copy the log** in the app. It is plain text, so you can read it before you send it
 4. **Correct a translation:** all texts are in [`src/lang.txt`](src/lang.txt)
 
 Reports are welcome in English and Spanish.
 
 ## Installation
 
-1. Download **`v0idFPS_v0.39.elf`**, the pre-release, from the [`update`](update) folder. If you want the version that more people have used, take
+1. Download **`v0idFPS_v0.40.elf`**, the pre-release, from the [`update`](update) folder. If you want the version that more people have used, take
    `v0idFPS_v0.22.elf` there. All versions are in [Releases](https://github.com/v0idwalker-ai855/v0idFPS/releases).
 2. Get your console ready for homebrew as you always do, with kstuff loaded.
 3. Send the file to your PS5, in one of these ways:
    - **From a PC or phone:** with any payload sender, to the IP address of your PS5 and port **9021**. On Linux or macOS:
      ```sh
-     nc <PS5 IP> 9021 < v0idFPS_v0.39.elf
+     nc <PS5 IP> 9021 < v0idFPS_v0.40.elf
      ```
    - **From the console:** put it in the payloads folder of your HEN and start it from there.
 4. A notice on the screen says that v0idFPS is installed, and its version.
@@ -195,6 +195,7 @@ On one PS5 with system software 14.23, PS4 versions:
 | Unity | Works, from 30 to 60, with smooth movement |
 | An engine of its own | Works, 60 measured in a video capture |
 | Not noted | Works |
+| The Evil Within, an engine of its own | Works, 60 measured for several minutes. Whether everything runs at the right speed is still being checked |
 | Bloodborne, an engine of its own | Stays at 30 by itself, its limit is in its own code. With Frame Gen: 30 drawn + 30 generated |
 
 Have you tried one? [Tell us how it runs](https://github.com/v0idwalker-ai855/v0idFPS/issues/new/choose), also if it does not work.
@@ -212,7 +213,8 @@ Have you tried one? [Tell us how it runs](https://github.com/v0idwalker-ai855/v0
 | A switch does nothing in a running game | The console protects the code of some games. Close the game and start it again |
 | A game closes | Turn it off. After two times v0idFPS leaves that game as it was |
 
-**Your log:** press **Copy the log** in the app and paste it into your report. On the console it is `/data/VoidFPS/log.txt`, and the settings are in
+**Your log:** open the **Report** tab in the app: it fills in the report with the game, the versions and the log, and you send it on GitHub.
+You can also press **Copy the log** and paste it. On the console it is `/data/VoidFPS/log.txt`, and the settings are in
 `/data/VoidFPS/config.txt`.
 
 ## How it works
@@ -232,7 +234,7 @@ You need Linux, Python 3 and the [ps5-payload-sdk](https://github.com/ps5-payloa
 older ones do not know 14.23, 14.40 and 14.42.
 
 ```sh
-PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk make     # makes v0idFPS_v0.39.elf
+PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk make     # makes v0idFPS_v0.40.elf
 make check                                    # tests with simulated games, on the PC (needs gcc)
 ```
 

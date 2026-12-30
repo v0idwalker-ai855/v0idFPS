@@ -5,7 +5,7 @@ import json, os, shutil, subprocess, sys, tempfile, threading, time
 here = os.path.dirname(os.path.abspath(__file__)); tmp = tempfile.mkdtemp(); bad = 0; out = threading.Lock()
 strict = ['-Wall', '-Wextra', '-Wno-format-truncation', '-Werror']
 subprocess.check_call(['gcc', '-O2', *strict, '-o', tmp + '/game', here + '/fg5_game.c', '-lm', '-lpthread'])
-subprocess.check_call(['gcc', '-g', '-O1', *strict, '-fsanitize=address,undefined', '-fno-sanitize-recover=all', '-DFG5_SETTLED=3000', '-I' + here + '/../src', '-o', tmp + '/host', *[here + f for f in ('/fg5_main.c', '/../src/fg5.c', '/plat_host.c')]])
+subprocess.check_call(['gcc', '-g', '-O1', *strict, '-fsanitize=address,undefined', '-fno-sanitize-recover=all', '-DFG5_SETTLED=3000', '-DSILENT=20000', '-I' + here + '/../src', '-o', tmp + '/host', *[here + f for f in ('/fg5_main.c', '/../src/fg5.c', '/plat_host.c')]])
 def check(name, ok, info=''):
     global bad
     with out: bad += not ok; print(('ok    ' if ok else 'FAIL  ') + name, '' if ok else info, flush=True)
@@ -60,7 +60,7 @@ jobs = [plain, renamed, frozen, late, off, fast, slower, lambda: ends(works('384
 def chip():
     r = Run('B'); no = r.state(3, 60); p = r.ask(); check('a chip that never reports: four lists, then nothing more', no and p['lists'] == 4 and 'chip is behind' in r.text() and p['badargs'] == 0 and p['imports'] == 1, (p, r.text())); r.end()
 jobs.append(chip)
-def whole(tid='PPSA10001', port='18615'):
+def whole(tid='PPSA10001', port='18962'):
     """The program as it is, with its page: asks for 30 a second, lifted, then pictures in between."""
     import re, urllib.request
     src = here + '/../src'; root = tempfile.mkdtemp(dir=tmp); names = re.search(r'^SRC := (.*)', open(here + '/../Makefile').read(), re.M)[1].split()
@@ -81,6 +81,24 @@ def whole(tid='PPSA10001', port='18615'):
     req('/api/set?k=fg&v=1&t=' + tid); wait(lambda: ask()['lists'] > b['lists'] + 20, 15)
     req('/api/quit'); rc = p.wait(10); time.sleep(1); a = ask(); time.sleep(1); b = ask(); check('... ends: all imports are back', rc == 0 and b['imports'] == 1 and a['lists'] == b['lists'] and b['untouched'] > a['untouched'] + 15 and fine(b), (rc, a, b, L())); g.kill(); g.wait()
 jobs.insert(0, whole)
+jobs.append(lambda: ends(refused('has the function for its lists and never calls it', 'Q', 'never calls it', [0, 0, 0])))
+def known(tid='PPSA38500', port='18964'):
+    """One that has its limit back because it goes too fast: wanted all the same, that must not be passed over in silence."""
+    import re, urllib.request
+    src = here + '/../src'; root = tempfile.mkdtemp(dir=tmp); names = re.search(r'^SRC := (.*)', open(here + '/../Makefile').read(), re.M)[1].split()
+    subprocess.check_call(['gcc', '-g', '-O1', '-w', '-DFG5_SETTLED=3000', '-I' + src, '-I' + src + '/../bar/include', '-D_GNU_SOURCE', '-o', tmp + '/vf' + port, *[here + '/../' + x for x in names], here + '/plat_host.c', '-lpthread', '-lm'])
+    for d in ('run', 'data/VoidFPS', 'user/appmeta/' + tid): os.makedirs(f'{root}/{d}')
+    json.dump({'contentVersion': '01.000.000', 'localizedParameters': {'defaultLanguage': 'en-US', 'en-US': {'titleName': 'x'}}, 'titleId': tid}, open(root + '/user/appmeta/' + tid + '/param.json', 'w'))
+    p = subprocess.Popen([tmp + '/vf' + port], env=dict(os.environ, VF_ROOT=root, VF_PORT=port), stderr=open(root + '/log', 'w')); L = lambda: open(root + '/log').read()[-2500:]
+    req = lambda path, post=True: urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{port}{path}', method='POST' if post else 'GET', headers={'X-VoidFPS': '1'}), timeout=5).read()
+    def up():
+        try: return req('/api/state', False)
+        except OSError: return None
+    wait(up, 10); req('/api/set?k=active&v=1&t='); req('/api/set?k=fg&v=1&t=' + tid); time.sleep(.5)
+    g = subprocess.Popen([tmp + '/game', root, tid, 'A'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True); g.stdout.readline()
+    check(tid + ', keeps its limit: said why there are no pictures in between', wait(lambda: 'goes too fast without its limit' in L(), 60), L()); req('/api/set?k=on&v=1&t=' + tid); check('... and with the limit off they are there', wait(lambda: 'in between on' in L(), 40), L())
+    req('/api/quit'); p.wait(10); g.kill(); g.wait()
+jobs.append(known)
 for k in ('full', 'half'):
     for l in subprocess.run([tmp + '/game', 'pictures', k], capture_output=True, text=True).stdout.splitlines():
         x, y, a, b, w = map(float, l.split()); check(f'{k} size, another scene: the new picture as it is' if x > 1000 else f'{k} size, moved by {x:.0f}, {y:.0f}: {a} dB, only mixed {b}', w == 0 and (x > 1000 or a > b + 6 or a > 90 or (x > 60 and k == 'full')), l)

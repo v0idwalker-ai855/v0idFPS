@@ -69,7 +69,7 @@ static u32 *between(u32 *p, const state_t *s, fg_t *g, u32 n, u32 v, u32 idx, u3
   u32 *t = g->table[n], w = s->attr.width, h = s->attr.height, bw = (w + 15) / 16, bh = (h + 15) / 16, tx = (bw + 7) / 8, ty = (bh + 7) / 8;            /* blocks of 16 x 16; 64 of them at a time */
   u64 gpu = (u64)s + BLOB_GPU + GPU_FG, tab = (u64)t, label = (u64)&g->label[n * 8]; volatile u32 *vt = t;
   picture(t, s, s->buf[g->prev - 1], fmt); picture(t + 8, s, s->buf[idx], fmt); picture(t + 16, s, g->buf[g->turn], fmt);
-  t[24] = (u32)g->mem; t[25] = (u32)(g->mem >> 32) & 0xffff; t[26] = (bw * 18 + 2) * bh * 4 + 16; t[27] = 4u | 5u << 3 | 6u << 6 | 7u << 9 | 7u << 12 | 4u << 15;         /* plain memory */
+  t[24] = (u32)g->mem; t[25] = (u32)(g->mem >> 32) & 0xffff; t[26] = (bw * 18 + 2) * bh * 4 + 1616; t[27] = 4u | 5u << 3 | 6u << 6 | 7u << 9 | 7u << 12 | 4u << 15;         /* plain memory */
   vt[28] = w; vt[29] = h; vt[30] = bw; vt[31] = bh;
   p = stamp(p, (u64)&g->time[0]);
   if(g->shown) {                          /* not before the last one in there has left the TV: the system sets its note to 0 then. What sceGnmInsertWaitFlipDone writes */
@@ -78,15 +78,17 @@ static u32 *between(u32 *p, const state_t *s, fg_t *g, u32 n, u32 v, u32 idx, u3
   }
   p = put(p, PKT(0x46, 1)); p = put(p, 7u | 4u << 8);
   p = settle(p, label, v, 0x14); p = stamp(p, (u64)&g->time[1]);
-  p = run_fg(p, gpu + FG_SHRINK, FG_SHRINK_R, tab, 0, tx, ty); p = settle(p, label + 4, v, 0x14); p = stamp(p, (u64)&g->time[2]);
-  p = run_fg(p, gpu + FG_COARSE, FG_COARSE_R, tab, 0, tx, ty); p = settle(p, label + 8, v, 0x14); p = stamp(p, (u64)&g->time[3]);
+  p = run_fg(p, gpu + FG_SHRINK, FG_SHRINK_R, tab, 0, tx, ty); p = settle(p, label + 28, ~v, 0x14); p = stamp(p, (u64)&g->time[2]);         /* this label is used twice, so not the same number */
+  p = run_fg(p, gpu + FG_SWEEP, FG_SWEEP_R, tab, 0, 8, 1); p = settle(p, label + 4, v, 0x14); p = stamp(p, (u64)&g->time[3]);
+  p = run_fg(p, gpu + FG_COARSE, FG_COARSE_R, tab, 0, tx, ty); p = settle(p, label + 8, v, 0x14); p = stamp(p, (u64)&g->time[4]);
   p = run_fg(p, gpu + FG_OWN, FG_OWN_R, tab, 0, tx, ty); p = run_fg(p, gpu + FG_WORLD, FG_WORLD_R, tab, 0, tx, ty);                         /* these two do not read what the other writes */
-  p = settle(p, label + 12, v, 0x14); p = stamp(p, (u64)&g->time[4]);
-  p = run_fg(p, gpu + FG_CLOSER, FG_CLOSER_R, tab, 0, tx, ty); p = settle(p, label + 16, v, 0x14); p = stamp(p, (u64)&g->time[5]);
+  p = settle(p, label + 12, v, 0x14); p = stamp(p, (u64)&g->time[5]);
+  p = run_fg(p, gpu + FG_CAMERA, FG_CAMERA_R, tab, 0, 1, 1); p = settle(p, label + 16, v, 0x14); p = stamp(p, (u64)&g->time[6]);
+  p = run_fg(p, gpu + FG_CLOSER, FG_CLOSER_R, tab, 0, tx, ty); p = settle(p, label + 20, v, 0x14); p = stamp(p, (u64)&g->time[7]);
   p = run_fg(p, gpu + FG_CALM, FG_CALM_R, tab, 0, tx, ty); p = run_fg(p, gpu + FG_CUT, FG_CUT_R, tab, 0, 1, 1);
   p = run_fg(p, gpu + FG_APART, FG_APART_R, tab, 0, (bw + 3) / 4, (bh + 3) / 4);                                              /* nor these three */
-  p = settle(p, label + 20, v, 0x14); p = stamp(p, (u64)&g->time[6]);
-  p = run_fg(p, gpu + FG_BETWEEN, FG_BETWEEN_R, tab, 0, (w + 7) / 8, (h + 7) / 8); p = settle(p, label + 24, v, 0x14); p = stamp(p, (u64)&g->time[7]);
+  p = settle(p, label + 28, v, 0x14); p = stamp(p, (u64)&g->time[8]);
+  p = run_fg(p, gpu + FG_BETWEEN, FG_BETWEEN_R, tab, 0, (w + 7) / 8, (h + 7) / 8); p = settle(p, label + 24, v, 0x14); p = stamp(p, (u64)&g->time[9]);
   return p;
 }
 
