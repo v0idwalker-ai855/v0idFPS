@@ -17,24 +17,12 @@ Free and open source, for a PS5 with homebrew. Runs on system software 1.00 to 1
 
 </div>
 
-> [!CAUTION]
-> **This is a very early stage, and there are reports of system errors.** Use it at your own risk.
-> - One person had a **kernel panic** (a crash of the whole console) while using it with a PS5 game, and had to reinstall the system software, which
->   erases the console. A second person had the whole console crash once with
->   another PS5 game. The cause is not proven yet; 0.41 closes two weak places that may have been it
-> - There are also reports of games that freeze, and a test version with frame generation made a console shut down
-> - It has been tested on **one console, with system software 14.23**, and with **a few games**. Two other people say that it runs on 11.60 and on 14.42
->
-> **Before you try it:** back up your saved games, and leave [frame generation](#frame-generation-optional) off, as it is by default. It is the least
-> tested part. If your console crashes or shuts down, stop using it with that game and [report it](https://github.com/v0idwalker-ai855/v0idFPS/issues/new/choose).
+> [!WARNING]
+> **Early version, use at your own risk.** A few people have had their whole console crash, and one had to reinstall the system software. 0.41 may fix
+> that, it is not proven yet. Back up your saved games first.
 
-> [!IMPORTANT]
-> **Meant for lighter games**: those that the PS5 could draw at 60, but that are held at 30. v0idFPS removes the limit, it does not make the console
-> faster. In very heavy games the PS5 itself is the limit, so they will not reach 60.
-
-> [!TIP]
-> **Any help counts.** It should also work on other system software, but nobody has tried yet. If you have a console between 1.00 and 14.42, a
-> [report](https://github.com/v0idwalker-ai855/v0idFPS/issues/new/choose) of a few words is enough: your version, one game, and what happened. [How to help](#how-to-help)
+It is meant for lighter games, those that the PS5 could draw at 60 but that are held at 30. If something goes wrong, or right, a short
+[report](https://github.com/v0idwalker-ai855/v0idFPS/issues/new/choose) helps a lot.
 
 **Contents:** [What it does](#what-it-does) · [The app](#the-app) · [Compatibility](#compatibility) · [How to help](#how-to-help) · [Installation](#installation) ·
 [How to use it](#how-to-use-it) · [Tested games](#tested-games) · [Problems](#problems) · [How it works](#how-it-works) ·
@@ -104,13 +92,8 @@ by itself if the game gets slower for it.
 **When there is no memory left for it** (new in 0.41, experimental, not yet seen working in a real game): v0idFPS notes that, and at the next start the game gets a
 little less memory, so that there is room. If the game closes within a minute of that, it gets all of it back and this is not done again. Save first.
 
-> [!WARNING]
-> **It can switch the console off.** That happened once with a test version, in a PS4 game. The most likely cause is fixed, but not proven to be the only
-> one. Save first. If it happens, v0idFPS switches frame generation off for that game at its next start.
-
-> [!CAUTION]
-> **PS5 games: first try.** This has only run with a simulated game, never on a console. It may freeze the console so that you have to restart it.
-> Save everything first, and please report how it goes. In many games it will say that there is not enough memory left.
+**Save first when you try it.** A test version once switched a console off in a PS4 game. If that happens, v0idFPS leaves frame generation off for that game
+at its next start. In PS5 games it is a first try: it has not been seen working on a console yet, and often there is not enough memory left for it.
 
 ## The app
 
