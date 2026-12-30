@@ -87,11 +87,11 @@ You never have to use it. It is **off by default**, it has a tab of its own, and
 - The graphics chip works more, so a very heavy game may draw fewer real pictures than before
 
 **Where it works:** PS4 games up to 1080p that hand over their pictures in the usual way and have some memory left. So far it has been tried in **one**
-real game, Bloodborne: 30 drawn and 30 generated. Fast turns of the camera look better since 0.40, with small errors left around the character. The app says so where it is not possible, and it stops
+real game: 30 drawn and 30 generated. Fast turns of the camera look better since 0.40, with small errors left around the character. The app says so where it is not possible, and it stops
 by itself if the game gets slower for it.
 
 > [!WARNING]
-> **It can switch the console off.** That happened once with a test version, in Crash Team Racing. The most likely cause is fixed, but not proven to be the only
+> **It can switch the console off.** That happened once with a test version, in a PS4 game. The most likely cause is fixed, but not proven to be the only
 > one. Save first. If it happens, v0idFPS switches frame generation off for that game at its next start.
 
 > [!CAUTION]
@@ -194,8 +194,8 @@ On one PS5 with system software 14.23, PS4 versions:
 | Unity | Works, from 30 to 60, with smooth movement |
 | An engine of its own | Works, 60 measured in a video capture |
 | Not noted | Works |
-| The Evil Within, an engine of its own | Works, 60 measured for several minutes. Whether everything runs at the right speed is still being checked |
-| Bloodborne, an engine of its own | Stays at 30 by itself, its limit is in its own code. With Frame Gen: 30 drawn + 30 generated |
+| Another engine of its own | Works, 60 measured for several minutes. Whether everything runs at the right speed is still being checked |
+| A game with its limit in its own code | Stays at 30 by itself. With Frame Gen: 30 drawn + 30 generated |
 
 Have you tried one? [Tell us how it runs](https://github.com/v0idwalker-ai855/v0idFPS/issues/new/choose), also if it does not work.
 
@@ -204,8 +204,8 @@ Have you tried one? [Tell us how it runs](https://github.com/v0idwalker-ai855/v0
 | What you see | What to do |
 | --- | --- |
 | The game stays at 30 | Its limit may be inside its own code, or the console cannot draw it faster. Send a report |
-| The game runs too fast | Some games count time in pictures. Grand Theft Auto VI is known for it and keeps its limit at first. In others v0idFPS tries to correct it or gives the limit back. If it does not, turn that game off with its own switch, and please report it |
-| A game freezes | Reported once with Red Dead Redemption 2, after some minutes at 60. The cause is not known yet. Save often, and send your log if it happens to you |
+| The game runs too fast | Some games count time in pictures. The ones known for it keep their limit at first. In others v0idFPS tries to correct it or gives the limit back. If it does not, turn that game off with its own switch, and please report it |
+| A game freezes | Reported once, after some minutes at 60. The cause is not known yet. Save often, and send your log if it happens to you |
 | The FPS go up and down | The game is too heavy for a steady 60 |
 | "An error has occurred in the system software" | Seen with PrefBar next to the counter of a HEN. Do not use both, and restart the console |
 | The app says "No connection" | The console was restarted. Send the file again |
@@ -255,8 +255,8 @@ By **[v0idwalker-ai855](https://github.com/v0idwalker-ai855)**. Thanks to:
 ## Disclaimer
 
 This is a personal, unofficial and non-commercial project. It is **not affiliated with, endorsed by or connected to Sony Interactive Entertainment
-or the makers of any game**. "PlayStation", "PS4" and "PS5" are trademarks of Sony Interactive Entertainment. Those names, and the names of game
-engines, belong to their owners and are only used to say what this works with.
+or the makers of any game**. "PlayStation", "PS4" and "PS5" are trademarks of Sony Interactive Entertainment. Those names, and the names of games and
+game engines, are trademarks of their owners. They are only used as technical notes about compatibility.
 
 - It contains **no games, no game files, no game code and no keys**, and nothing that unlocks a console
 - It is meant for **games you own**. Please do not ask for games here, or share them
