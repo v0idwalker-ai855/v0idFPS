@@ -17,9 +17,15 @@ Free and open source, for a PS5 with homebrew. Runs on system software 1.00 to 1
 
 </div>
 
-> [!WARNING]
-> **This is a very early stage.** It has been tested on **one console, with system software 14.23**, and with **a few games**. Expect bugs, and
-> games that do not work yet.
+> [!CAUTION]
+> **This is a very early stage, and there are reports of system errors.** Use it at your own risk.
+> - One person had a **kernel panic** (a crash of the whole console) while using it with a PS5 game, and had to reinstall the system software, which
+>   erases the console. The cause is not known yet
+> - There are also reports of games that freeze, and a test version with frame generation made a console shut down
+> - It has been tested on **one console, with system software 14.23**, and with **a few games**
+>
+> **Before you try it:** back up your saved games, and leave [frame generation](#frame-generation-optional) off, as it is by default. It is the least
+> tested part. If your console crashes or shuts down, stop using it with that game and [report it](https://github.com/v0idwalker-ai855/v0idFPS/issues/new/choose).
 
 > [!IMPORTANT]
 > **Meant for lighter games**: those that the PS5 could draw at 60, but that are held at 30. v0idFPS removes the limit, it does not make the console
