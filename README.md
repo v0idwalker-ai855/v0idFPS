@@ -8,7 +8,6 @@
 Free and open source, for a PS5 with homebrew. Runs on system software 1.00 to 14.42, tested on 14.23.
 
 ![Version 0.40](https://img.shields.io/badge/version-0.40-5ce6a0)
-![Pre-release](https://img.shields.io/badge/pre--release-yellow)
 ![Early stage](https://img.shields.io/badge/status-very_early_stage-ff9f5c)
 ![Accepts 1.00 to 14.42](https://img.shields.io/badge/accepts-1.00_to_14.42-46beff)
 ![Tested only on 14.23](https://img.shields.io/badge/tested_only_on-14.23-8654ff)
@@ -141,7 +140,7 @@ Reports are welcome in English and Spanish.
 
 ## Installation
 
-1. Download **`v0idFPS_v0.40.elf`**, the pre-release, from the [`update`](update) folder. If you want the version that more people have used, take
+1. Download **`v0idFPS_v0.40.elf`** from the [`update`](update) folder. If you want the version that more people have used, take
    `v0idFPS_v0.22.elf` there. All versions are in [Releases](https://github.com/v0idwalker-ai855/v0idFPS/releases).
 2. Get your console ready for homebrew as you always do, with kstuff loaded.
 3. Send the file to your PS5, in one of these ways:
@@ -160,7 +159,7 @@ PS5 home screen  ›  Media  ›  v0idFPS
 
 The icon stays there, but the payload does not: **send the file again after each restart** of the console.
 
-**Updating:** the app does not offer pre-releases, so send this file yourself. Otherwise press **Check for updates** in the app. It asks this repository, over HTTPS and only when you press it. The new version is kept in
+**Updating:** the app does not offer 0.40 yet, so send this file yourself. For later versions press **Check for updates** in the app. It asks this repository, over HTTPS and only when you press it. The new version is kept in
 `/data/VoidFPS`, so an older file that you send after a restart starts it instead; to go back, delete `update.txt` there first. Or just send the new
 file: it takes the place of the one that is running.
 

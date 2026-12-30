@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.40 (pre-release)
+## 0.40
 
-Tried on one console with system software 14.23. The app does not offer it as an update.
+Tried on one console with system software 14.23. The app does not offer it as an update yet.
 
 **New**
 
