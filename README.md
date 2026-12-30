@@ -21,6 +21,10 @@ Free and open source, for a PS5 with homebrew. Runs on system software 1.00 to 1
 > **This is a very early stage.** It has been tested on **one console, with system software 14.23**, and with **a few games**. Expect bugs, and
 > games that do not work yet.
 
+> [!IMPORTANT]
+> **Meant for lighter games**: those that the PS5 could draw at 60, but that are held at 30. v0idFPS removes the limit, it does not make the console
+> faster. In very heavy games the PS5 itself is the limit, so they will not reach 60.
+
 > [!TIP]
 > **Any help counts.** It should also work on other system software, but nobody has tried yet. If you have a console between 1.00 and 14.42, a
 > [report](https://github.com/v0idwalker-ai855/v0idFPS/issues/new/choose) of a few words is enough: your version, one game, and what happened. [How to help](#how-to-help)
