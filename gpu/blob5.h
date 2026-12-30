@@ -9,6 +9,10 @@
 #define FIRST5 14
 #define RING5 4
 #define SPARE5 (64ull << 20)               /* what must be left for the game */
+#define FLEX5 (16ull << 20)                /* the same of its ordinary memory, of which we only want 80 KB */
+#define WAIT5 32                           /* words for "until it has left the TV" */
+#define FLOOR5 700                         /* a picture of the game may come this many millionths of a second early */
+#define HELD5 40000                        /* and is never held for longer than this */
 #define CODE5 1024                         /* room for hook5.c at the end of the game's code */
 #define HOOK_REG 0                         /* what hook5.c starts with */
 #define HOOK_FLIP 16
@@ -42,10 +46,18 @@ typedef struct {
   int32_t handle, category; uint32_t sdr, half;
   uint64_t arg, vb_count, vb_time; uint32_t calls, words;                 /* words: length of our list */
   uint32_t sent[RING5], stood[2];
+  uint32_t one, proof;                     /* room for one picture of ours only: the chip waits until it has left the TV. PROOF_* */
+  uint32_t limit, lifted, known, own_rate; /* the host: it keeps its limit; that is off right now because of ours; what the game had asked for */
+  uint32_t held, twice;                    /* times the game was held back; pictures shown twice because there was none of ours */
+  uint32_t lab_wide, lab_pad; uint64_t lab_at, lab_ref, lab_mask;      /* what the chip will wait for, taken from the system's own words */
+  uint32_t probe, best; int32_t rc, rc_pad;  /* the system would not say how much is free: found out by asking for it. MB of the biggest piece it gave, its last answer */
+  uint64_t total2, shot2, spare2, total1, shot1, spare1, maind;
+  uint64_t note, setrate, sleep, clock, safe, spare, since, shown;     /* note: the words of the game's last wish for a rate (watch.c); shown: pictures on the TV so far when ours was first made */
   uint64_t buf[PIC5], own[2], tail, phys, shot, total, rec;
   attr5_t attr;
   uint64_t setflip, status, vblank, dmem, avail, alloc, map, unmap, release, reg2, unreg;      /* functions of the system */
 } state5_t;
 _Static_assert(sizeof(state5_t) <= B5_CODE && sizeof(rec5_t) <= 352, "size");
-enum { W5_NONE, W5_OFF, W5_BUSY, W5_LIST, W5_OUTPUT, W5_CHANGED, W5_FIRST, W5_CHIP, W5_ROOM, W5_LEARN, W5_HZ, W5_QUEUE, W5_REFUSED };
+enum { W5_NONE, W5_OFF, W5_BUSY, W5_LIST, W5_OUTPUT, W5_CHANGED, W5_FIRST, W5_CHIP, W5_ROOM, W5_LEARN, W5_HZ, W5_QUEUE, W5_REFUSED, W5_LIMIT, W5_PROOF };
+enum { PROOF_NONE, PROOF_MADE, PROOF_LOOK, PROOF_OK };     /* one was made; it must be gone by now, the host looks whether the system says so; it does */
 enum { S5_OK, S5_ROOM = 1, S5_ALLOC, S5_MAP, S5_REG, S5_CHANGED };

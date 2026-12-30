@@ -5,12 +5,12 @@
 # v0idFPS
 
 **Lifts the 30 FPS limit of PS4 and PS5 games, with one method for all of them.**<br>
-Free and open source, for a PS5 with homebrew. Runs on system software 1.00 to 14.42, tested on 14.23.
+Free and open source, for a PS5 with homebrew. Runs on system software 1.00 to 14.42, made and tested on 14.23.
 
-![Version 0.40](https://img.shields.io/badge/version-0.40-5ce6a0)
+![Version 0.41](https://img.shields.io/badge/version-0.41-5ce6a0)
 ![Early stage](https://img.shields.io/badge/status-very_early_stage-ff9f5c)
 ![Accepts 1.00 to 14.42](https://img.shields.io/badge/accepts-1.00_to_14.42-46beff)
-![Tested only on 14.23](https://img.shields.io/badge/tested_only_on-14.23-8654ff)
+![Made on 14.23](https://img.shields.io/badge/made_on-14.23-8654ff)
 ![License GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-46beff)
 
 <img src="docs/app/fps.png" alt="The app on the TV, with a big switch for all games and one for each game" width="720">
@@ -20,9 +20,10 @@ Free and open source, for a PS5 with homebrew. Runs on system software 1.00 to 1
 > [!CAUTION]
 > **This is a very early stage, and there are reports of system errors.** Use it at your own risk.
 > - One person had a **kernel panic** (a crash of the whole console) while using it with a PS5 game, and had to reinstall the system software, which
->   erases the console. The cause is not known yet
+>   erases the console. A second person had the whole console crash once with
+>   another PS5 game. The cause is not proven yet; 0.41 closes two weak places that may have been it
 > - There are also reports of games that freeze, and a test version with frame generation made a console shut down
-> - It has been tested on **one console, with system software 14.23**, and with **a few games**
+> - It has been tested on **one console, with system software 14.23**, and with **a few games**. Two other people say that it runs on 11.60 and on 14.42
 >
 > **Before you try it:** back up your saved games, and leave [frame generation](#frame-generation-optional) off, as it is by default. It is the least
 > tested part. If your console crashes or shuts down, stop using it with that game and [report it](https://github.com/v0idwalker-ai855/v0idFPS/issues/new/choose).
@@ -97,8 +98,11 @@ You never have to use it. It is **off by default**, it has a tab of its own, and
 - The graphics chip works more, so a very heavy game may draw fewer real pictures than before
 
 **Where it works:** PS4 games up to 1080p that hand over their pictures in the usual way and have some memory left. So far it has been tried in **one**
-real game: 30 drawn and 30 generated. Fast turns of the camera look better since 0.40, with small errors left around the character. The app says so where it is not possible, and it stops
+real game: 30 drawn and 30 generated. Fast turns of the camera look better since 0.40, with traces left around the character. The app says so where it is not possible, and it stops
 by itself if the game gets slower for it.
+
+**When there is no memory left for it** (new in 0.41, experimental, not yet seen working in a real game): v0idFPS notes that, and at the next start the game gets a
+little less memory, so that there is room. If the game closes within a minute of that, it gets all of it back and this is not done again. Save first.
 
 > [!WARNING]
 > **It can switch the console off.** That happened once with a test version, in a PS4 game. The most likely cause is fixed, but not proven to be the only
@@ -130,8 +134,8 @@ by itself if the game gets slower for it.
 | System software | Does it start? | Tested? |
 | --- | --- | --- |
 | **14.23** | Yes | **Yes**, on one console. This is the one it is made on |
-| 14.00 to 14.42, the others | Yes | Not yet. A report about 14.40 says that it runs |
-| 1.00 to 13.60 | Yes, new in 0.39. It says on screen that this version is untested | **Not yet.** It should work the same way. Save your game first |
+| 14.00 to 14.42, the others | Yes | One report says that it works on **14.42**, after a crash the first time. Another says that it runs on 14.40 |
+| 1.00 to 13.60 | Yes, new in 0.39. It says on screen that this version is untested | One report from a PS5 Slim with **11.60**: it works, in one of two PS4 games. The others **not yet**. Save your game first |
 | Above 14.42 | No. It says so on screen and changes nothing | |
 
 You need a PS5 where you **already run homebrew**, with **kstuff** loaded. v0idFPS does not unlock a console.
@@ -150,13 +154,13 @@ Reports are welcome in English and Spanish.
 
 ## Installation
 
-1. Download **`v0idFPS_v0.40.elf`** from the [`update`](update) folder. If you want the version that more people have used, take
+1. Download **`v0idFPS_v0.41.elf`** from the [`update`](update) folder. If you want the version that more people have used, take
    `v0idFPS_v0.22.elf` there. All versions are in [Releases](https://github.com/v0idwalker-ai855/v0idFPS/releases).
 2. Get your console ready for homebrew as you always do, with kstuff loaded.
 3. Send the file to your PS5, in one of these ways:
    - **From a PC or phone:** with any payload sender, to the IP address of your PS5 and port **9021**. On Linux or macOS:
      ```sh
-     nc <PS5 IP> 9021 < v0idFPS_v0.40.elf
+     nc <PS5 IP> 9021 < v0idFPS_v0.41.elf
      ```
    - **From the console:** put it in the payloads folder of your HEN and start it from there.
 4. A notice on the screen says that v0idFPS is installed, and its version.
@@ -169,7 +173,7 @@ PS5 home screen  ›  Media  ›  v0idFPS
 
 The icon stays there, but the payload does not: **send the file again after each restart** of the console.
 
-**Updating:** the app does not offer 0.40 yet, so send this file yourself. For later versions press **Check for updates** in the app. It asks this repository, over HTTPS and only when you press it. The new version is kept in
+**Updating:** the app does not offer 0.41 yet, so send this file yourself. For later versions press **Check for updates** in the app. It asks this repository, over HTTPS and only when you press it. The new version is kept in
 `/data/VoidFPS`, so an older file that you send after a restart starts it instead; to go back, delete `update.txt` there first. Or just send the new
 file: it takes the place of the one that is running.
 
@@ -204,6 +208,7 @@ On one PS5 with system software 14.23, PS4 versions:
 | Unity | Works, from 30 to 60, with smooth movement |
 | An engine of its own | Works, 60 measured in a video capture |
 | Not noted | Works |
+| Unity, a PS5 game | Works, 60 measured, at its normal speed |
 | Another engine of its own | Works, 60 measured for several minutes. Whether everything runs at the right speed is still being checked |
 | A game with its limit in its own code | Stays at 30 by itself. With Frame Gen: 30 drawn + 30 generated |
 
@@ -243,7 +248,7 @@ You need Linux, Python 3 and the [ps5-payload-sdk](https://github.com/ps5-payloa
 older ones do not know 14.23, 14.40 and 14.42.
 
 ```sh
-PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk make     # makes v0idFPS_v0.40.elf
+PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk make     # makes v0idFPS_v0.41.elf
 make check                                    # tests with simulated games, on the PC (needs gcc)
 ```
 
@@ -252,6 +257,8 @@ make check                                    # tests with simulated games, on t
 By **[v0idwalker-ai855](https://github.com/v0idwalker-ai855)**. Thanks to:
 
 - [ViceTuner](https://github.com/HSgod/ViceTuner) by HSgod (GPL-3.0): the Media tile, and how a smallest time step of 1/30 s makes a game run too fast. Its frame generator showed how the PS5 wants such work written
+- [theghostonline](https://github.com/theghostonline1): why a game can freeze at 60, and that waiting for the chip's own word stops it
+- [LPZ-Framegen](https://github.com/Lilpez/LPZ-Framegen) by LPZ (GPL-3.0): how frame generation in PS5 games gets by with a single picture of its own, shows a picture twice and holds the game back
 - **[PrefBar](https://github.com/X1NONs/PrefBar) by X1NONs** (GPL-3.0-or-later): the counter on the TV is a part of it, changed for v0idFPS. Its source and
   everyone it builds on are in [`bar`](bar) and [`bar/CREDITS.md`](bar/CREDITS.md)
 - [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk) by John Törnblom (GPL-3.0-or-later)

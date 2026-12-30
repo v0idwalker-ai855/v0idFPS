@@ -121,7 +121,7 @@ function draw(d){
  const w=g=>g.running?0:1;d.games.sort((a,b)=>w(a)-w(b)||a.name.localeCompare(b.name));
  $("games").innerHTML=d.games.map(g=>{
   const m=(g.engine==2?`<div class="row"><div>${T.sm}<p class="dim">${T.smnote}</p></div>${sw("smooth",g.smooth,g.id,T.sm)}</div>`:"")+"";
-  return `<div class="game ${g.running?"run":""}"><div class="top">${g.icon?`<img src="/icon/${g.id}" alt="" loading="lazy">`:"<i></i>"}<div><b><bdi>${esc(g.name)}</bdi></b><bdi class="dim">${g.id}${g.ver?" · "+esc(g.ver):""}</bdi>${status(g)}${g.slow?`<p class="st warn">${T.slow}</p>`:g.fix?`<p class="st ok">${T.fix}</p>`:""}${g.pt?`<p class="st ${["","ok","warn","warn"][g.pt]}">${T["pt"+g.pt].replace("{v}",`<bdi dir="ltr">${esc(g.ptv)}</bdi>`)}</p>`:""}</div>${sw("on",g.on,g.id,g.name)}</div>
+  return `<div class="game ${g.running?"run":""}"><div class="top">${g.icon?`<img src="/icon/${g.id}" alt="" loading="lazy">`:"<i></i>"}<div><b><bdi>${esc(g.name)}</bdi></b><bdi class="dim">${g.id}${g.ver?" · "+esc(g.ver):""}</bdi>${status(g)}${g.slow?`<p class="st warn">${(g.slow>1?T.frz:T.slow)}</p>`:g.fix?`<p class="st ok">${T.fix}</p>`:""}${g.pt?`<p class="st ${["","ok","warn","warn"][g.pt]}">${T["pt"+g.pt].replace("{v}",`<bdi dir="ltr">${esc(g.ptv)}</bdi>`)}</p>`:""}</div>${sw("on",g.on,g.id,g.name)}</div>
 ${g.running&&g.own?`<p class="note">${T.still}</p>`:!g.engine&&g.running&&g.state==2?`<p class="note">${T.fast}</p>`:""}${m?`<details data-d="${g.id}" ${open.has(g.id)?"open":""}><summary>${T.more}</summary>${m}</details>`:""}</div>`}).join("")||`<p class="dim">${T.none}</p>`;
  /* games of an engine nobody knows have two: as on a normal PS4 or a TV of 1080 lines, or as they are */
  const two=g=>g.met&&!g.engine,resopt=g=>two(g)?[75,100]:g.engine||!g.met?RES:[];

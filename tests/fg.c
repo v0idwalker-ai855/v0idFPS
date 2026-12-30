@@ -22,7 +22,7 @@ static rgb_t pic[2][H][W], want[H][W], out[H][W], mix[H][W], last[H][W], lastw[H
 #ifndef OLD
 #define BW ((W + 15) / 16)
 #define BH ((H + 15) / 16)
-#define WORDS ((BW * 18 + 2) * BH + 400)     /* as cells_of() in src/watch.c */
+#define WORDS ((BW * 23 + 2) * BH + 400)     /* as cells_of() in src/watch.c */
 typedef struct { unsigned a, b, c; } tri_t; typedef struct { unsigned a, b, c, d; } four_t;
 static unsigned mem[WORDS]; static int top;
 static unsigned *word(int i) { if(i < 0 || i >= WORDS) { printf("outside: %d\n", i); exit(1); } if(i > top) top = i; return mem + i; }
@@ -59,9 +59,9 @@ static int make(void) {
   BLOCKS own(0, x, y);
   BLOCKS world(0, x, y);
   for(int i = 0; i < 64; i++) guess(0, i);
+  BLOCKS share(0, x, y, AT_B, AT_S);
   BLOCKS closer(0, x, y);
   for(int y = 0; y < BH * 2; y++) for(int x = 0; x < BW * 2; x++) apart(0, x, y);
-  BLOCKS calm(0, x, y);
   int cut = another(0);
   for(int y = 0; y < H; y++) for(int x = 0; x < W; x++) out[y][x] = cut ? pic[1][y][x] : between(0, x, y, x >> 3, y >> 3);
   return cut;

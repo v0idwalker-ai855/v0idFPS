@@ -1,0 +1,15 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+#pragma once
+#include <stddef.h>
+#include <stdint.h>
+/* The libraries of a running game, from the system's own list. */
+typedef int kread_t(uint64_t at, void *to, size_t n);            /* 0 = read */
+typedef struct { uint64_t obj, handle, base, size; char name[64]; void *sym; uint64_t symn; char *str; uint64_t strn; int bad; } kmod_t;
+#define KMODS 512
+typedef struct { int pid, n; uint64_t first, when; kmod_t m[KMODS]; } kmods_t;
+void kmods_forget(kmods_t *k);
+/* Goes through the list that begins at *head. Leaves what was known if anything looks wrong. 0 = done */
+int kmods_walk(kmods_t *k, uint64_t head, kread_t *rd);
+const kmod_t *kmods_find(const kmods_t *k, const char *name);
+uint64_t kmods_symbol(kmods_t *k, const char *lib, const char *nid, kread_t *rd);
+int kmods_kernel(uint64_t a, size_t n);                          /* may be an address of the system's */

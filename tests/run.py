@@ -2,10 +2,10 @@
 """Runs the real program against pretend games (real processes) on Linux."""
 import json, os, re, shutil, struct, subprocess, sys, tempfile, time, urllib.request
 here = os.path.dirname(os.path.abspath(__file__)); src = here + '/../src'
-tmp = tempfile.mkdtemp(); PORT = '18614'
+tmp = tempfile.mkdtemp(); PORT = '18971'
 san = ['-fsanitize=address,undefined', '-fno-sanitize-recover=all']
 subprocess.check_call(['gcc', '-g', '-O1', '-Wall', '-Wextra', '-Wno-format-truncation', *san, '-I' + src, '-I' + src + '/../bar/include', '-D_GNU_SOURCE', '-o', tmp + '/vf',
-    *[f'{src}/{f}.c' for f in ('main', 'watch', 'unity', 'icall', 'unreal', 'clock', 'update', 'bar', 'patch', 'fg5', 'titles', 'assets', 'notices')], here + '/plat_host.c', '-lpthread', '-lm'])
+    *[f'{src}/{f}.c' for f in ('main', 'watch', 'unity', 'icall', 'unreal', 'clock', 'update', 'bar', 'patch', 'fg5', 'room', 'frostbite', 'titles', 'assets', 'notices')], here + '/plat_host.c', '-lpthread', '-lm'])
 subprocess.check_call(['gcc', '-O0', '-w', '-no-pie', '-o', tmp + '/game', here + '/fake_game.c', '-lm'])
 bad = 0
 def check(name, ok, info=''):
@@ -41,6 +41,21 @@ class Game:
     def ask(s, c): s.p.stdin.write(c + '\n'); s.p.stdin.flush(); return s.p.stdout.readline().strip()
     def close(s): s.p.stdin.close(); s.p.wait()
 
+# a game that can freeze above 30: keeps its limit, and once its owner wants it without, its lists are kept in order
+_log = lambda: open(c.root + '/log').read()
+def _until(f, t):
+    e = time.time() + t
+    while time.time() < e and not f(): time.sleep(.1)
+    return bool(f())
+c = Con(games=[('CUSA08519', 'R', '01.32')]); c.set('open', 1); g = Game(c, 'CUSA08519', 'none', 'F!'); time.sleep(4); r = [int(x) for x in g.ask('!').split()]
+check('a game that can freeze above 30: keeps its limit, its lists are left alone', c.game('CUSA08519')['slow'] == 2 and r[1] > 50 and r[2:] == [0, 1], (r, c.game('CUSA08519')))
+c.set('on', 0, 'CUSA08519'); c.set('on', 1, 'CUSA08519'); ok = _until(lambda: 'kept in order' in _log(), 20); g.ask('!'); time.sleep(4); r = [int(x) for x in g.ask('!').split()]
+check('... off and on: without its limit, and never too early any more', ok and r[0] > 100 and r[1] <= 1 and r[2:] == [0, 0], (r, _log()))
+c.set('on', 0, 'CUSA08519'); time.sleep(1.5); g.ask('!'); time.sleep(1); r = [int(x) for x in g.ask('!').split()]; check('... off: its own way again', r[1] > 10 and r[2:] == [0, 1], r)
+c.set('on', 1, 'CUSA08519'); time.sleep(1.5); g.ask('!'); time.sleep(1); r = [int(x) for x in g.ask('!').split()]; check('... on: in order again', r[0] > 20 and r[1] <= 1 and r[2:] == [0, 0], (r, _log())); c.stop()
+r = [int(x) for x in g.ask('!').split()]; check('... the end of the program: its import is back', r[2:] == [0, 1], r); g.close()
+c = Con(keep=c.root); c.set('open', 1); g = Game(c, 'CUSA08519', 'none', 'F!%'); ok = _until(lambda: 'given up on 3: off' in _log(), 30); g.ask('!'); time.sleep(1); r = [int(x) for x in g.ask('!').split()]
+check('... lists of another kind: three times half a second, then no more waiting', ok and r[0] > 50, (r, _log())); g.close(); c.stop()
 c = Con(games=[('PPSA10001', 'Jeu "é" \\ 1', '01.000.000')])
 g = Game(c, 'PPSA10001', 'ue'); check('nothing is touched before the app is opened', g.first['rate'] == 1, g.first); g.close()
 base_text = g.first['text']
@@ -158,7 +173,7 @@ c = Con(games=[('CUSA10070', 'Fg', '01.00')]); c.set('open', 1); c.set('fg', 1, 
 c = Con(games=[('CUSA10070', 'Fg', '01.00')]); c.set('open', 1); c.set('fg', 1, 'CUSA10070'); time.sleep(.6); g = Game(c, 'CUSA10070', 'none', 'FP6y'); wait(lambda: S()['fgs'] == 2, 60); time.sleep(1.5); Q(); time.sleep(5); r = Q(); check("... the TV takes one of the game's only at the third try: the game does not hear of it", r[0] <= 1 and r[1] > 110 and r[2:] == [0, 0], (r, L()[-600:])); g.close(); c.stop()
 c = Con(games=[('CUSA10070', 'Fg', '01.00')]); c.set('open', 1); c.set('fg', 1, 'CUSA10070'); time.sleep(.6); g = Game(c, 'CUSA10070', 'none', 'FP6x'); wait(lambda: S()['fgs'] == 2, 60); time.sleep(1.5); Q(); time.sleep(8); r = Q(); check("... the TV refuses one of the game's: the chip never waits for ours before another has taken it off", r[1] > 120 and r[2:] == [0, 0], (r, L()[-600:])); g.close(); c.stop()
 # pictures of 3840 x 2160, as many PS4 games have them on this console: at the next start as on a normal PS4
-c = Con(games=[('CUSA10073', 'Big', '01.00'), ('CUSA10074', 'Bigger', '01.00'), ('CUSA10075', 'Mute', '01.00')]); c.set('open', 1); cfg = lambda: open(c.root + '/data/VoidFPS/config.txt').read(); W = lambda: g.ask('z').split()[3]
+c = Con(games=[('CUSA10073', 'Big', '01.00'), ('CUSA10074', 'Bigger', '01.00'), ('CUSA10075', 'Mute', '01.00'), ('CUSA10076', 'Full', '01.00'), ('CUSA10077', 'Frost', '01.00'), ('CUSA10078', 'Other', '01.00')]); c.set('open', 1); cfg = lambda: open(c.root + '/data/VoidFPS/config.txt').read(); W = lambda: g.ask('z').split()[3]
 def big(tid, fl): global S; S = lambda: c.game(tid); return Game(c, tid, 'none', fl)
 c.set('fg', 1, 'CUSA10073'); c.set('fg', 1, 'CUSA10074'); c.set('fg', 1, 'CUSA10075'); time.sleep(.6)
 g = big('CUSA10073', 'FP6Xg'); check('pictures too big: nothing is taken from the game, at the next start', wait(lambda: S()['fgs'] == 4, 40) and W() == '1' and 'base CUSA10073 1' in cfg() and '3840 x 2160, too big' in L() and 'memory free' not in L() and (Q(), time.sleep(1), Q())[2][1:] == [0, 0, 0], (S(), L())); g.close(); time.sleep(1.5)
@@ -167,6 +182,14 @@ c.set('fg', 0, 'CUSA10073'); time.sleep(.6); g = big('CUSA10073', 'FP6Xg'); time
 g = big('CUSA10074', 'FP6Xgi'); wait(lambda: S()['fgs'] == 4, 40); g.close(); time.sleep(1.5); g = big('CUSA10074', 'FP6Xgi'); check('... one that has them big all the same: said, and not told that again', wait(lambda: S()['fgs'] == 3, 40) and W() == '0' and 'although it was told' in L() and 'base CUSA10074 2' in cfg(), (S(), L())); g.close(); time.sleep(1.5)
 g = big('CUSA10074', 'FP6Xgi'); check('... nor at any later start', wait(lambda: S()['fgs'] == 3, 40) and W() == '1' and 'did not change that' in L(), (S(), L())); g.close(); time.sleep(1.5)
 g = big('CUSA10075', 'FP6gi'); check('... one that does not ask which PS4 it runs on: said', wait(lambda: S()['fgs'] == 3, 40) and 'does not ask which PS4' in L(), (S(), L())); g.close(); time.sleep(1.5)
+# no memory left for ours: a game that asks how much there is hears of less at its next start
+def less(tid, fl): global S; S = lambda: c.game(tid); return Game(c, tid, 'none', fl)
+c.set('fg', 1, 'CUSA10076'); time.sleep(.6); g = less('CUSA10076', 'FP6o'); check('PS4 game without memory for ours: at the next start', wait(lambda: S()['fgs'] == 4, 60) and 'asks how much memory there is' in L() and 'room CUSA10076 1 2' in cfg(), (S(), L())); g.close(); time.sleep(1.5)
+g = less('CUSA10076', 'FP6o'); check('... then there is some', wait(lambda: S()['fgs'] == 2 and S()['gen'] >= 25, 60) and 'is told that there are' in L() and 'room CUSA10076 2 2' in cfg(), (S(), L())); Q(); time.sleep(2); r = Q(); check('... right ones, in order', r[0] <= 1 and r[1] > 45 and r[2:] == [0, 0], r); g.close(); time.sleep(1.5)
+# a limit in the game's own code: what Frostbite says about it goes into the log, nothing else happens
+for fl, what in (('F4@', 'MaxSimFps at 36 and ForceSimRate at 48'), ('F4$', 'not described as expected')):
+    g = less('CUSA10077', fl); check('a limit inside, names of the Frostbite engine: ' + what, wait(lambda: what in L(), 60) and (fl[-1] == '$' or wait(lambda: '1 objects with both at 30' in L() and 'both 30 at' in L(), 20)), (S(), L())); g.close(); time.sleep(1.5)
+g = less('CUSA10078', 'F4'); check('... another engine: no sign of it', wait(lambda: 'no sign of the Frostbite' in L(), 60), (S(), L())); g.close(); time.sleep(1.5)
 # wanted, not there, and nothing else to say: why, within a minute
 g = big('CUSA10075', 'FP60'); check('a game that has 60 by itself: said why there are none', wait(lambda: 'by itself, they are for 36 or less' in L(), 60), (S(), L())); g.close(); time.sleep(1.5); c.set('active', 0); c.set('on', 0, 'CUSA10075')
 g = big('CUSA10075', 'FP6'); check('... one that has its limit: the same', wait(lambda: 'v0idFPS is off for this game' in L(), 60), (S(), L())); g.close(); c.stop()
@@ -182,9 +205,9 @@ c = Con(games=[('PPSA38500', 'Known', '01.00'), ('PPSA10031', 'Five', '01.00')])
 G = lambda: c.game('PPSA38500'); g = Game(c, 'PPSA38500', 'none', 'F'); time.sleep(3); check('a game known to go too fast keeps its limit', G()['slow'] == 1 and g.ask('r').split()[0] == '1', (G(), g.ask('r'))); c.set('on', 1, 'PPSA38500'); check('... until its owner wants it otherwise', wait(lambda: g.ask('r').split()[0] == '0', 8) and G()['slow'] == 0, (G(), g.ask('r'))); g.close(); c.stop(); check('... which is kept', 'ran PPSA38500' in open(c.root + '/data/VoidFPS/config.txt').read())
 # new versions
 import hashlib, socket, threading
-os.environ.update(VF_LOADER='18963', VF_GOOD='1', VF_TILE='2'); got = []
+os.environ.update(VF_LOADER='18972', VF_GOOD='1', VF_TILE='2'); got = []
 def loader():
-    s = socket.create_server(('127.0.0.1', 18963))
+    s = socket.create_server(('127.0.0.1', 18972))
     while True:
         k, _ = s.accept(); b = b''
         while d := k.recv(65536): b += d

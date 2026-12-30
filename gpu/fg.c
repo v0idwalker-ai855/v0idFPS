@@ -48,7 +48,8 @@ FN four_t four(v4i mem, int i) { v4i v = buf_4(mem, i * 4, 0, 0); four_t t = {(u
 #include "fg_core.h"
 #define OPEN tab_t t = (tab_t)tab; v8i t0 = t->old, t1 = t->new_; v4i mem = t->mem; int BW = (t->w + 15) >> 4, BH = (t->h + 15) >> 4, W = t->w, H = t->h, x = gx * 8 + tx, y = gy * 8 + ty; (void)arg; (void)t0; (void)t1
 #define PROG(n) void main_##n(unsigned long tab, int arg, int gx, int gy, int tx, int ty) { OPEN; if(x >= BW || y >= BH) return; n(PASS, x, y); }
-PROG(shrink) PROG(coarse) PROG(own) PROG(world) PROG(closer) PROG(calm)
+PROG(shrink) PROG(coarse) PROG(own) PROG(world) PROG(closer)
+void main_share(unsigned long tab, int arg, int gx, int gy, int tx, int ty) { OPEN; if(x >= BW || y >= BH) return; share(PASS, x, y, AT_B, AT_S); }
 void main_sweep(unsigned long tab, int arg, int gx, int gy, int tx, int ty) { OPEN; (void)x; (void)y; sweep(PASS, gx * 64 + ty * 8 + tx); }
 void main_camera(unsigned long tab, int arg, int gx, int gy, int tx, int ty) { OPEN; (void)x; (void)y; guess(PASS, ty * 8 + tx); }
 void main_apart(unsigned long tab, int arg, int gx, int gy, int tx, int ty) { OPEN; if(x >= BW * 2 || y >= BH * 2) return; apart(PASS, x, y); }

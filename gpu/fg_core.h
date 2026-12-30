@@ -1,13 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * A picture between two pictures, made from nothing but these two.
- *   G  how the world moves: smooth, one way for each 16 x 16 block, found on
- *      small pictures first, then closer and closer
+ *   G  how the world moves, one way for each 16 x 16 block, only to find C
  *   C  how the camera moves: one rule for all of the picture, from the ways that fit.
- *      It says where to look, and it is the way where G is not sure
- *   F  what moves in another way or stands still on top: an arm, a line of text.
- *      Looked for from the newer picture: whatever G does not explain there is
- *      searched in the old one, then put where it is half way. So nothing that is
- *      in both pictures can be missing in ours
+ *      It says where to look, and whether this is another scene
+ *   S  where each block of the newer picture came from, shared with those around
+ *      it. Every pixel takes the way between those of four blocks: things bend
+ *      along, and nothing is torn at an edge. This is what the picture is made of
+ *   F  numbers and lines on top: what stands still while the world goes on below
  * The same lines run on the graphics chip (fg.c) and in the test (tests/fg.c).
  * Needs: TEX(which,x,y) a colour, smooth between pixels (+.5 is the middle of
  * one); GET, GET3, PUT, PUT2, TOP the memory in words, SAD and ALIGN for four
@@ -36,7 +35,9 @@ FN int way_y(unsigned w) { return (int)(w << 8) >> 20; }
 #define AT_B (AT_COARSE + NB)              /* from the newer picture's blocks */
 #define AT_G(r) (AT_B + NB + (r) * NB)
 #define AT_F (AT_G(2))                     /* one for each 8 x 8 cell */
-#define AT_CUT (AT_F + 4 * NB)
+#define AT_S (AT_F + 4 * NB)               /* once more from the newer picture's blocks, with what is around them */
+#define AT_H (AT_S + NB)                   /* one for each 8 x 8 cell: for how long something on top has stood still there */
+#define AT_CUT (AT_H + 4 * NB)
 #define AT_LAST (AT_CUT + 1)               /* the camera of the picture before: how good, then six numbers */
 #define AT_START (AT_LAST + 7)             /* where to start looking: which of 512 */
 #define AT_C (AT_START + 1)                /* which of 64 tries is the best one; six numbers each */
@@ -144,9 +145,11 @@ FN unsigned unlike(ARGS, int ax, int ay, int bx, int by) {
 }
 FN int nb_at(ARGS, int bx, int by, int i, int j) { return clampi(by + j, BH - 1) * BW + clampi(bx + i, BW - 1); }
 
-/* 3: a block of the newer picture, in steps of 4 pixels: what it is itself */
+/* 4: a block of the newer picture, in steps of 4 pixels: what it is itself */
+/* where between two steps it fits best, from how unlike both sides are */
+FN int between_steps(unsigned l, unsigned m, unsigned r) { int d = (int)(l > r ? l : r) - (int)m; return limit((float)((int)l - (int)r) * 16 * PART((float)(d < 1 ? 1 : d)), 16); }
 FN void own(ARGS, int bx, int by) {
-  int x = bx * 4 - 2, y = by * 4 - 2, kx = 0, ky = 0, ox = 0, oy = 0; unsigned best = ~0u;
+  int x = bx * 4 - 2, y = by * 4 - 2, kx = 0, ky = 0, ox = 0, oy = 0; unsigned best = ~0u, side[4] = {0, 0, 0, 0};
   unsigned was = GET(AT_B + by * BW + bx);
   SMALL for(int k = 0; k < 33; k++) {         /* as before, as around it, all but still, for who is followed when the camera turns fast; then closer twice */
     int dx = 0, dy = 0; unsigned more = 30;
@@ -154,12 +157,27 @@ FN void own(ARGS, int bx, int by) {
     else if(k < 7) { dx = clampi((way_x(was) >> 5) + 40, 80) - 40; dy = clampi((way_y(was) >> 5) + 28, 56) - 28; }
     else if(k < 16) { dx = ((k - 7) % 3 - 1) * 4; dy = ((k - 7) / 3 - 1) * 4; more = k == 11 ? 0 : 30; }
     else { int i = k < 25 ? k - 16 : k - 24, s = k < 25 ? 2 : 1; if(k == 16 || k == 25) { ox = kx; oy = ky; } dx = ox + (i % 3 - 1) * s; dy = oy + (i / 3 - 1) * s; more = 0; }
-    unsigned e = unlike(PASS, x - dx, y - dy, x, y) + more; int less = e < best; best = less ? e : best; kx = less ? dx : kx; ky = less ? dy : ky;
+    unsigned e = unlike(PASS, x - dx, y - dy, x, y) + more; side[0] = k == 28 ? e : side[0]; side[1] = k == 30 ? e : side[1]; side[2] = k == 26 ? e : side[2]; side[3] = k == 32 ? e : side[3]; int less = e < best; best = less ? e : best; kx = less ? dx : kx; ky = less ? dy : ky;
   }
-  PUT(AT_B + by * BW + bx, way(kx * 32, ky * 32, 0));
+  int hx = kx * 32, hy = ky * 32;
+  if(kx == ox && ky == oy) { hx += between_steps(side[0], best, side[1]); hy += between_steps(side[2], best, side[3]); }
+  PUT(AT_B + by * BW + bx, way(hx, hy, 0));
 }
 
-/* 4: a block of the picture in between, in steps of 4 pixels: how the world moves there. Of the ways around it
+/* a block asks those around it: the way that fits here too and that more of them share */
+FN void share(ARGS, int bx, int by, int from, int to) {
+  int x = bx * 4 - 2, y = by * 4 - 2, nx[9], ny[9], kx = 0, ky = 0, fx = 0, fy = 0; unsigned best = ~0u; camera_t c = started(PASS); spot_t g = seen(c, MIDX(bx), MIDY(by));
+  SMALL for(int k = 0; k < 9; k++) { unsigned w = GET(from + nb_at(PASS, bx, by, k % 3 - 1, k / 3 - 1)); nx[k] = way_x(w); ny[k] = way_y(w); }
+  SMALL for(int k = 0; k < 11; k++) {
+    int hx = k < 9 ? nx[k] : k < 10 ? limit(g.x * 16, 1600) : 0, hy = k < 9 ? ny[k] : k < 10 ? limit(g.y * 16, 900) : 0, dx = (hx + 16) >> 5, dy = (hy + 16) >> 5; unsigned e = 0;
+    SMALL for(int i = 0; i < 9; i++) { int f = (absi(hx - nx[i]) + absi(hy - ny[i])) >> 2; e += (unsigned)(f > 64 ? 64 : f); }
+    e = (e * 3) + unlike(PASS, x - dx, y - dy, x, y); int less = e < best; best = less ? e : best; kx = less ? dx : kx; ky = less ? dy : ky; fx = less ? hx : fx; fy = less ? hy : fy;
+  }
+  unsigned m = unlike(PASS, x - kx, y - ky, x, y); int hx = kx * 32 + between_steps(unlike(PASS, x - kx + 1, y - ky, x, y), m, unlike(PASS, x - kx - 1, y - ky, x, y)), hy = ky * 32 + between_steps(unlike(PASS, x - kx, y - ky + 1, x, y), m, unlike(PASS, x - kx, y - ky - 1, x, y));
+  PUT(to + by * BW + bx, way(hx, hy, 0));
+}
+
+/* 5: a block of the picture in between, in steps of 4 pixels: how the world moves there. Of the ways around it
  * the one that fits best and that the others share */
 FN void world(ARGS, int bx, int by) {
   int x = bx * 4 - 2, y = by * 4 - 2, nx[9], ny[9], kx = 0, ky = 0, ox = 0, oy = 0; unsigned best = ~0u;
@@ -185,7 +203,7 @@ FN void world(ARGS, int bx, int by) {
   PUT(AT_G(0) + by * BW + bx, way(hx, hy, clear));
 }
 
-/* 5: the camera. 64 tries, each from the way of one block; then closer from there, what is too far off counts less
+/* 6: the camera. 64 tries, each from the way of one block; then closer from there, what is too far off counts less
  * and less. Whichever explains the most of what can be seen clearly */
 FN void guess(ARGS, int n) {
   camera_t c = {0, 0, 0, 0, 0, 0, 0}; float good = 0, all = 1;
@@ -207,47 +225,42 @@ FN void guess(ARGS, int n) {
   look_t r = looks(PASS, c); TOP(AT_C, (unsigned)clampi((int)(good * PART(all) * 100) + (int)((float)r.good * PART((float)r.k) * 900) + (r.k < 12 ? 900 : 0), 1000) << 6 | (unsigned)n);
 }
 
-/* 6: the same on the real pictures, to 1/4 of a pixel, and how sure that is */
+/* 7: the middle one of the nine ways around, or the camera's if that fits better on the real pictures, and how sure that is */
 #define CAP .06f
 typedef struct { float e, s, q; } fit_t;     /* how unlike; the sum of the brightnesses and of their squares */
 FN fit_t fit(ARGS, float x, float y, int hx, int hy) {
   fit_t r = {0, 0, 0}; float dx = (float)hx * (1 / 16.f), dy = (float)hy * (1 / 16.f);
   SMALL for(int j = 0; j < 4; j++) for(int i = 0; i < 4; i++) {
-    float px = x - 9 + (float)i * 6, py = y - 9 + (float)j * 6, b = lum(TEX(1, px + dx, py + dy)), d = absf(lum(TEX(0, px - dx, py - dy)) - b);
+    float px = x - 9 + (float)i * 6, py = y - 9 + (float)j * 6, b = lum(TEX(1, px, py)), d = absf(lum(TEX(0, px - 2 * dx, py - 2 * dy)) - b);
     r.e += d < CAP ? d : CAP; r.s += b; r.q += b * b;
   }
   return r;
 }
+FN int low(int a, int b) { return a < b ? a : b; }
+FN int high(int a, int b) { return a > b ? a : b; }
+FN int mid(int a, int b, int c) { return high(low(a, b), low(high(a, b), c)); }
+/* the middle one of nine */
+FN int nine(const int *v) {
+  int l = high(high(low(low(v[0], v[1]), v[2]), low(low(v[3], v[4]), v[5])), low(low(v[6], v[7]), v[8])), h = low(low(high(high(v[0], v[1]), v[2]), high(high(v[3], v[4]), v[5])), high(high(v[6], v[7]), v[8]));
+  return mid(l, mid(mid(v[0], v[1], v[2]), mid(v[3], v[4], v[5]), mid(v[6], v[7], v[8])), h);
+}
 FN void closer(ARGS, int bx, int by) {
-  float x = (float)(bx * 16 + 8), y = (float)(by * 16 + 8), best = 1e9f, rough = 0; int hx = 0, hy = 0, ox = 0, oy = 0, nx[9], ny[9], cx = 0, cy = 0; camera_t c = camera(PASS);
+  float x = (float)(bx * 16 + 8), y = (float)(by * 16 + 8), best = 1e9f, rough = 0; int hx = 0, hy = 0, nx[9], ny[9], cx = 0, cy = 0; camera_t c = camera(PASS);
   if(c.ok) { spot_t g = seen(c, MIDX(bx), MIDY(by)); cx = limit(g.x * 16, 1900); cy = limit(g.y * 16, 1000); }
-  SMALL for(int k = 0; k < 9; k++) { unsigned w = GET(AT_G(0) + nb_at(PASS, bx, by, k % 3 - 1, k / 3 - 1)); nx[k] = way_x(w); ny[k] = way_y(w); }
-  SMALL for(int k = 0; k < 6; k++) {
-    int dx = nx[4], dy = ny[4]; float more = 0;
-    if(k == 1) { dx = cx; dy = cy; more = c.ok ? -.03f : 9; }
-    else if(k > 1) { int i = (k - 2) & 3, s = 6; if(!i) { ox = hx; oy = hy; } dx = ox + (i == 0 ? -s : i == 1 ? s : 0); dy = oy + (i == 2 ? -s : i == 3 ? s : 0); }
-    fit_t r = fit(PASS, x, y, dx, dy); float e = r.e + more, v = r.q * 16 - r.s * r.s; int less = e < best; best = less ? e : best; rough = less ? v : rough; hx = less ? dx : hx; hy = less ? dy : hy;
+  SMALL for(int k = 0; k < 9; k++) { unsigned w = GET(AT_S + nb_at(PASS, bx, by, k % 3 - 1, k / 3 - 1)); nx[k] = way_x(w); ny[k] = way_y(w); }
+  int mx = nine(nx), my = nine(ny);
+  SMALL for(int k = 0; k < 2; k++) {
+    int dx = k ? cx : mx, dy = k ? cy : my;
+    fit_t r = fit(PASS, x, y, dx, dy); float e = r.e + (k ? c.ok ? 0 : 9 : 0), v = r.q * 16 - r.s * r.s; int less = e < best; best = less ? e : best; rough = less ? v : rough; hx = less ? dx : hx; hy = less ? dy : hy;
   }
   /* what is left must be little for how much there is to see, and three around it must go the same way. Quick to doubt, slow to trust again: that must not change to and fro */
   int same = 0, off = absi(hx - cx) + absi(hy - cy); SMALL for(int i = 0; i < 9; i++) same += absi(hx - nx[i]) + absi(hy - ny[i]) < 48;
   if(c.ok && off < 24) same = 9;
   int sure = (int)(unit((float)(same - 2) * .34f) * unit(2.5f - 5 * best * PART(ROOT(rough > 0 ? rough : 0) + .5f)) * 255), was = (int)(GET(AT_G(1) + by * BW + bx) >> 24) + 90; sure = sure < was ? sure : was > 255 ? 255 : was;
-  /* not sure: then it goes with the camera, unless it looks more like something that stays where it is on the TV */
-  if(c.ok && sure < 200) {
-    int qx = bx * 4 - 2, qy = by * 4 - 2, kx = limit((float)cx * (1 / 32.f), 60), ky = limit((float)cy * (1 / 32.f), 32), x0 = qx - (kx >> 1), y0 = qy - (ky >> 1), x1 = x0 + kx, y1 = y0 + ky;
-    int out = x0 < 0 || x1 < 0 || x0 > BW * 4 - 8 || x1 > BW * 4 - 8 || y0 < 0 || y1 < 0 || y0 > BH * 4 - 8 || y1 > BH * 4 - 8;
-    unsigned o = GET(AT_B + by * BW + bx), still = ~0u, with = 0; int wx = way_x(o) >> 5, wy = way_y(o) >> 5;
-    if(absi(wx - kx) + absi(wy - ky) < 6 || absi(wx) + absi(wy) > 8) wx = wy = 0;                    /* or like somebody who is followed */
-    SMALL for(int k = 0; k < 3; k++) {
-      int dx = k == 1 ? wx : 0, dy = k == 1 ? wy : 0; unsigned e = unlike(PASS, k > 1 ? x0 : qx - (dx >> 1), k > 1 ? y0 : qy - (dy >> 1), k > 1 ? x1 : qx + dx - (dx >> 1), k > 1 ? y1 : qy + dy - (dy >> 1));
-      if(k > 1) with = e; else still = e < still ? e : still;
-    }
-    if(out ? still > 128 : with * 10 < still * 9 + 640) { hx = cx; hy = cy; sure = 255; }
-  }
   PUT(AT_G(1) + by * BW + bx, way(hx, hy, sure));
 }
 
-/* 7: what the world does not explain in a cell of the newer picture. If it is found in the old one it is put half way */
+/* 8: numbers and lines on top. Each cell remembers for how long something has stood still in it while the camera moved */
 typedef struct { float e; int off, still; } lone_t;       /* how unlike; which of the 16 looks are far off, and which fit exactly */
 FN lone_t lone(ARGS, const float *b, float x, float y, float dx, float dy) {
   lone_t r = {0, 0, 0}; float m = 0;
@@ -255,43 +268,25 @@ FN lone_t lone(ARGS, const float *b, float x, float y, float dx, float dy) {
   r.e = r.e * (1 / 16.f) + m * .25f; return r;
 }
 FN void apart(ARGS, int cx, int cy) {
-  float x = (float)(cx * 8), y = (float)(cy * 8), b[16]; int was = 0; int bx = cx >> 1, by = cy >> 1;
-  unsigned g = GET(AT_G(1) + by * BW + bx); g = GET(AT_G(1) + clampi((cy * 8 + 4 - (way_y(g) >> 4)) >> 4, BH - 1) * BW + clampi((cx * 8 + 4 - (way_x(g) >> 4)) >> 4, BW - 1));
-  int most = 16; unsigned own = g;            /* where two worlds meet: what the other one does not explain */
-  for(int k = 0; k < 8; k++) { int d = k & 4 ? 3 : 1; unsigned o = GET(AT_G(1) + nb_at(PASS, bx, by, k & 2 ? 0 : k & 1 ? d : -d, k & 2 ? k & 1 ? d : -d : 0)); int f = absi(way_x(o) - way_x(own)) + absi(way_y(o) - way_y(own)), more = f > most; most = more ? f : most; g = more ? o : g; }
+  float x = (float)(cx * 8), y = (float)(cy * 8), b[16]; int bx = cx >> 1, by = cy >> 1;
+  unsigned g = GET(AT_G(1) + by * BW + bx); 
   for(int j = 0; j < 4; j++) for(int i = 0; i < 4; i++) b[j * 4 + i] = lum(TEX(1, x + (float)(i * 2 + 1), y + (float)(j * 2 + 1)));
-  int gx = way_x(g), gy = way_y(g), hx = gx, hy = gy, ox = 0, oy = 0; float rest = 0, best = 1e9f;
-  SMALL for(int k = -1; k < 15; k++) {                       /* as the world, standing still, as the blocks around it, and closer from there */
-    int dx = gx, dy = gy;
-    if(k == 0) dx = dy = 0; else if(k == 6) { dx = way_x(own); dy = way_y(own); } else if(k > 0 && k < 6) { unsigned w = GET(AT_B + nb_at(PASS, bx, by, k == 1 ? -1 : k == 2, k == 3 ? -1 : k == 4)); dx = way_x(w); dy = way_y(w); }
-    else if(k > 6) { int i = (k - 7) & 3, s = 16 >> ((k - 7) >> 2); if(k == 7 && !(hx | hy)) break; if(!i) { ox = hx; oy = hy; } dx = ox + (i == 0 ? -s : i == 1 ? s : 0); dy = oy + (i == 2 ? -s : i == 3 ? s : 0); }
-    lone_t r = lone(PASS, b, x, y, (float)dx * .125f, (float)dy * .125f); float e = r.e; if(k < 0) { rest = e; if(rest < .03f) return; was = r.off; continue; }
-    if(!k && BITS16(was & r.still) > 1 && BITS16(was & r.still) * 2 >= BITS16(was)) { hx = hy = 0; best = e < rest * .5f ? e : rest * .5f; break; }          /* half of what the world does not explain stands still: a thin line or a letter on top of it */
-    e += k > 0 && k < 7 ? .012f : 0; int less = e < best; best = less ? e : best; hx = less ? dx : hx; hy = less ? dy : hy;
+  /* a line or a letter on top: half of what the world does not explain stands still, picture after picture */
+  int here = AT_H + cy * BW * 2 + cx, held = (int)(GET(here) & 15), gx = way_x(g), gy = way_y(g), was = 0, on = 0; camera_t c = camera(PASS);
+  if(c.ok) { spot_t s = seen(c, MIDX(bx), MIDY(by)); gx = limit(s.x * 16, 1900); gy = limit(s.y * 16, 1000); }
+  if(absi(gx) + absi(gy) < 32) on = -1;                      /* the world stands still as well: nothing to learn */
+  else SMALL for(int k = 0; k < 2; k++) {
+    lone_t r = lone(PASS, b, x, y, k ? 0 : (float)gx * .125f, k ? 0 : (float)gy * .125f);
+    if(!k) { if(r.e < .03f) { on = -1; break; } was = r.off; } else on = BITS16(was & r.still) > 1 && BITS16(was & r.still) * 2 >= BITS16(was);
   }
-  if(absi(gx) + absi(gy) > 320 && absi(hx) + absi(hy) > 384 && best > rest * .3f) return;          /* a fast turn: only what is followed, or what fits really well */
-  if(best > rest * .6f || absi(hx - gx) + absi(hy - gy) < 6) return;
-  /* there, and where the world would be taken from below it in either picture. What stands still is in front of
-   * all and comes first, then those places of it, then the same for what goes its own way, last what only goes
-   * with one of two worlds */
-  int gain = clampi((int)((rest - best) * 200), 63), plain = (hx | hy) && absi(hx - way_x(own)) + absi(hy - way_y(own)) < 32;
-  SMALL for(int k = 0; k < (plain ? 1 : 3); k++) {
-    int px = cx * 8 - ((k == 1 ? gx : k == 2 ? 2 * hx - gx : hx) >> 4), py = cy * 8 - ((k == 1 ? gy : k == 2 ? 2 * hy - gy : hy) >> 4); unsigned v = (unsigned)(plain ? 1 + (gain >> 2) : (k ? 32 : 96) + (hx | hy ? 0 : k ? 64 : 96) + gain) << 24 | way(hx, hy, 0);
+  if(on >= 0) { held = on ? held + 4 : held - 1; held = held < 0 ? 0 : held > 15 ? 15 : held; PUT(here, (unsigned)held); }
+  if(held < 6 || absi(gx) + absi(gy) < 32) return;
+  /* there, and where the world would be taken from below it in either picture */
+  SMALL for(int k = 0; k < 3; k++) {
+    int px = cx * 8 - (k == 1 ? gx >> 4 : k == 2 ? -gx >> 4 : 0), py = cy * 8 - (k == 1 ? gy >> 4 : k == 2 ? -gy >> 4 : 0);
     SMALL for(int j = (py - 2) >> 3; j <= (py + 9) >> 3; j++) SMALL for(int i = (px - 2) >> 3; i <= (px + 9) >> 3; i++)
-      if(i >= 0 && j >= 0 && i < BW * 2 && j < BH * 2) TOP(AT_F + j * BW * 2 + i, v);
+      if(i >= 0 && j >= 0 && i < BW * 2 && j < BH * 2) TOP(AT_F + j * BW * 2 + i, 1u << 24);
   }
-}
-
-/* 8: how sure, calmed: a lone block goes with those around it. The result is what the last step reads */
-FN void calm(ARGS, int bx, int by) {
-  int all = 0, with = 0, own = 0, cx = 0, cy = 0; unsigned w = GET(AT_G(1) + by * BW + bx); camera_t c = camera(PASS);
-  if(c.ok) { spot_t g = seen(c, MIDX(bx), MIDY(by)); cx = limit(g.x * 16, 1900); cy = limit(g.y * 16, 1000); }
-  SMALL for(int k = 0; k < 9; k++) {
-    unsigned o = GET(AT_G(1) + nb_at(PASS, bx, by, k % 3 - 1, k / 3 - 1)); int as = absi(way_x(o) - cx) + absi(way_y(o) - cy) < 64;
-    all += (int)(o >> 24) * (k == 4 ? 2 : 1); with += as; own = k == 4 ? as : own;
-  }
-  if(c.ok && !own && with > 4 && absi(cx) + absi(cy) > 240) w = way(cx, cy, 0);
-  PUT(AT_G(0) + by * BW + bx, (w & 0xffffff) | (unsigned)clampi(all * 3 / 10 - 250, 255) << 24);
 }
 
 /* 9: is this another scene, or a fade? Then nothing in between makes sense. 8 x 8 looks: hardly a way that is sure,
@@ -304,6 +299,7 @@ FN int another(ARGS) {
     for(int j = 0; j < 4; j++) { int o = (by * 4 + j) * BW + bx; a = SAD(GET(AT_Q(0) + o), 0, a); b = SAD(GET(AT_Q(1) + o), 0, b); }
     bad += GET(AT_G(1) + by * BW + bx) >> 24 < 128; m += (int)a - (int)b;
   }
+  if(camera(PASS).ok) bad = 0;
   return bad >= LOST || absi(m) > 64 * 16 * 24;
 }
 
@@ -311,39 +307,32 @@ FN int another(ARGS) {
 FN rgb_t mixed(rgb_t a, rgb_t b, float t) { rgb_t o = {a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t}; return o; }
 FN rgb_t middle3(rgb_t a, rgb_t b, rgb_t c) { rgb_t o = {MIDDLE(a.x, b.x, c.x), MIDDLE(a.y, b.y, c.y), MIDDLE(a.z, b.z, c.z)}; return o; }
 /* cx, cy: its 8 x 8 cell, the same for all that are made at a time */
+/* the way at a place in the newer picture, between those of the four blocks around it */
+FN spot_t where(ARGS, float x, float y) {
+  float fx = x * (1 / 16.f) + 15.5f, fy = y * (1 / 16.f) + 15.5f; int i = (int)fx, j = (int)fy; float u = fx - (float)i, v = fy - (float)j; i -= 16; j -= 16; spot_t r = {0, 0};
+  for(int k = 0; k < 4; k++) { unsigned w = GET(AT_G(1) + nb_at(PASS, i, j, k & 1, k >> 1)); float t = (k & 1 ? u : 1 - u) * (k & 2 ? v : 1 - v) * (1 / 16.f); r.x += (float)way_x(w) * t; r.y += (float)way_y(w) * t; }
+  return r;
+}
 FN rgb_t between(ARGS, int px, int py, int cx, int cy) {
-  int bx = (cx - 1) >> 1, by = (cy - 1) >> 1; int u = (px - 8 - bx * 16) * 2 + 1, v = (py - 8 - by * 16) * 2 + 1, uv = TIMES(u, v); float x = (float)px + .5f, y = (float)py + .5f;
-  unsigned w[4]; for(int k = 0; k < 4; k++) w[k] = GETS(AT_G(0) + nb_at(PASS, bx, by, k & 1, k >> 1)); unsigned f = GETS(AT_F + cy * BW * 2 + cx);
-  /* not sure of anything here, or all of it stands still: the newer picture, and nothing to work out */
-  int all = 0, zero = f == 0; for(int k = 0; k < 4; k++) { all |= (int)(w[k] >> 24); zero &= !(w[k] & 0xffffff); }
-  if(!all || zero) return TEX(1, x, y);
-/* from the four around it, in 1/32 each way; what is the same for all 64 is worked out once */
-#define FOUR(q) (float)(q(w[0]) * 1024 + TIMES((q(w[1]) - q(w[0])) * 32, u) + TIMES((q(w[2]) - q(w[0])) * 32, v) + TIMES(q(w[3]) - q(w[2]) - q(w[1]) + q(w[0]), uv))
-#define SURE(w) (int)(w >> 24)
-  unsigned n = w[(~cx & 1) + (~cy & 1) * 2]; for(int k = 0; k < 4; k++) w[k] = absi(way_x(w[k]) - way_x(n)) + absi(way_y(w[k]) - way_y(n)) > 40 ? n : w[k];          /* two worlds: not something between them */
-  float gx = FOUR(way_x) * (1 / 16384.f), gy = FOUR(way_y) * (1 / 16384.f), sure = FOUR(SURE) * (1 / 261120.f);
-  rgb_t a = TEX(0, x - gx, y - gy), b = TEX(1, x + gx, y + gy), o, now; int side = 0;
+  float x = (float)px + .5f, y = (float)py + .5f; unsigned f = GETS(AT_F + cy * BW * 2 + cx);
+  /* what is here half way is a bit further on in the newer picture: where, a few steps closer each time */
+  spot_t h = where(PASS, x, y); for(int k = 0; k < 3; k++) h = where(PASS, x + h.x, y + h.y);
+  float gx = h.x, gy = h.y; rgb_t a = TEX(0, x - gx, y - gy), b = TEX(1, x + gx, y + gy), o; int side = 0;
   if(x - gx < 0 || x - gx > W || y - gy < 0 || y - gy > H) side = 1;            /* only one of the two still shows it */
   if(x + gx < 0 || x + gx > W || y + gy < 0 || y + gy > H) side = 2;
   if(side) {                                 /* what stands still on top there is not it */
     if(side == 1) a = b; else b = a;
     if(far_(a, side == 1 ? TEX(0, x + gx, y + gy) : TEX(1, x - gx, y - gy)) < .08f) a = b = TEX(1, x, y);
   }
-  o = mixed(a, b, .5f); now = o; float e = unit(far_(a, b) * 8 - 1);
-  if(e > 0 || sure < .999f) now = TEX(1, x, y);
-  float fx = (float)way_x(f) * (1 / 16.f), fy = (float)way_y(f) * (1 / 16.f);
-  if(e > 0) {                                /* one of the two has something in front of it here: what stands still, or F. Then it is the other one */
-    float a1 = far_(a, TEX(1, x - gx, y - gy)), b1 = far_(b, TEX(0, x + gx, y + gy));
-    if(f & 0xffffff) { float a2 = far_(a, TEX(1, x - gx + 2 * fx, y - gy + 2 * fy)), b2 = far_(b, TEX(0, x + gx - 2 * fx, y + gy - 2 * fy)); a2 += .04f; b2 += .04f; a1 = a2 < a1 ? a2 : a1; b1 = b2 < b1 ? b2 : b1; }
-    float t = (b1 - a1) * 2 * PART(a1 + b1 + .02f); rgb_t m = middle3(a, b, now);
-    m = mixed(m, t > 0 ? b : a, unit(absf(t) - .8f)); o = mixed(o, m, e);
+  o = mixed(a, b, .5f);
+  if(f) {                                    /* numbers and lines are here, or not far */
+    rgb_t c = TEX(0, x, y), d = TEX(1, x, y); float e = unit(far_(a, b) * 8 - 1);
+    if(e > 0) {                              /* one of the two has them in front of it: then it is the other one */
+      float a1 = far_(a, TEX(1, x - gx, y - gy)), b1 = far_(b, TEX(0, x + gx, y + gy)), t = (b1 - a1) * 2 * PART(a1 + b1 + .02f); rgb_t m = middle3(a, b, d);
+      m = mixed(m, t > 0 ? b : a, unit(absf(t) - .8f)); o = mixed(o, m, e);
+    }
+    float n0 = far_(c, TEX(1, x + 2 * gx, y + 2 * gy)), n1 = far_(d, TEX(0, x - 2 * gx, y - 2 * gy)), n = n0 < n1 ? n0 : n1, q = far_(c, d), is = unit((n - q) * 16 - .5f), still = unit(2 - q * 32);
+    o = mixed(o, mixed(c, d, .5f), is > still ? is : still);
   }
-  if(f) {
-    rgb_t c = TEX(0, x - fx, y - fy), d = TEX(1, x + fx, y + fy);
-    float n0 = far_(c, TEX(1, x - fx + 2 * gx, y - fy + 2 * gy)), n1 = far_(d, TEX(0, x + fx - 2 * gx, y + fy - 2 * gy)), n = n0 < n1 ? n0 : n1, q = far_(c, d), is = unit((n - q) * 16 - .5f);
-    if(!(f & 0xffffff)) { float still = unit(2 - q * 32); is = is > still ? is : still; }
-    o = mixed(o, mixed(c, d, .5f), is);
-  }
-  if(sure < .999f) o = mixed(now, o, sure);
   return o;
 }

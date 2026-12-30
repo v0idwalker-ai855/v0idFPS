@@ -11,7 +11,7 @@
 int g_notices;
 int main(int c, char **v) {
   if(c < 7) return 2;
-  static fg5_t f; fg5_game_t g = {atoi(v[1]), atoi(v[6]), v[2], 0, plat_ms(), strtoull(v[3], 0, 16), strtoull(v[4], 0, 16), strtoull(v[5], 0, 16)}; int want = 1, may = 1, was = -1, fps = 0;
+  static fg5_t f; fg5_game_t g = {atoi(v[1]), atoi(v[6]), v[2], 0, plat_ms(), strtoull(v[3], 0, 16), strtoull(v[4], 0, 16), strtoull(v[5], 0, 16), 0}; int want = 1, may = 1, was = -1, fps = 0;
   g.base = plat_module(g.pid, "eboot.bin");
   for(;;) {
     struct timeval t = {0, 10000}; fd_set r; FD_ZERO(&r); FD_SET(0, &r); char ch;

@@ -28,6 +28,11 @@ static int is_tid(const char *s) {
   return 1;
 }
 
+/* This one can stand still for ever above 30: the graphics chip starts on parts
+ * of the next picture before the last one is done, and both wait for each other
+ * (found out by theghostonline, RDR2-PS5-PORT, src/order.h). 2 = says so */
+int known_freeze(const char *tid) { return !strcmp(tid, "CUSA08519") || !strcmp(tid, "CUSA03041") || !strcmp(tid, "CUSA08568"); }
+
 /* People have reported these to go too fast without their limit, and their clock
  * is not found yet. They keep it until their owner says otherwise. */
 static int known_fast(const char *tid) {
@@ -43,7 +48,7 @@ game_t *game_get(const char *tid, int add) {
   memset(g, 0, sizeof(*g));
   snprintf(g->tid, sizeof(g->tid), "%s", tid);
   snprintf(g->name, sizeof(g->name), "%s", tid);
-  g->slow = known_fast(tid);
+  g->slow = known_freeze(tid) ? 2 : known_fast(tid);
   return g;
 }
 
@@ -195,6 +200,11 @@ void config_save(void) {
     if(g->met) fprintf(f, "met %s\n", g->tid);
     if(g->fg) fprintf(f, "between %s\n", g->tid);
     if(g->fgx) fprintf(f, "went %s\n", g->tid);
+    if(g->room.st) {
+      fprintf(f, "room %s %d %d %llu %llu %s %d", g->tid, g->room.st, g->room.kind, (unsigned long long)g->room.size, (unsigned long long)g->room.cut, g->room.ver[0] ? g->room.ver : "-", g->room.n);
+      for(int k = 0; k < g->room.n; k++) fprintf(f, " %x", g->room.at[k]);
+      fputc('\n', f);
+    }
     if(g->base) fprintf(f, "base %s %d\n", g->tid, g->base);
     if(g->ran) fprintf(f, "ran %s\n", g->tid);
     if(g->slow) fprintf(f, "slow %s\n", g->tid);
@@ -207,7 +217,7 @@ void config_save(void) {
 }
 
 void config_load(void) {
-  char p[128], l[160], tid[10]; int a, b, c, d, e, h, i, j, k;
+  char p[128], l[320], tid[10]; int a, b, c, d, e, h, i, j, k;
   cfg_path(p, sizeof(p));
   FILE *f = fopen(p, "r");
   if(!f) return;
@@ -220,9 +230,18 @@ void config_load(void) {
     else if(sscanf(l, "met %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g) g->met = 1; }
     else if(sscanf(l, "between %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g) g->fg = 1; }
     else if(sscanf(l, "went %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g) g->fgx = 1; }
+    else if(!strncmp(l, "room ", 5)) {
+      room_t r; memset(&r, 0, sizeof(r)); unsigned long long x, y; int at = 0, u;
+      if(sscanf(l, "room %9s %d %d %llu %llu %23s %d%n", tid, &r.st, &r.kind, &x, &y, r.ver, &r.n, &at) != 7 || r.st < 1 || r.st > ROOM_OPEN || r.n < 0 || r.n > ROOM_AT) continue;
+      r.size = x; r.cut = y; int k = 0; for(; k < r.n && sscanf(l + at, " %x%n", &r.at[k], &u) == 1; k++) at += u;
+      game_t *g = game_get(tid, 1); if(!g) continue;
+      if(k == r.n) g->room = r; else g->room.st = ROOM_NEVER;
+      /* it was running with it for the first time and nobody saw how that ended: the console went off, or this program did */
+      if(r.st == ROOM_OPEN) { g->room.st = ROOM_NEVER; plat_log("%s: how its first start with less memory ended is not known: gets all of it again, not done again", tid); }
+    }
     else if(sscanf(l, "base %9s %d", tid, &a) == 2) { game_t *g = game_get(tid, 1); if(g) g->base = a == 1 || a == 2 ? a : 0; }
     else if(sscanf(l, "ran %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g) { g->ran = 1; g->slow = 0; } }
-    else if(sscanf(l, "slow %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g) g->slow = 1; }
+    else if(sscanf(l, "slow %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g && !g->slow) g->slow = 1; }
     else if(sscanf(l, "gfx %9s %d", tid, &a) == 2) { game_t *g = game_get(tid, 1); if(g) { g->gfx = a & 13; if(a & 2) g->res = 125; } }        /* 2 = "full resolution", up to 0.19 */
     else if(sscanf(l, "res %9s %d", tid, &a) == 2) { game_t *g = game_get(tid, 1); if(g && a >= 50 && a <= 150 && a != 100) g->res = a; }
     else if(sscanf(l, "lang %3[a-z]", g_lang) == 1) { if(strcmp(say()->code, g_lang)) g_lang[0] = 0; }

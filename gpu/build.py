@@ -20,7 +20,7 @@ ll = open(t + '/fg.ll').read()
 ll = re.sub(r'define hidden void @main_(\w+)\(i64 noundef (%\w+), i32 noundef (%\w+), i32 noundef (%\w+), i32 noundef (%\w+), ', r'define amdgpu_cs void @fg_\1(i64 inreg \2, i32 inreg \3, i32 inreg \4, i32 inreg \5, ', ll)
 ll = ll.replace('"target-cpu"=', '"amdgpu-flat-work-group-size"="64,64" "amdgpu-waves-per-eu"="2,10" "amdgpu-num-vgpr"="128" "target-cpu"=')       # 64 at a time, up to 128 registers, nothing beside them
 open(t + '/fg.ll', 'w').write(ll); run('llc' + v, '-mcpu=bonaire', '-O2', t + '/fg.ll', '-o', t + '/fg.s'); run('llc' + v, '-mcpu=bonaire', '-O2', '-filetype=obj', t + '/fg.ll', '-o', t + '/s.o')
-FG = ('shrink', 'sweep', 'coarse', 'own', 'world', 'camera', 'closer', 'calm', 'apart', 'cut', 'between'); FG5 = ('shrink', 'search', 'agree', 'cut', 'between'); text = part(t + '/s.o', '.text', t + '/s.bin'); asm = open(t + '/fg.s').read(); fg = b''; regs = ''
+FG = ('shrink', 'sweep', 'coarse', 'own', 'world', 'camera', 'share', 'closer', 'apart', 'cut', 'between'); FG5 = ('shrink', 'search', 'agree', 'cut', 'between'); text = part(t + '/s.o', '.text', t + '/s.bin'); asm = open(t + '/fg.s').read(); fg = b''; regs = ''
 for l in run('llvm-readelf' + v, '-s', t + '/s.o').splitlines():
     w = l.split()
     if len(w) == 8 and w[7].startswith('fg_'): sym[w[7]] = (int(w[1], 16), int(w[2], 0))
@@ -36,9 +36,9 @@ def code(n):
     run('ld.lld' + v if os.path.exists('/usr/bin/ld.lld' + v) else 'ld', '-Ttext=0', '--oformat=binary', '-o', t + '/b.bin', '-T', here + '/blob.ld', t + '/b.o')
     rel = run('llvm-readelf' + v, '-r', t + '/b.o'); assert 'R_X86_64_64' not in rel and 'GOT' not in rel, rel
     return open(t + '/b.bin', 'rb').read()
-blob, reg = code('blob'), code('reg'); assert len(blob) < 0x4000 and len(fg) <= 0x7000 and len(reg) < 256
+blob, reg, order = code('blob'), code('reg'), code('order'); assert len(order) <= 512 and order.count(bytes.fromhex('8877665544332211')) == 1 and len(blob) < 0x4000 and len(fg) <= 0x7000 and len(reg) < 256
 for x in ('8877665544332211', 'ffeeddccbbaa9910'): assert reg.count(bytes.fromhex(x)) == 1, x
-out = '/* made by gpu/build.py */\n#include <stdint.h>\n' + ''.join('static const uint8_t %s[] = {%s};\n' % (n, ','.join(map(str, b))) for n, b in (('gpu_fg', fg), ('gpu_copy', copy), ('gpu_sharp', sharp), ('gpu_blob', blob), ('gpu_reg', reg)))
+out = '/* made by gpu/build.py */\n#include <stdint.h>\n' + ''.join('static const uint8_t %s[] = {%s};\n' % (n, ','.join(map(str, b))) for n, b in (('gpu_fg', fg), ('gpu_copy', copy), ('gpu_sharp', sharp), ('gpu_blob', blob), ('gpu_reg', reg), ('gpu_order', order)))
 open(here + '/../src/gpu_bin.h', 'w').write(out); print('copy', len(copy), 'sharp', len(sharp), 'blob', len(blob), 'reg', len(reg))
 # games made for the PS5: the same picture in between for its chip, 64 threads at a time, and the two parts that run in the game
 run('clang' + v, '-target', 'amdgcn--amdpal', '-mcpu=gfx1013', '-mwavefrontsize64', '-mcumode', '-nogpulib', '-O2', '-ffreestanding', '-Wall', '-Wextra', '-S', '-emit-llvm', here + '/fg5.c', '-o', t + '/fg5.ll')

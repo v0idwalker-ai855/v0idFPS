@@ -16,8 +16,11 @@
 #include <ps5/kernel.h>
 #include <ps5/klog.h>
 #include <ps5/mdbg.h>
+#include <ps5/nid.h>
+#include <pthread.h>
 #include "main.h"
 #include "plat.h"
+#include "kmods.h"
 
 typedef struct { char unused[45]; char message[3075]; } notify_t;
 typedef struct { uint32_t app_id; uint64_t unk1; uint32_t type; char title_id[10]; char unk2[0x3c]; char room[256]; } app_info_t;
@@ -75,8 +78,13 @@ int plat_open_page(void) {
 int plat_alive(int pid) { return !kill(pid, 0); }
 void plat_freeze(int pid, int on) { kill(pid, on ? SIGSTOP : SIGCONT); }
 
+/* The SDK reaches into the system through one pipe, and finding a library of our
+ * own goes through it as well. Two threads at once would read, or worse write,
+ * where the other wanted to: only one at a time. */
+static pthread_mutex_t one = PTHREAD_MUTEX_INITIALIZER;
+static void *sym(void *h, const char *name) { pthread_mutex_lock(&one); void *p = dlsym(h, name); pthread_mutex_unlock(&one); return p; }
 static void *lib(const char *name) {
-  void *h = dlopen(name, RTLD_LAZY);
+  pthread_mutex_lock(&one); void *h = dlopen(name, RTLD_LAZY); pthread_mutex_unlock(&one);
   if(!h) plat_log("%s did not load", name);
   return h;
 }
@@ -84,12 +92,12 @@ static void *lib(const char *name) {
 void plat_start(void) {
   lib("libSceIpmi.sprx"); lib("libSceUserService.sprx");       /* the others need these two */
   void *h = lib("libSceSystemService.sprx");
-  if(h) { big_app = (int (*)(void))dlsym(h, "sceSystemServiceGetAppIdOfRunningBigApp"); app_title = (int (*)(int, char *))dlsym(h, "sceSystemServiceGetAppTitleId"); }
+  if(h) { big_app = (int (*)(void))sym(h, "sceSystemServiceGetAppIdOfRunningBigApp"); app_title = (int (*)(int, char *))sym(h, "sceSystemServiceGetAppTitleId"); }
 }
 
 int plat_lang(void) {
   void *h = lib("libSceSystemService.sprx"); int32_t v = -1;
-  int (*get)(int, int32_t *) = h ? (int (*)(int, int32_t *))dlsym(h, "sceSystemServiceParamGetInt") : NULL;
+  int (*get)(int, int32_t *) = h ? (int (*)(int, int32_t *))sym(h, "sceSystemServiceParamGetInt") : NULL;
   return get && !get(1, &v) ? v : -1;
 }
 
@@ -135,26 +143,41 @@ int plat_procs(proc_t *out, int max) {
   return n;
 }
 
+/* A game that ends still has a number for a while, but no list any more. */
+static int ending(int pid) {
+  int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PID, pid}; static uint8_t b[8192]; size_t sz = sizeof(b);
+  if(sysctl(mib, 4, b, &sz, NULL, 0) || sz < offsetof(struct kinfo_proc, ki_comm)) return 0;      /* not known; there are other looks at it */
+  const struct kinfo_proc *k = (const struct kinfo_proc *)b;
+  return k->ki_pid == pid && k->ki_stat == SZOMB;
+}
+static int look(uint64_t at, void *to, size_t n) { return kernel_copyout((intptr_t)at, to, n); }
+static kmods_t mods[4];
+/* What is known about its libraries, and if this one is not among them, looked up again, but not too often. Called with the lock. */
+static kmods_t *mods_of(int pid, const char *want) {
+  kmods_t *k = NULL, *old = &mods[0]; uint64_t now = plat_ms(), head; intptr_t p; int32_t is = 0; static uint64_t said;
+  for(int i = 0; i < 4; i++) { if(mods[i].pid == pid) k = &mods[i]; if(mods[i].when < old->when) old = &mods[i]; }
+  if(!k) { k = old; kmods_forget(k); k->pid = pid; k->first = now; }
+  if((want && kmods_find(k, want)) || (k->when && now - k->when < (now - k->first < 8000 ? 40 : 500))) return k;
+  k->when = now;
+  if(ending(pid) || !(p = kernel_get_proc(pid)) || look((uint64_t)p + (uint64_t)KERNEL_OFFSET_PROC_P_PID, &is, 4) || is != pid || look((uint64_t)p + 0x3e8, &head, 8)) return k;
+  if(kmods_walk(k, head, look) && !k->n && now - said > 5000) { said = now; plat_log("the libraries of process %d could not be listed", pid); }
+  return k;
+}
 uint64_t plat_module(int pid, const char *name) {
-  uint32_t h;
-  if(kernel_dynlib_handle(pid, name, &h)) return 0;
-  intptr_t b = kernel_dynlib_mapbase_addr(pid, h);
-  return b > 0 ? (uint64_t)b : 0;
+  pthread_mutex_lock(&one); const kmod_t *m = kmods_find(mods_of(pid, name), name); uint64_t b = m ? m->base : 0; pthread_mutex_unlock(&one);
+  return b;
 }
-
-int kernel_dynlib_find_handle(int pid, unsigned long addr, unsigned int *handle);
 int plat_in_module(int pid, uint64_t base, uint64_t va) {
-  unsigned int h;
-  return !kernel_dynlib_find_handle(pid, va, &h) && (uint64_t)kernel_dynlib_mapbase_addr(pid, h) == base;
+  int yes = 0;
+  pthread_mutex_lock(&one); const kmods_t *k = mods_of(pid, "eboot.bin");
+  for(int i = 0; i < k->n; i++) if(va >= k->m[i].base && va <= k->m[i].base + k->m[i].size) { yes = k->m[i].base == base; break; }
+  pthread_mutex_unlock(&one); return yes;
 }
-
 uint64_t plat_symbol(int pid, const char *lib, const char *sym) {
-  uint32_t h;
-  if(kernel_dynlib_handle(pid, lib, &h)) return 0;
-  intptr_t a = kernel_dynlib_dlsym(pid, h, sym);
-  return a > 0 ? (uint64_t)a : 0;
+  char nid[12]; nid_encode(sym, nid);
+  pthread_mutex_lock(&one); uint64_t a = kmods_symbol(mods_of(pid, lib), lib, nid, look); pthread_mutex_unlock(&one);
+  return a;
 }
-
 int plat_vmas(int pid, vma_t *out, int max) {
   int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_VMMAP, pid}, n = 0;
   size_t sz = 0; uint8_t *b, *p;
@@ -174,7 +197,8 @@ int plat_vmas(int pid, vma_t *out, int max) {
 
 /* Only through the debug interface, which answers "no" (or zeros) for memory
  * that may not be read. The kernel's direct map would panic there. */
-int plat_read(int pid, uint64_t va, void *b, size_t n) { return mdbg_copyout(pid, (intptr_t)va, b, n) ? -1 : 0; }
+int plat_read(int pid, uint64_t va, void *b, size_t n) { pthread_mutex_lock(&one); int r = mdbg_copyout(pid, (intptr_t)va, b, n); pthread_mutex_unlock(&one); return r ? -1 : 0; }
+static int put_in(int pid, const void *b, uint64_t va, size_t n) { pthread_mutex_lock(&one); int r = kernel_proc_copyin(pid, b, (intptr_t)va, n); pthread_mutex_unlock(&one); return r; }
 
 static int prot_at(int pid, uint64_t va, size_t n, uint64_t *start) {
   static vma_t v[4096];
@@ -196,15 +220,15 @@ int plat_code_open(int pid, uint64_t va) {
 int plat_write_code(int pid, uint64_t va, const void *b, size_t n) {
   uint8_t now[512];
   if(!plat_code_open(pid, va) || n > sizeof(now)) return -2;
-  return kernel_proc_copyin(pid, b, (intptr_t)va, n) || plat_read(pid, va, now, n) || memcmp(now, b, n) ? -1 : 0;
+  return put_in(pid, b, va, n) || plat_read(pid, va, now, n) || memcmp(now, b, n) ? -1 : 0;
 }
 
-int plat_make_code(int pid, uint64_t va, size_t len) { return kernel_mprotect(pid, (intptr_t)va, len, 1 | 4) ? -1 : 0; }
+int plat_make_code(int pid, uint64_t va, size_t len) { pthread_mutex_lock(&one); int r = kernel_mprotect(pid, (intptr_t)va, len, 1 | 4); pthread_mutex_unlock(&one); return r ? -1 : 0; }
 
 int plat_write_data(int pid, uint64_t va, const void *b, size_t n) {
   uint64_t s; int p = prot_at(pid, va, n, &s);
   if(!(p & P_R) || (p & P_X)) return -2;
-  return kernel_proc_copyin(pid, b, (intptr_t)va, n) ? -1 : 0;
+  return put_in(pid, b, va, n) ? -1 : 0;
 }
 
 static int put(const char *path, const void *b, size_t n) {
@@ -232,9 +256,9 @@ int tile_install(int port, const uint8_t *icon, size_t icon_len) {
 
   void *h = lib("libSceAppInstUtil.sprx");
   if(!h) return -1;
-  int (*init)(void) = (int (*)(void))dlsym(h, "sceAppInstUtilInitialize");
-  int (*dir)(const char *, const char *, void *) = (int (*)(const char *, const char *, void *))dlsym(h, "sceAppInstUtilAppInstallTitleDir");
-  int (*all)(void *) = (int (*)(void *))dlsym(h, "sceAppInstUtilAppInstallAll");
+  int (*init)(void) = (int (*)(void))sym(h, "sceAppInstUtilInitialize");
+  int (*dir)(const char *, const char *, void *) = (int (*)(const char *, const char *, void *))sym(h, "sceAppInstUtilAppInstallTitleDir");
+  int (*all)(void *) = (int (*)(void *))sym(h, "sceAppInstUtilAppInstallAll");
   if(!init || (!dir && !all)) { plat_log("tile: the installer lacks a function"); return -1; }
   int rc = init();
   plat_log("tile: installer ready (0x%08x)", rc);

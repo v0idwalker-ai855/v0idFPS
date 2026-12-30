@@ -7,7 +7,10 @@
  * No data of its own, no calls but the real functions. Whatever looks unusual is
  * passed on untouched, and what did not go as it should is not tried again.
  * The packets, the description of a picture and the way own pictures are made
- * known follow ViceTuner's fg_runtime.c by HSgod (GPL-3.0). */
+ * known follow ViceTuner's fg_runtime.c by HSgod (GPL-3.0). With one picture of
+ * our own, the wait until it has left the TV; showing the game's twice when there
+ * is none; and holding the game by its queue and by time while its limit is off:
+ * as LPZ-Framegen does it in its blob.c, by LPZ (GPL-3.0). */
 #include "blob5.h"
 #include "fg5_regs.h"
 typedef uint32_t u32; typedef uint64_t u64;
@@ -19,6 +22,8 @@ __asm__(".section .text.entry,\"ax\",@progbits\n jmp flip\n .p2align 4\n jmp sta
 #define LIST 320                           /* words our list may have at most; it has 226 and a filler */
 typedef u64 (*setflip_t)(u64 *, u32, int, u32, int64_t);
 typedef int (*status_t)(int, u64 *);
+typedef int (*rate_t)(int, int);
+typedef u32 (*safe_t)(u32 **, u32, u32, u32, int);
 
 static state5_t *self(void) { u64 here; __asm__("lea 0(%%rip), %0" : "=r"(here)); return (state5_t *)((here & ~0x3fffull) - B5_CODE); }
 static u32 *put(u32 *p, u32 v) { *(volatile u32 *)p = v; return p + 1; }
@@ -92,43 +97,115 @@ static void clock_tv(state5_t *s) {
   s->hz = s->vb_time && us < 5000000 && n < 5000 ? (u32)(n * 10000000 / us) : 0; s->vb_count = v[0]; s->vb_time = v[1];
 }
 
+/* The limit of a game that goes too fast without it. It is off only from one of
+ * ours to the next: then every picture of the game takes two of the TV anyway. */
+static void give_back(state5_t *s) { ((rate_t)s->setrate)(s->handle, (int)s->own_rate); s->lifted = 0; }
+static void wishes(state5_t *s) {
+  volatile u32 *n = (volatile u32 *)s->note;
+  if(!n || !n[2] || (int)n[0] != s->handle) return;
+  if(n[2] == 1 || !s->known) {                                    /* it has asked (again): menus and films do */
+    n[2] = 2; s->own_rate = n[1]; s->known = 1;
+    if(s->lifted && (!s->own_rate || ((rate_t)s->setrate)(s->handle, 0))) s->lifted = 0;
+  }
+  if(!s->limit) s->lifted = 0;                                     /* its owner wants it without */
+}
+/* Without its limit the game must not run ahead: not while three wait for the TV
+ * and not before its time. On its own thread, and never for long. */
+static void hold(state5_t *s) {
+  u64 st[16], from = ((u64 (*)(void))s->clock)(), now = from, least = (s->own_rate > 3 ? 4 : s->own_rate + 1) * 16683ull - FLOOR5; u32 i = 0;
+  for(; i < 100; i++) {
+    now = ((u64 (*)(void))s->clock)();
+    if(now - from >= HELD5 || ((status_t)s->status)(s->handle, st) || ((u32)(st[6] >> 32) <= 3 && now - s->since >= least)) break;
+    ((int (*)(u32))s->sleep)(500);
+  }
+  s->since = now; s->held += i > 0;
+}
+
+/* What the system lets the chip wait for until our picture has left the TV: only
+ * a wait for one value in memory is taken, and the host looks at that value while
+ * our picture is certainly gone. If it is not there then, no chip ever waits. */
+static int look_at_wait(state5_t *s) {
+  u32 w[WAIT5], *q = w; volatile u32 *z = w; for(u32 i = 0; i < WAIT5; i++) z[i] = 0;
+  if(((safe_t)s->safe)(&q, WAIT5, 0, (u32)s->handle, FIRST5) || q != w + WAIT5) return 0;
+  s->lab_at = 0;
+  for(u32 i = 0; i < WAIT5;) {
+    u32 h = z[i], n = (h >> 16 & 0x3fff) + 2, op = h >> 8 & 255;
+    if(!h || h == 0x80000000u || h == 0xffff1000u) { i++; continue; }                       /* filler */
+    if(h >> 30 != 3 || i + n > WAIT5) return 0;
+    if(op == 0x3c || op == 0x93) {                                 /* WAIT_REG_MEM, and the one for 8 bytes */
+      if(s->lab_at || (z[i + 1] & 0x17) != 0x13 || n != (op == 0x3c ? 7u : 9u)) return 0;      /* one only: memory, equal */
+      s->lab_wide = op == 0x93; s->lab_at = z[i + 2] | (u64)z[i + 3] << 32;
+      if(op == 0x3c) { s->lab_ref = z[i + 4]; s->lab_mask = z[i + 5]; } else { s->lab_ref = z[i + 4] | (u64)z[i + 5] << 32; s->lab_mask = z[i + 6] | (u64)z[i + 7] << 32; }
+    } else if(op != 0x10) return 0;
+    i += n;
+  }
+  return s->lab_at >= 0x10000 && !(s->lab_at >> 47) && !(s->lab_at & 3);
+}
+/* Whether a list of ours may wait for our one picture. 0 = yes. */
+static u32 proven(state5_t *s, const u64 *st) {
+  if(!s->one || s->proof == PROOF_OK || s->proof == PROOF_NONE) return 0;
+  if(s->proof == PROOF_MADE && st[0] - s->shown >= 8 && (u32)st[7] != FIRST5) {       /* that many later it is long gone, no other was made */
+    if(!look_at_wait(s)) { s->dead = 1; return W5_REFUSED; }
+    s->proof = PROOF_LOOK;
+  }
+  return W5_PROOF;
+}
+
 HOOK u64 flip(u64 *dcb, u32 handle, int idx, u32 mode, int64_t arg) {
-  state5_t *s = self(); rec5_t *r = (rec5_t *)s->rec; setflip_t real = (setflip_t)s->setflip; u64 was[WORDS], st[16]; u32 why = W5_NONE;
+  state5_t *s = self(); rec5_t *r = (rec5_t *)s->rec; setflip_t real = (setflip_t)s->setflip; u64 was[WORDS], st[16]; u32 why = W5_NONE, as = mode == 2 || mode == 3 || mode == 6 ? 1 : mode;      /* those do not wait for the TV: with one of ours in front they do */
   __atomic_fetch_add(&r->seen, 1, __ATOMIC_RELAXED);
   if(__atomic_exchange_n(&s->busy, 1, __ATOMIC_ACQUIRE)) return real(dcb, handle, idx, mode, arg);
   int ours = (int)handle == s->handle, list = (u64)dcb >= 0x10000 && !((u64)dcb >> 47) && !((u64)dcb & 7);
   if(list) for(int i = 0; i < WORDS; i++) was[i] = ((volatile u64 *)dcb)[i];
-  if(ours) clock_tv(s);
+  if(ours) { clock_tv(s); wishes(s); if(s->lifted && s->go) hold(s); }
   int same = ours && idx >= 0 && (u32)idx < s->num && s->buf[idx] && r->gen == s->gen && r->buf[idx] == s->buf[idx];
   if(!s->go || s->dead || s->magic != MAGIC5) why = W5_OFF;
   else if(!list || !list_ok(was)) why = W5_LIST;
-  else if(!ours || mode != 1) why = W5_OUTPUT;                      /* 1: with the TV */
+  else if(!ours || as != 1) why = W5_OUTPUT;                      /* 1: with the TV */
   else if(!same) why = W5_CHANGED;
   else if(!s->prev || s->prev - 1 == (u32)idx) why = W5_FIRST;
   else if(s->sure < 8) why = W5_LEARN;
-  else if(room_of(was, s->cur - 1) < (LIST + 64) * 4 + 2 * (u64)s->flip) why = W5_ROOM;
+  else if(room_of(was, s->cur - 1) < (LIST + WAIT5 + 64) * 4 + 2 * (u64)s->flip) why = W5_ROOM;
   else if(s->hz < 580 || s->hz > 610) why = W5_HZ;
   else if(*(volatile u32 *)(s->tail + G5_LABEL + s->seq % RING5 * 64 + 4) != s->sent[s->seq % RING5]) why = W5_CHIP;     /* not done with the one before */
-  else if(((status_t)s->status)(s->handle, st) || (u32)(st[6] >> 32) > 6 || (s->num > 2 && ((u32)(st[6] >> 32) > 2 || (u32)st[7] == FIRST5 + s->turn))) why = W5_QUEUE;      /* with two the game waits long enough by itself; with more ours may still show */
+  else if(((status_t)s->status)(s->handle, st) || (u32)(st[6] >> 32) > 6 || (s->num > 2 && ((u32)(st[6] >> 32) > 2 || (!s->one && (u32)st[7] == FIRST5 + s->turn)))) why = W5_QUEUE;      /* with two the game waits long enough by itself; with more ours may still show */
+  else if((why = proven(s, st))) ;
+  else if(s->limit && !s->lifted) {
+    if(!s->known) why = W5_LIMIT;
+    else if(s->own_rate) { if(((rate_t)s->setrate)(s->handle, 0)) why = W5_LIMIT; else { s->lifted = 1; s->since = ((u64 (*)(void))s->clock)(); } }
+  }
   if(!why) {
-    u32 c = s->cur - 1, k = s->seq % RING5, v = s->seq + 1, *from = (u32 *)was[c], *p = between(from, s, k, v, (u32)idx);
+    u32 c = s->cur - 1, k = s->seq % RING5, v = s->seq + 1, *from = (u32 *)was[c], *p = from;
+    if(s->one && s->proof == PROOF_OK) {                          /* not into ours before it has left the TV. The game's that takes it off was written right behind it, so it is there whenever ours is */
+      for(u32 i = 0; i < WAIT5; i++) put(from + i, 0);
+      if(((safe_t)s->safe)(&p, WAIT5, 0, handle, FIRST5) || p != from + WAIT5) { s->dead = 1; why = W5_REFUSED; }
+    }
+    if(!why) {
+    p = between(p, s, k, v, (u32)idx);
     u32 pad = (0u - (u32)(p - from) - s->flip / 4) & 15;           /* with the flip a multiple of 16 words, so that the game's own end stays where it was */
     if(pad == 1) pad = 17;
     if(pad) { p = put(p, PKT(0x10, pad - 1)); for(u32 i = 1; i < pad; i++) p = put(p, 0); }
     __asm__ volatile("sfence" ::: "memory");
     s->words = (u32)(p - from); s->stood[s->turn] = s->prev - 1;
     dcb[c] = (u64)p;
-    real(dcb, handle, FIRST5 + (int)s->turn, mode, s->arg);
+    real(dcb, handle, FIRST5 + (int)s->turn, as, s->arg); mode = as;
     int moved = 0; for(u32 i = 0; i < WORDS; i++) moved |= ((volatile u64 *)dcb)[i] != (i == c ? (u64)p + s->flip : was[i]);
-    if(!moved) { s->sent[k] = v; s->seq = v; s->turn ^= 1; s->made++; }
+    if(!moved) { s->sent[k] = v; s->seq = v; if(!s->one) s->turn ^= 1; s->made++; if(s->proof == PROOF_NONE) { s->proof = PROOF_MADE; s->shown = st[0]; } }
     else {
       s->dead = 1; why = W5_REFUSED;
       if(dcb[c] == (u64)p) dcb[c] = was[c];                         /* nothing was written: neither was our list */
     }
+    }
+  }
+  if(why && s->lifted) {
+    int soon = why == W5_FIRST || why == W5_CHIP || why == W5_LEARN || why == W5_QUEUE || why == W5_PROOF;
+    if(!soon) give_back(s);
+    else if(why != W5_QUEUE && same && s->cur && room_of(was, s->cur - 1) >= 3 * (u64)s->flip + 256) { real(dcb, handle, idx, as, arg); mode = as; s->twice++; }       /* the game's own takes both places */
   }
   if(why) { s->left++; if(!s->dead || why == W5_REFUSED) s->why = why; }
   if(list) for(int i = 0; i < WORDS; i++) was[i] = ((volatile u64 *)dcb)[i];
   u64 ret = real(dcb, handle, idx, mode, arg);
+  if(!why && ((volatile u64 *)dcb)[s->cur - 1] != was[s->cur - 1] + s->flip) s->dead = 1;      /* the game's did not go in behind ours: nobody waits for that one */
   if(list) learn(s, was, dcb);
   if(ours) { s->prev = same ? (u32)idx + 1 : 0; s->arg = arg; }
   __atomic_store_n(&s->busy, 0, __ATOMIC_RELEASE);
@@ -143,20 +220,38 @@ HOOK int status(int handle, u64 *st) {
   return r;
 }
 
+/* A piece from the system: from everywhere, or as the game's own "main" memory. */
+static int piece(state5_t *s, u64 all, u64 n, int64_t *phys) {
+  int r = ((int (*)(int64_t, int64_t, u64, u64, int, int64_t *))s->alloc)(0, (int64_t)all, n, 0x200000, 3, phys);
+  if(r && s->maind) r = ((int (*)(u64, u64, int, int64_t *))s->maind)(n, 0x200000, 3, phys);
+  s->rc = r; return r;
+}
+/* sceKernelAvailableDirectMemorySize fails on some threads although there is
+ * memory (ps5-vicefx, reghook.c). Then the only way to know is to take what we
+ * want and what must be left in one piece, and to give it back at once. */
+static int fits(state5_t *s, u64 all, u64 n) { int64_t phys = 0; if(piece(s, all, n, &phys)) return 0; ((int (*)(int64_t, u64))s->release)(phys, n); return 1; }
+static int try_sizes(state5_t *s, u64 all) {
+  if(fits(s, all, s->total2 + s->spare2)) { s->one = 0; s->total = s->total2; s->shot = s->shot2; return 1; }
+  if(s->safe && fits(s, all, s->total1 + s->spare1)) { s->one = 1; s->total = s->total1; s->shot = s->shot1; return 1; }
+  for(u32 m = 128; m >= 2 && !s->best; m -= m > 32 ? 16 : m > 8 ? 4 : 2) if(fits(s, all, (u64)m << 20)) s->best = m;       /* for the log */
+  return 0;
+}
+
 /* Called once, on the game's own thread. All of it or nothing. */
 HOOK u64 setup(void) {
   state5_t *s = self(); rec5_t *r = (rec5_t *)s->rec; int64_t phys = 0; u64 size = 0, at = 0, all = ((u64 (*)(void))s->dmem)(); int rc = S5_REG; pic5_t p[2];
   if(r->gen != s->gen) return S5_CHANGED;
-  if(((int (*)(int64_t, int64_t, u64, int64_t *, u64 *))s->avail)(0, (int64_t)all, 0x200000, &phys, &size) || size < s->total + SPARE5) return S5_ROOM;
-  if(((int (*)(int64_t, int64_t, u64, u64, int, int64_t *))s->alloc)(0, (int64_t)all, s->total, 0x200000, 3, &phys)) return S5_ALLOC;
+  if(s->probe) { if(!try_sizes(s, all)) return S5_ROOM; }
+  else if(((int (*)(int64_t, int64_t, u64, int64_t *, u64 *))s->avail)(0, (int64_t)all, 0x200000, &phys, &size) || size < s->total + s->spare) return S5_ROOM;
+  if(piece(s, all, s->total, &phys)) return S5_ALLOC;
   if(((int (*)(u64 *, u64, int, int, int64_t, u64))s->map)(&at, s->total, 0x33, 0, phys, 0x200000) || !at) rc = S5_MAP;
   else {
-    s->own[0] = at; s->own[1] = at + s->shot; s->tail = at + 2 * s->shot;
+    s->own[0] = at; s->own[1] = s->one ? at : at + s->shot; s->tail = at + (s->one ? 1 : 2) * s->shot;
     volatile u64 *w = (volatile u64 *)s->tail; const u64 *from = (const u64 *)((u64)s + B5_GPU);
     _Pragma("clang loop unroll(disable)") for(u32 i = 0; i < G5_ROOM / 8; i++) w[i] = i >= G5_PROG / 8 && i < G5_LABEL / 8 ? from[i - G5_PROG / 8] : 0;
     __asm__ volatile("sfence" ::: "memory");
     for(u32 i = 0; i < 2; i++) { p[i].data = s->own[i]; p[i].meta = p[i].rest[0] = p[i].rest[1] = 0; }
-    if(((int (*)(int, int, int, const pic5_t *, int, const attr5_t *, int, void *))s->reg2)(s->handle, SET5, FIRST5, p, 2, &s->attr, s->category, 0) >= 0) { s->phys = (u64)phys; r->unreg = s->unreg; return S5_OK; }
+    if(((int (*)(int, int, int, const pic5_t *, int, const attr5_t *, int, void *))s->reg2)(s->handle, SET5, FIRST5, p, s->one ? 1 : 2, &s->attr, s->category, 0) >= 0) { s->phys = (u64)phys; r->unreg = s->unreg; return S5_OK; }
     ((int (*)(u64, u64))s->unmap)(at, s->total);
   }
   ((int (*)(int64_t, u64))s->release)(phys, s->total);

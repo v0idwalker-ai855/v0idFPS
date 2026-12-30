@@ -1,5 +1,5 @@
 # One language each: code|its own name, then the texts in the order of KEYS
-KEYS log logok sm smnote mv mea go ot more hint1 hint0 l2 l3 fw auto scan games none hz hznote s_lift s_nolim s_fail s_off s_wait r_none r_bad fast by lost lang pic sharp res tex noblur nopic heavy notices still credits thanks inst upd u_chk u_none u_get u_busy u_fail hot perf bal qual noen bar barn btemp bpos bcol bsize bback menu menun pt1 pt2 pt3 fgwhat fgcost fgps5 fgrun fgidle fgno slow fix fgoff fg60 bug bugn bugw bugq bugb bugg bugt
+KEYS log logok sm smnote mv mea go ot more hint1 hint0 l2 l3 fw auto scan games none hz hznote s_lift s_nolim s_fail s_off s_wait r_none r_bad fast by lost lang pic sharp res tex noblur nopic heavy notices still credits thanks inst upd u_chk u_none u_get u_busy u_fail hot perf bal qual noen bar barn btemp bpos bcol bsize bback menu menun pt1 pt2 pt3 fgwhat fgcost fgps5 fgrun fgidle fgno slow fix fgoff fg60 bug bugn bugw bugq bugb bugg bugt frz
 en|English
 Copy the log
 Log copied
@@ -84,6 +84,7 @@ Scan this with your phone, in the same network:
 Create the report
 Game
 Report
+This game can freeze above 30 FPS, so it keeps its limit. Turn it off and on to lift it anyway
 zh|简体中文
 复制日志
 日志已复制
@@ -168,6 +169,7 @@ Frame Gen 开启时主机关机了：已为此游戏关闭
 创建报告
 游戏
 反馈
+此游戏超过 30 FPS 时可能卡死，因此保留限制。关闭再打开可强制解除
 hi|हिन्दी
 लॉग कॉपी करें
 लॉग कॉपी हो गया
@@ -252,6 +254,7 @@ GitHub पर रिपोर्ट खुलती है जिसमें �
 रिपोर्ट बनाएँ
 गेम
 रिपोर्ट
+यह गेम 30 FPS से ऊपर अटक सकता है, इसलिए सीमा बनी रहती है। फिर भी हटाने के लिए बंद करके चालू करें
 es|Español
 Copiar el registro
 Registro copiado
@@ -336,6 +339,7 @@ Escanéalo con el teléfono, en la misma red:
 Crear el reporte
 Juego
 Reportar
+Este juego puede congelarse por encima de 30 FPS, así que conserva su límite. Apágalo y enciéndelo para quitarlo igual
 ar|العربية
 نسخ السجل
 تم نسخ السجل
@@ -420,6 +424,7 @@ ar|العربية
 إنشاء البلاغ
 اللعبة
 إبلاغ
+قد تتجمد هذه اللعبة فوق 30 FPS، لذلك تحتفظ بحدها. أوقفها ثم شغّلها لإزالته رغم ذلك
 fr|Français
 Copier le journal
 Journal copié
@@ -504,6 +509,7 @@ Scannez ceci avec votre téléphone, sur le même réseau :
 Créer le rapport
 Jeu
 Signaler
+Ce jeu peut se figer au-dessus de 30 FPS : il garde sa limite. Désactivez puis réactivez pour la retirer quand même
 bn|বাংলা
 লগ কপি করুন
 লগ কপি হয়েছে
@@ -588,6 +594,7 @@ GitHub-এ একটি রিপোর্ট খোলে, যেখানে �
 রিপোর্ট তৈরি করুন
 গেম
 রিপোর্ট
+এই গেম 30 FPS-এর উপরে আটকে যেতে পারে, তাই সীমা থাকে। তবু তুলতে বন্ধ করে চালু করুন
 pt|Português
 Copiar o registro
 Registro copiado
@@ -672,6 +679,7 @@ Escaneie com o celular, na mesma rede:
 Criar o relato
 Jogo
 Relatar
+Este jogo pode travar acima de 30 FPS, então mantém o limite. Desligue e ligue para tirá-lo mesmo assim
 ru|Русский
 Скопировать журнал
 Журнал скопирован
@@ -756,6 +764,7 @@ ru|Русский
 Создать отчёт
 Игра
 Сообщить
+Эта игра может зависнуть выше 30 FPS, поэтому предел сохранён. Выключите и включите, чтобы всё равно снять его
 ur|اردو
 لاگ کاپی کریں
 لاگ کاپی ہو گیا
@@ -840,6 +849,7 @@ GitHub پر ایک رپورٹ کھلتی ہے جس میں گیم، ورژن او
 رپورٹ بنائیں
 گیم
 اطلاع
+یہ گیم 30 FPS سے اوپر جم سکتی ہے، اس لیے حد برقرار ہے۔ پھر بھی ہٹانے کے لیے بند کر کے چالو کریں
 id|Bahasa Indonesia
 Salin log
 Log disalin
@@ -924,6 +934,7 @@ Pindai dengan ponsel di jaringan yang sama:
 Buat laporan
 Game
 Lapor
+Game ini bisa macet di atas 30 FPS, jadi batasnya tetap ada. Matikan lalu nyalakan untuk tetap menghapusnya
 de|Deutsch
 Protokoll kopieren
 Protokoll kopiert
@@ -1008,6 +1019,7 @@ Mit dem Handy im selben Netz scannen:
 Bericht erstellen
 Spiel
 Melden
+Dieses Spiel kann über 30 FPS einfrieren und behält seine Grenze. Aus- und einschalten, um sie trotzdem aufzuheben
 ja|日本語
 ログをコピー
 コピーしました
@@ -1092,6 +1104,7 @@ Frame Gen の使用中に本体の電源が切れたため、このゲームで�
 報告を作成
 ゲーム
 報告
+このゲームは 30 FPS を超えると固まることがあるため、制限を残しています。それでも外すにはオフにしてからオンにします
 vi|Tiếng Việt
 Sao chép nhật ký
 Đã sao chép nhật ký
@@ -1176,6 +1189,7 @@ Quét bằng điện thoại trong cùng mạng:
 Tạo báo cáo
 Trò chơi
 Báo lỗi
+Trò chơi này có thể bị treo khi vượt 30 FPS nên vẫn giữ giới hạn. Tắt rồi bật để vẫn bỏ giới hạn
 tr|Türkçe
 Günlüğü kopyala
 Günlük kopyalandı
@@ -1260,6 +1274,7 @@ Aynı ağdaki telefonunla tara:
 Bildirimi oluştur
 Oyun
 Bildir
+Bu oyun 30 FPS üstünde donabilir, bu yüzden sınırı kalır. Yine de kaldırmak için kapatıp açın
 ko|한국어
 로그 복사
 로그를 복사했습니다
@@ -1344,6 +1359,7 @@ Frame Gen 사용 중 본체가 꺼져 이 게임에서는 껐습니다
 신고 만들기
 게임
 신고
+이 게임은 30 FPS를 넘으면 멈출 수 있어 제한을 유지합니다. 그래도 해제하려면 껐다가 켜세요
 it|Italiano
 Copia il registro
 Registro copiato
@@ -1428,6 +1444,7 @@ Scansiona con il telefono, nella stessa rete:
 Crea la segnalazione
 Gioco
 Segnala
+Questo gioco può bloccarsi sopra i 30 FPS, quindi mantiene il limite. Spegni e riaccendi per toglierlo comunque
 fa|فارسی
 کپی گزارش
 گزارش کپی شد
@@ -1512,6 +1529,7 @@ FPS را روی بازی نشان می‌دهد.
 ساختن گزارش
 بازی
 گزارش
+این بازی بالاتر از 30 FPS ممکن است قفل کند، پس محدودیتش می‌ماند. برای برداشتن آن خاموش و روشن کنید
 th|ไทย
 คัดลอกบันทึก
 คัดลอกบันทึกแล้ว
@@ -1596,6 +1614,7 @@ th|ไทย
 สร้างรายงาน
 เกม
 แจ้งปัญหา
+เกมนี้อาจค้างเมื่อเกิน 30 FPS จึงคงขีดจำกัดไว้ ปิดแล้วเปิดใหม่เพื่อปลดอยู่ดี
 pl|Polski
 Kopiuj dziennik
 Dziennik skopiowany
@@ -1680,3 +1699,4 @@ Zeskanuj telefonem w tej samej sieci:
 Utwórz zgłoszenie
 Gra
 Zgłoś
+Ta gra może się zawiesić powyżej 30 FPS, więc zachowuje limit. Wyłącz i włącz, aby mimo to go zdjąć

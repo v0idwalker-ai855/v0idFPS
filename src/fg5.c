@@ -5,10 +5,12 @@
  * sceAgcDcbSetFlip and names them with sceVideoOutRegisterBuffers2; nothing is
  * known about the game itself. Only its import table changes:
  * 1. From the start on it is written down which pictures it shows (gpu/hook5.c).
- * 2. Once it has settled and shows 36 or less, and only if 64 MB are left for it
- *    after that, it lends memory for two more pictures. All calls for that are
- *    made on its own thread.
+ * 2. Once it has settled and shows 36 or less, it lends memory for two more
+ *    pictures if 64 MB are left for it after that, or for one (see "sizes").
+ *    All calls for that are made on its own thread, first those that only ask.
  * 3. gpu/blob5.c puts a picture made from the last two (gpu/fg5.c) in between.
+ * A game that goes too fast without its limit keeps it but for the time in which
+ * there are pictures of ours: with these it takes two of the TV's anyway.
  * It adds smoothness, no speed: buttons answer as before or a little later.
  * How own pictures are added and what the chip wants to hear was found out by
  * HSgod for one game with ViceTuner (GPL-3.0). */
@@ -32,12 +34,12 @@
 #define SILENT 120000                          /* so long without one picture by way of the list */
 #endif
 #define FIELD(m) offsetof(rec5_t, m)
-enum { F_NEW, F_SEEK, F_LISTEN, F_DMEM, F_AVAIL, F_FLEX, F_MAP, F_SPLIT, F_SETUP, F_RUN, F_FAIL, F_LATE };
+enum { F_NEW, F_SEEK, F_LISTEN, F_DMEM, F_AVAIL, F_FLEX, F_MAP, F_DALLOC, F_DMAP, F_SPLIT, F_SETUP, F_RUN, F_FAIL, F_LATE };
 _Static_assert(F_FAIL == FG5_END, "see fg5.h");
 static const struct { const char *lib, *sym; } imports[I5_NUM] = {{VO, "sceVideoOutRegisterBuffers2"}, {AGC, "sceAgcDcbSetFlip"}, {VO, "sceVideoOutGetFlipStatus"},
   {VO, "sceVideoOutAddFlipEvent"}, {AGC, "sceAgcDcbWaitUntilSafeForRendering"}};
 static const char *const whys[] = {"", "off", "busy", "lists of an unknown kind", "it shows them in another way", "its pictures changed", "nothing to go in between", "the graphics chip is behind", "no room in its lists",
-  "its lists go on in an unknown way", "the TV does not run at 60 Hz", "too many pictures wait for the TV", "the system did not take ours"};
+  "its lists go on in an unknown way", "the TV does not run at 60 Hz", "too many pictures wait for the TV", "the system did not take ours", "its limit cannot be taken off for them: how it asked for it is not known, or the system says no", "it is not sure yet that ours leaves the TV"};
 
 /* Imports pointed at to, or back at the system's; all of them or none. */
 static int point(fg5_t *f, int pid, int i, uint64_t to) {
@@ -49,16 +51,18 @@ static int point(fg5_t *f, int pid, int i, uint64_t to) {
   f->put[i] = to != f->fn[i]; return f->n[i] > 0;
 }
 
-static void set_go(fg5_t *f, int pid, int go) { uint32_t v = (uint32_t)go; if(f->ready) plat_write_data(pid, f->block + offsetof(state5_t, go), &v, 4); f->go = go; f->made = f->still = f->idle = 0; }
+#define PUT(f, pid, m, v) do { uint32_t v_ = (uint32_t)(v); plat_write_data(pid, (f)->block + offsetof(state5_t, m), &v_, 4); } while(0)
+static void set_go(fg5_t *f, int pid, int go) { if(f->ready) { PUT(f, pid, limit, f->limit); PUT(f, pid, go, go); } f->go = go; f->made = f->still = f->idle = 0; }
 
 void fg5_out(fg5_t *f, int pid) {
-  static const uint8_t none[sizeof(rec5_t)]; uint32_t n = 0, first = 0; int seen = 1;
+  static const uint8_t none[sizeof(rec5_t)]; uint32_t n = 0, first = 0, lifted = 0; int seen = 1;
   set_go(f, pid, 0);
   if(f->sum && f->rec && !plat_read(pid, f->rec, &first, 4)) {        /* the TV may still show one of ours: for a moment longer the game must not hear of it */
     uint64_t end = plat_ms() + 300; seen = 0;
     while(!seen && plat_ms() < end) { usleep(5000); seen = !plat_read(pid, f->rec, &n, 4) && n - first >= 5; }
   }
-  for(int i = 0; i < I5_KEEP; i++) if(f->put[i] && (i != I5_STATUS || seen)) point(f, pid, i, f->fn[i]);
+  if(f->ready && !plat_read(pid, f->block + offsetof(state5_t, lifted), &lifted, 4) && lifted) seen = 0;        /* its limit is still off: given back at its next picture, by us */
+  for(int i = 0; i < I5_KEEP; i++) if(f->put[i] && ((i != I5_STATUS && (i != I5_FLIP || !lifted)) || seen)) point(f, pid, i, f->fn[i]);
   if(!seen) plat_log("the game stands still: what it asks about its pictures still goes through us");       /* harmless, our code stays there until it ends */
   if(f->rec) plat_write_data(pid, f->rec, none, sizeof(none));          /* what was written down goes; the memory stays until the game ends, somebody may still be in there */
   f->rec = 0; f->sum = 0; f->ready = 0; if(f->step && f->step < F_FAIL) f->step = F_FAIL;
@@ -120,15 +124,28 @@ static int count(fg5_t *f, const fg5_game_t *g) {         /* and hands them over
 }
 
 /* One call, made by the game itself where it hands over its next picture. */
-static int ask(fg5_t *f, int pid, int step, uint64_t fn, uint64_t a, uint64_t b, uint64_t c, uint64_t d, uint64_t e) {
-  uint64_t v[8] = {fn, a, b, c, d, e, 0, 0}; uint32_t zero = 0, one = 1;
+#define ask(f, pid, step, fn, a, b, c, d, e) ask6(f, pid, step, fn, a, b, c, d, e, 0)
+static int ask6(fg5_t *f, int pid, int step, uint64_t fn, uint64_t a, uint64_t b, uint64_t c, uint64_t d, uint64_t e, uint64_t g) {
+  uint64_t v[8] = {fn, a, b, c, d, e, g, 0}; uint32_t zero = 0, one = 1;
   if(!fn || plat_write_data(pid, f->rec + FIELD(done), &zero, 4) || plat_write_data(pid, f->rec + FIELD(fn), v, sizeof(v)) || plat_write_data(pid, f->rec + FIELD(armed), &one, 4)) return 0;
   f->step = step; f->since = plat_ms(); return 1;
 }
 
+/* How much is wanted. Two pictures of ours are best, and 64 MB have to be left
+ * then. One will do: the chip waits until it is off the TV. A game that takes all
+ * its memory at its start (GTA VI leaves 18 to 76 MB of it, say the records of
+ * ps5-vicefx) asks for no more later, so for one 32 MB have to be left, or 8 if it
+ * is no more than 12 that we take. */
+static uint64_t sizes(const attr5_t *a, int n, uint64_t *shot, uint64_t *spare) {
+  uint64_t raw = (uint64_t)((a->width + 127) / 128) * ((a->height + 127) / 128) << 16; int half = a->width > 2560;
+  *shot = n > 1 ? (raw + BIG - 1) & ~(BIG - 1) : raw;
+  uint64_t all = ((uint64_t)n * *shot + G5_ROOM + (uint64_t)(((a->width >> half) + 7) / 8) * (((a->height >> half) + 7) / 8) * 16 + 16 + BIG - 1) & ~(BIG - 1);
+  *spare = n > 1 ? SPARE5 : all > (12ull << 20) ? 32ull << 20 : 8ull << 20; return all;
+}
+
 /* What the pictures have to be like. NULL = fine. */
-static const char *odd(fg5_t *f, const rec5_t *r) {
-  const attr5_t *a = &r->attr; uint32_t kind = (uint32_t)(a->format >> 56); uint64_t raw = (uint64_t)((a->width + 127) / 128) * ((a->height + 127) / 128) << 16; int half = a->width > 2560;
+static const char *odd(const rec5_t *r) {
+  const attr5_t *a = &r->attr; uint32_t kind = (uint32_t)(a->format >> 56); uint64_t raw = (uint64_t)((a->width + 127) / 128) * ((a->height + 127) / 128) << 16;
   if(r->odd & ODD_DCC) return "its pictures are compressed";
   if(r->odd) return "pictures of several kinds, or more than expected";
   if(r->num < 2 || r->num > PIC5) return "not enough pictures";
@@ -139,8 +156,6 @@ static const char *odd(fg5_t *f, const rec5_t *r) {
     if(!r->buf[i] || r->buf[i] & 0xffff || r->buf[i] >> 47) return "pictures at an odd place";
     for(uint32_t k = 0; k < i; k++) if((r->buf[i] > r->buf[k] ? r->buf[i] - r->buf[k] : r->buf[k] - r->buf[i]) < raw) return "pictures smaller than they should be";
   }
-  f->shot = (raw + BIG - 1) & ~(BIG - 1);
-  f->total = (2 * f->shot + G5_ROOM + (uint64_t)(((a->width >> half) + 7) / 8) * (((a->height >> half) + 7) / 8) * 16 + 16 + BIG - 1) & ~(BIG - 1);
   return NULL;
 }
 
@@ -148,10 +163,12 @@ static const char *fill(fg5_t *f, const fg5_game_t *g, const rec5_t *r) {
   static uint8_t img[B5_SIZE], back[B5_SIZE]; state5_t *s = (state5_t *)img; memset(img, 0, sizeof(img));
   _Static_assert(sizeof(gpu_blob5) <= B5_GPU - B5_CODE && sizeof(gpu_fg5) <= G5_LABEL - G5_PROG, "size");
   const struct { uint64_t *to; const char *lib, *sym; } sys[] = {{&s->status, VO, "sceVideoOutGetFlipStatus"}, {&s->vblank, VO, "sceVideoOutGetVblankStatus"}, {&s->dmem, KERNEL, "sceKernelGetDirectMemorySize"}, {&s->avail, KERNEL, "sceKernelAvailableDirectMemorySize"},
-    {&s->alloc, KERNEL, "sceKernelAllocateDirectMemory"}, {&s->map, KERNEL, "sceKernelMapDirectMemory"}, {&s->unmap, KERNEL, "sceKernelMunmap"}, {&s->release, KERNEL, "sceKernelReleaseDirectMemory"}, {&s->unreg, VO, "sceVideoOutUnregisterBuffers"}};
-  for(size_t i = 0; i < sizeof(sys) / sizeof(*sys); i++) if(!(*sys[i].to = plat_symbol(g->pid, sys[i].lib, sys[i].sym))) return "the system lacks a function";
+    {&s->alloc, KERNEL, "sceKernelAllocateDirectMemory"}, {&s->map, KERNEL, "sceKernelMapDirectMemory"}, {&s->unmap, KERNEL, "sceKernelMunmap"}, {&s->release, KERNEL, "sceKernelReleaseDirectMemory"}, {&s->unreg, VO, "sceVideoOutUnregisterBuffers"},
+    {&s->setrate, VO, "sceVideoOutSetFlipRate"}, {&s->sleep, KERNEL, "sceKernelUsleep"}, {&s->clock, KERNEL, "sceKernelGetProcessTime"}, {&s->safe, "libSceAgcDriver.sprx", "sceAgcDriverWaitUntilSafeForRendering"}, {&s->maind, KERNEL, "sceKernelAllocateMainDirectMemory"}};
+  for(size_t i = 0; i < sizeof(sys) / sizeof(*sys); i++) if(!(*sys[i].to = plat_symbol(g->pid, sys[i].lib, sys[i].sym)) && (i < 9 || (i < 12 ? f->limit : i < 13 && f->one))) return "the system lacks a function";          /* the last ones only if they are needed */
   s->magic = MAGIC5; s->gen = r->gen; s->num = r->num; s->handle = r->handle; s->category = r->category; s->attr = r->attr; memcpy(s->buf, r->buf, sizeof(s->buf));
   s->sdr = r->attr.format >> 56 == 0x80; s->half = r->attr.width > 2560; s->shot = f->shot; s->total = f->total; s->rec = f->rec; s->setflip = f->fn[I5_FLIP]; s->reg2 = f->fn[I5_REG];
+  s->one = (uint32_t)f->one; s->spare = f->spare; s->probe = (uint32_t)f->probe; s->total2 = sizes(&r->attr, 2, &s->shot2, &s->spare2); s->total1 = sizes(&r->attr, 1, &s->shot1, &s->spare1); s->note = g->note; s->limit = (uint32_t)f->limit;
   memcpy(img + B5_CODE, gpu_blob5, sizeof(gpu_blob5)); memcpy(img + B5_GPU, gpu_fg5, sizeof(gpu_fg5));
   return plat_write_data(g->pid, f->block, img, sizeof(img)) || plat_read(g->pid, f->block, back, sizeof(back)) || memcmp(img, back, sizeof(img)) ? "could not be put into the game" : NULL;
 }
@@ -168,16 +185,29 @@ static void prepare(fg5_t *f, const fg5_game_t *g, const rec5_t *r, uint64_t now
   if(!r->done) { if(now - f->since > 60000) fail(f, g, "it stopped handing over pictures"); return; }
   int bad = (uint32_t)r->ret != 0, ok = 0;
   switch(f->step) {
-  case F_DMEM: ok = ask(f, pid, F_AVAIL, plat_symbol(pid, KERNEL, "sceKernelAvailableDirectMemorySize"), 0, r->ret, BIG, rec + FIELD(out), rec + FIELD(size)); break;
+  case F_DMEM: f->all = r->ret; ok = ask(f, pid, F_AVAIL, plat_symbol(pid, KERNEL, "sceKernelAvailableDirectMemorySize"), 0, r->ret, BIG, rec + FIELD(out), rec + FIELD(size)); break;
   case F_AVAIL:
-    plat_log("%s: %llu MB of memory for pictures free, %llu wanted", g->tid, (unsigned long long)(bad ? 0 : r->size) >> 20, (unsigned long long)(f->total + SPARE5) >> 20);
-    if(bad || r->size < f->total + SPARE5) { fail(f, g, "it would leave the game too little memory"); return; }
-    ok = ask(f, pid, F_FLEX, plat_symbol(pid, KERNEL, "sceKernelAvailableFlexibleMemorySize"), rec + FIELD(out), 0, 0, 0, 0); break;
+    {
+      uint64_t shot, spare, one = sizes(&r->attr, 1, &shot, &spare), left = spare; f->total = sizes(&r->attr, 2, &f->shot, &f->spare); f->had = bad ? 0 : r->size; f->one = 0;
+      f->wide = r->attr.width > 1920; f->two = f->total + f->spare; f->single = one + left; f->probe = bad;
+      if(bad) { plat_log("%s: the system does not say how much memory for pictures is free (0x%x), it is tried out", g->tid, (uint32_t)r->ret); goto flex; }
+      plat_log("%s: %llu MB of memory for pictures free; for two of ours %llu wanted and %llu to be left, for one %llu and %llu", g->tid, (unsigned long long)f->had >> 20, (unsigned long long)f->total >> 20, (unsigned long long)f->spare >> 20, (unsigned long long)one >> 20, (unsigned long long)left >> 20);
+      if(f->had < f->total + f->spare) { f->one = 1; f->total = one; f->shot = shot; f->spare = left; }
+      if(f->had < f->total + f->spare) { f->small = 1; snprintf(m, sizeof(m), "it would leave the game too little memory, %llu MB are free", (unsigned long long)f->had >> 20); fail(f, g, m); return; }
+      if(f->one) plat_log("%s: one picture of ours, the chip waits until it has left the TV", g->tid);
+    }
+    flex: ok = ask(f, pid, F_FLEX, plat_symbol(pid, KERNEL, "sceKernelAvailableFlexibleMemorySize"), rec + FIELD(out), 0, 0, 0, 0); break;
   case F_FLEX: {
-    if(bad || r->out < SPARE5 + 2 * B5_SIZE) { fail(f, g, "it would leave the game too little ordinary memory"); return; }
-    uint64_t zero = 0; plat_write_data(pid, rec + FIELD(out), &zero, 8);
+    uint64_t zero = 0; int little = bad || r->out < FLEX5 + 2 * B5_SIZE; if(little) plat_log("%s: only %llu KB of ordinary memory free, ours comes from the other kind", g->tid, (unsigned long long)(bad ? 0 : r->out) >> 10);
+    plat_write_data(pid, rec + FIELD(out), &zero, 8);
+    /* direct memory for the processor alone, made to run, is how ps5-mvfg by Swordpdf (GPL-3.0) has its code in GTA VI */
+    if(little) { ok = ask6(f, pid, F_DALLOC, plat_symbol(pid, KERNEL, "sceKernelAllocateDirectMemory"), 0, f->all, B5_SIZE + 0x4000, 0x4000, 0, rec + FIELD(size)); break; }
     ok = ask(f, pid, F_MAP, plat_symbol(pid, KERNEL, "sceKernelMapFlexibleMemory"), rec + FIELD(out), B5_SIZE + 0x4000, 3, 0, 0); break; }             /* for the processor only */
-  case F_MAP:
+  case F_DALLOC:
+    if(bad && !f->main) { f->main = 1; ok = ask(f, pid, F_DALLOC, plat_symbol(pid, KERNEL, "sceKernelAllocateMainDirectMemory"), B5_SIZE + 0x4000, 0x4000, 0, rec + FIELD(size), 0); if(ok) break; }
+    if(bad) { snprintf(m, sizeof(m), "the game has no memory to spare (0x%x)", (uint32_t)r->ret); fail(f, g, m); return; }
+    ok = ask6(f, pid, F_DMAP, plat_symbol(pid, KERNEL, "sceKernelMapDirectMemory"), rec + FIELD(out), B5_SIZE + 0x4000, 3, 0, r->size, 0x4000); break;
+  case F_DMAP: case F_MAP:
     if(bad || !r->out) { snprintf(m, sizeof(m), "the game has no memory to spare (0x%x)", (uint32_t)r->ret); fail(f, g, m); return; }
     f->block = (r->out + 0x3fff) & ~0x3fffull;
     if((why = fill(f, g, r))) { fail(f, g, why); return; }
@@ -187,9 +217,14 @@ static void prepare(fg5_t *f, const fg5_game_t *g, const rec5_t *r, uint64_t now
     ok = ask(f, pid, F_SETUP, f->block + B5_CODE + DO_SETUP, 0, 0, 0, 0, 0); break;
   case F_SETUP: {
     static const char *const say[] = {"", "it would leave the game too little memory", "the system gives no memory", "the memory cannot be used", "the system does not take more pictures", "its pictures changed"};
+    state5_t s; if(f->probe && !plat_read(pid, f->block, &s, sizeof(s))) {
+      if(r->ret == S5_ROOM) { f->small = 1; snprintf(m, sizeof(m), "it would leave the game too little memory: the biggest piece the system gives is %u MB (0x%x)", s.best, (uint32_t)s.rc); fail(f, g, m); return; }
+      if(!r->ret) { f->one = (int)s.one; f->total = s.total; f->shot = s.shot; plat_log("%s: %s of ours fit%s", g->tid, f->one ? "one picture" : "two pictures", f->one ? "s, the chip waits until it has left the TV" : ""); }
+    }
+    if(r->ret == S5_ROOM || r->ret == S5_ALLOC) f->small = 1;
     if(r->ret) { fail(f, g, r->ret < sizeof(say) / sizeof(*say) ? say[r->ret] : "unknown"); return; }
     if(!point(f, pid, I5_FLIP, f->block + B5_CODE + DO_FLIP) || (f->n[I5_STATUS] && !point(f, pid, I5_STATUS, f->block + B5_CODE + DO_STATUS))) { fail(f, g, "could not be put in its way"); return; }
-    f->ready = ok = 1; f->step = F_RUN; plat_log("%s: pictures in between ready, %llu MB, at 0x%llx", g->tid, (unsigned long long)f->total >> 20, (unsigned long long)f->block); break; }
+    f->ready = ok = 1; f->step = F_RUN; plat_log("%s: pictures in between ready, %d of ours, %llu MB, at 0x%llx%s", g->tid, f->one ? 1 : 2, (unsigned long long)f->total >> 20, (unsigned long long)f->block, f->limit ? ", its limit is off only while they are on" : ""); break; }
   }
   if(!ok) fail(f, g, "the game cannot be asked");
 }
@@ -207,6 +242,12 @@ static void watch(fg5_t *f, const fg5_game_t *g, int may) {
   if(plat_read(g->pid, f->block, &s, sizeof(s)) || s.magic != MAGIC5) { fail(f, g, "its memory is gone"); return; }
   const char *why = whys[s.why < sizeof(whys) / sizeof(*whys) ? s.why : 0];
   if(s.dead) { fail(f, g, why); return; }
+  if(s.proof == PROOF_LOOK) {                    /* ours is long gone: does the system say so where the chip would wait for it? */
+    uint64_t v = 0; int bad = plat_read(g->pid, s.lab_at, &v, s.lab_wide ? 8 : 4);
+    plat_log("%s: the chip would wait at 0x%llx for %llx, there is %llx", g->tid, (unsigned long long)s.lab_at, (unsigned long long)s.lab_ref, (unsigned long long)v);
+    if(bad || (v & s.lab_mask) != s.lab_ref) { fail(f, g, "the system does not say when ours has left the TV, the chip would wait for ever"); return; }
+    PUT(f, g->pid, proof, PROOF_OK); f->idle = 0;
+  }
   uint32_t made = s.made - f->sum; f->sum = s.made;
   if(!f->go) {
     f->still = in && may ? f->still + 1 : 0; f->before = f->still > 1 ? (f->before + f->fps + 1) / 2 : f->fps;
@@ -234,6 +275,7 @@ const char *fg5_waits(const fg5_t *f) {
 }
 
 int fg5_step(fg5_t *f, const fg5_game_t *g, int want, int may, uint64_t now) {
+  if(f->limit != g->limit) { f->limit = g->limit; if(f->ready) PUT(f, g->pid, limit, f->limit); }
   rec5_t r; const char *why; int pid = g->pid;
   if(!f->step) {
     if(!want) return FG5_OFF;
@@ -268,7 +310,7 @@ int fg5_step(fg5_t *f, const fg5_game_t *g, int want, int may, uint64_t now) {
     if(!r.num) { if(now - g->born > 90000) fail(f, g, r.seen ? "it named its pictures before anyone listened" : "it shows no pictures this way"); goto say; }
     if(f->still < 3) goto say;
     look(f, g, 1);                                                    /* what else it goes by */
-    if((why = odd(f, &r))) { fail(f, g, why); goto say; }
+    if((why = odd(&r))) { fail(f, g, why); goto say; }
     if(f->n[I5_EVENT] && !f->n[I5_SAFE]) { fail(f, g, "it goes by the TV's word for every picture"); goto say; }       /* and would draw into one that still shows */
     plat_log("%s: %u x %u, %u pictures, format 0x%llx, at %d", g->tid, r.attr.width, r.attr.height, r.num, (unsigned long long)r.attr.format, f->fps); f->still = 0;
     if(!ask(f, pid, F_DMEM, plat_symbol(pid, KERNEL, "sceKernelGetDirectMemorySize"), 0, 0, 0, 0, 0)) fail(f, g, "the game cannot be asked");

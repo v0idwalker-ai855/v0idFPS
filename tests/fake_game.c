@@ -8,7 +8,8 @@
  *        Y=asks how big the TV is  O=has little memory to spare
  *        J=its first function for pictures is never called
  *        g=its pictures are 3840 x 2160 unless it is told that this is a normal PS4  i=always
- *        0=draws 60 by itself */
+ *        0=draws 60 by itself  o=asks how much memory there is and leaves none unless that is less than there is
+ *        @=describes two settings as Frostbite does on a PC, $=... in a way nobody knows */
 #define _GNU_SOURCE
 #include <stdint.h>
 #include <stdio.h>
@@ -95,8 +96,22 @@ static int SubmitSix(uint32_t n, uint32_t **d, uint32_t *s, uint32_t **c, uint32
     if(op == 0x47 && d[1][k + 3] >> 29 == 3) { static uint64_t tick; *(volatile uint64_t *)(d[1][k + 2] | (uint64_t)(d[1][k + 3] & 0xffff) << 32) = tick += late && ++stamps == 2 ? 2200000 : 50000; } else if(op == 0x47) *(volatile uint32_t *)(d[1][k + 2] | (uint64_t)(d[1][k + 3] & 0xffff) << 32) = d[1][k + 4];
     if(op == 0x76 && d[1][k + 1] == 0x240) t = (uint32_t *)(d[1][k + 2] | (uint64_t)d[1][k + 3] << 32); k += (p >> 16 & 0x3fff) + 2; }
   fg_wrong += k != s[1] / 4 || disp != 11 || waits != 1 || !t; if(!t) return 0;
-  fg_due = 1 - (int)before; fg_wrong += t[0] != (uint32_t)(shots[before & 1] >> 8) || t[8] != (uint32_t)(shots[fg_due] >> 8) || t[16] != (uint32_t)(own[i - 2] >> 8) || t[28] != 1920 || t[29] != 1080 || t[30] != 120 || t[31] != 68 || t[26] != (120 * 18 + 2) * 68 * 4 + 1616 || t[27] != 0x27fac;
+  fg_due = 1 - (int)before; fg_wrong += t[0] != (uint32_t)(shots[before & 1] >> 8) || t[8] != (uint32_t)(shots[fg_due] >> 8) || t[16] != (uint32_t)(own[i - 2] >> 8) || t[28] != 1920 || t[29] != 1080 || t[30] != 120 || t[31] != 68 || t[26] != (120 * 23 + 2) * 68 * 4 + 1616 || t[27] != 0x27fac;
   *(volatile char *)(t[24] | (uint64_t)t[25] << 32) = 1; *(volatile char *)((t[24] | (uint64_t)t[25] << 32) + t[26] - 1) = 1; return 0; }
+/* lists handed over in two steps: the work beside the drawing may only begin when the chip says that the last picture is done */
+static volatile uint32_t done_word; static uint32_t handed, early, never; static uint64_t *order_got;
+static void *chip_side(void *p) { uint32_t v = (uint32_t)(uintptr_t)p; usleep(v % 3 ? 9000 : 100); if(!never) done_word = v; return NULL; }
+static int SubmitOne(uint32_t n, uint32_t **d, uint32_t *s, uint32_t **c, uint32_t *cs) {
+  pthread_t th; badargs += n != 1 || s[0] != 400 || c != (void *)0x77 || cs != (void *)0x88; pthread_create(&th, NULL, chip_side, (void *)(uintptr_t)d[0][6]); pthread_detach(th); return 0;
+}
+static void *two_steps(void *p) {
+  (void)p; static uint32_t l[100]; uint32_t *d = l, z = 400; uint64_t a = (uint64_t)&done_word; int (*volatile *fn)(uint32_t, uint32_t **, uint32_t *, void *, void *) = (void *)order_got;
+  for(uint32_t v = 1;; v++) {
+    l[0] = 0xc0001000; l[1] = 5; l[2] = 0xc0044700; l[3] = 0x504; l[4] = (uint32_t)a; l[5] = (uint32_t)(a >> 32) | 1u << 29; l[6] = v;
+    badargs += (*fn)(1, &d, &z, (void *)0x77, (void *)0x88) != 0; early += done_word != v; handed++; usleep(12000);
+  }
+  return NULL;
+}
 static int swift; static void *handing_over(void *p) { (void)p; dcb[1000 - 64] = 0xc03e1000; for(uint32_t n = 0;; n++) { usleep(six && !swift ? tired && fg_pairs != tired - 1 ? 45000 : 33000 : 16000); if(tired) tired = fg_pairs + 1; uint32_t *d = dcb, s = 4000;
     badargs += ((int (*)(uint32_t, uint32_t **, uint32_t *, void *, void *, uint32_t, uint32_t, uint32_t, long))*(volatile uint64_t *)flip_slot)(1, &d, &s, NULL, NULL, 0x1234567, n & 1, 3, 0x123456789al) != 0 && !refused; } }
 static uint64_t *brake_got, *pad_got; static int brake_kind;
@@ -159,6 +174,8 @@ static void *big_clock(void *p) { double last = secs(); for(;;) { usleep(16600);
 /* What the video output knows: how many pictures it has shown */
 static int FlipStat(int h, uint64_t *o) { badargs += h != 0x1234567; memset(o, 0, 64); o[0] = (uint64_t)flips; return 0; }
 
+static uint64_t DmemSize(void) { return 5056ull << 20; }
+static uint8_t *frost;
 static int Dead(void) { badargs++; return 0; }
 int IsNeo(void) { neo++; return 0; }
 int main(int c, char **v) {
@@ -204,6 +221,11 @@ int main(int c, char **v) {
     nag = !!strchr(f, 'N'); setter = (void (*)(float))(q + 32); pthread_create(&th, NULL, registered, NULL);
   }
   if(strchr(f, 'W')) unreal();
+  if(strpbrk(f, "@$")) {
+    static const char *const nm[] = {"MaxSimFps", "ForceSimRate", "MaxVariableFps", "GameTimeSettings"}; uint64_t *row = got + 1200; frost = mmap(NULL, 8 << 20, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0); frost += (3 << 20) - 16;
+    for(int i = 0; i < 4; i++) { strcpy(ro + 0x2001 + 40 * i, nm[i]); row[i * 3] = (uint64_t)ro + 0x2001 + 40 * i; row[i * 3 + 1] = strchr(f, '$') ? 0x1234567800000000 : 0x2d | (uint64_t)(0x24 + 12 * i) << 16; row[i * 3 + 2] = (uint64_t)got; }
+    *(uint64_t *)frost = (uint64_t)got + 64; *(float *)(frost + 0x24) = *(float *)(frost + 0x30) = 30; *(float *)(frost + 0x3c) = 200;
+  }
   if(strchr(f, 'K') || strchr(f, 'k')) { pthread_t th; ec = (eng_clock *)(got + 1000); ec_s = 100; ec->pic = 500; least = (float *)(got + 1100); deaf = !!strchr(f, '8'); odd = !!strchr(f, '7'); if(strchr(f, 'K')) least[0] = least[1] = 1 / 30.f;
     pthread_create(&th, NULL, big_clock, strchr(f, 'K') ? (void *)1 : NULL); }
   static uint64_t mgr_ptr;                            /* found through got[100] */
@@ -256,6 +278,8 @@ int main(int c, char **v) {
       fprintf(o, "sym sceKernelUsleep %llx\nsym nanosleep %llx\nsym sceVideoOutWaitVblank %llx\n", (unsigned long long)brake_got[0], (unsigned long long)brake_got[1], (unsigned long long)brake_got[2]); pthread_create(&th, NULL, own_engine, NULL); }
     else if(!strchr(f, 'H')) pthread_create(&th, NULL, flipping, pad ? (void *)1 : NULL);
   }
+  if(strpbrk(f, "!%")) { pthread_t th; never = !!strchr(f, '%'); order_got = &got[21]; *order_got = (uint64_t)&SubmitOne; fprintf(o, "sym sceGnmSubmitCommandBuffers %llx\nsym sceKernelUsleep %llx\n", (unsigned long long)&SubmitOne, (unsigned long long)&USleep); pthread_create(&th, NULL, two_steps, NULL); }
+  if(strchr(f, 'o')) { got[18] = (uint64_t)&DmemSize; nomem = 1; fprintf(o, "sym sceKernelGetDirectMemorySize %llx\n", (unsigned long long)&DmemSize); }
   if(strchr(f, 'Y')) { got[17] = (uint64_t)&ResStat; fprintf(o, "sym sceVideoOutGetResolutionStatus %llx\n", (unsigned long long)&ResStat); }
   if(strchr(f, 'X')) { got[16] = (uint64_t)&IsPro; fprintf(o, "sym sceKernelIsNeoMode %llx\n", (unsigned long long)&IsPro); }
   fclose(o); rename(q, p);
@@ -268,6 +292,7 @@ int main(int c, char **v) {
   if(strchr(f, 'h')) usleep(150000); else if(strchr(f, 'l')) usleep(600000); else usleep(1500000);          /* h = in a hurry */
   int h = ((int (*)(int, int, int, void *))got[7])(0xff, 0, 0, NULL), r = 0;
   if(got[17]) { uint32_t o[12] = {0}; badargs += ((int (*)(int, uint32_t *))got[17])(0x1234567, o) != 0 || o[4] != 60; tv_w = (int)o[0]; tv_h = (int)o[1]; pane_w = (int)o[2]; }
+  if(got[18]) { uint64_t z = ((uint64_t (*)(void))got[18])(); badargs += z > DmemSize(); if(z < DmemSize()) nomem = 0; }
   if(got[16]) which = ((int (*)(void))got[16])();
   if(strchr(f, 'g') && (which || strchr(f, 'i'))) giant = 1;
   if(strstr(f, "FP")) { uint32_t at[12] = {0x80000000, 0, 0, giant ? 3840 : 1920, giant ? 2160 : 1080, giant ? 3840 : 1920}; badargs += ((int (*)(int, int, const uint64_t *, int, const uint32_t *))got[12])(h, 0, shots, 2, at) != 5; }
@@ -283,6 +308,7 @@ int main(int c, char **v) {
     if(ch == 'y') { printf("%d %d %d %d %d\n", aniso_a, aniso_b, aniso_q, fps_t, wrong_thread); fflush(stdout); }
     if(ch == 'q') { uint32_t at[12] = {0x80000000, 0, 0, 1280, 720, 1280}; ((int (*)(int, int, const uint64_t *, int, const uint32_t *))got[12])(h, 0, shots, 2, at); badargs = 0; puts(""); fflush(stdout); }
     if(ch == 'p') { printf("%d %d %d %d\n", lists1, lists3, wrong, badargs); lists1 = lists3 = 0; fflush(stdout); }
+    if(ch == '!') { printf("%u %u %d %d\n", handed, early, badargs, *order_got == (uint64_t)&SubmitOne); handed = early = 0; fflush(stdout); }
     if(ch == '7') { printf("%d\n", freed); fflush(stdout); }
     if(ch == '6') { printf("%d %d %d %d\n", fg_plain, fg_pairs, fg_wrong, badargs); fg_plain = fg_pairs = 0; fflush(stdout); }
     if(ch == 'b') { printf("%d %d\n", brake_got[0] == (uint64_t)&USleep && brake_got[1] == (uint64_t)&NSleep && brake_got[2] == (uint64_t)&WaitVblank, badargs); fflush(stdout); }

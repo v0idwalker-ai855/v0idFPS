@@ -11,13 +11,15 @@ typedef struct {
   uint64_t base, born;
   uint64_t code, note;                     /* CODE5 bytes nobody uses at the end of its code; end of 384 bytes nobody uses in its data; 0 = not known yet, or none */
   uint64_t near;                           /* somewhere in its import table, 0 = not known */
+  int limit;                               /* it goes too fast without its limit: off only while there are ours, by blob5.c */
 } fg5_game_t;
 typedef struct {
   int step, go, ready, fps, made, before, still, idle, low, strikes, rushes, n[I5_NUM], put[I5_NUM];
   uint64_t next, since, when, at[I5_NUM][FG5_SLOT], fn[I5_NUM], rec, block, shot, total; uint32_t flips, sum, named;
+  int one, limit, small, probe, main, wide; uint64_t spare, had, all, two, single;     /* two, single: what it takes for two pictures and what has to be left, and for one; set when it was the memory */     /* room for one picture of ours only; small: it was the memory, smaller pictures might do */
 } fg5_t;                                   /* all 0 for a new game. fps: pictures of the game itself a second; made: ours */
 int  fg5_step(fg5_t *f, const fg5_game_t *g, int want, int may, uint64_t now);       /* want: switched on; may: it can go on now, the console is not hot */
-#define FG5_END 10
+#define FG5_END 12
 const char *fg5_waits(const fg5_t *f);     /* what is still missing although it is wanted; NULL = nothing that has to do with how the game shows its pictures */
 static inline int fg5_busy(const fg5_t *f) { return f->step > 0 && f->step < FG5_END; }      /* it counts the pictures now, and has the end of the game's data */
 void fg5_out(fg5_t *f, int pid);           /* the game as it was */

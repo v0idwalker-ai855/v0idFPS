@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #pragma once
 #include "plat.h"
+#include "room.h"
 #define MAX_GAMES 512
 enum { ENG_UNKNOWN, ENG_UNREAL, ENG_UNITY };
 enum { ST_NONE, ST_WAIT, ST_LIFTED, ST_NOLIMIT, ST_FAIL, ST_OFF };
@@ -18,6 +19,7 @@ typedef struct {
   int ran;                       /* one of those known to go too fast, and its owner wants it without its limit all the same */
   int fgx;                       /* the console went off while pictures in between were on in this one */
   int base;                      /* 1: its pictures were too big for pictures in between, told that it runs on a normal PS4 while they are wanted; 2: that did not help */
+  room_t room;                   /* it had no memory left for pictures in between: takes less from its next start on */
   int slow;                      /* went too fast without its limit and could not be helped: has it back */
   int fixed;                     /* went too fast and has a shorter smallest step now */
   int patch; char patch_ver[12];  /* PT_*, a patch of somebody else for this game */
@@ -42,3 +44,4 @@ int     watcher_step(void);      /* returns ms to sleep */
 void    watcher_quit(void);
 int     game_on(const game_t *g);
 int     game_hz(const game_t *g);
+int known_freeze(const char *tid);        /* a PS4 game that can freeze above 30, see gpu/order.c */
