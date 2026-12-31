@@ -5,9 +5,10 @@
 # v0idFPS
 
 **Lifts the 30 FPS limit of PS4 and PS5 games, with one method for all of them.**<br>
-Free and open source, for a PS5 with homebrew. Runs on system software 1.00 to 14.42, made and tested on 14.23.
+**For PS5 consoles only.** Free and open source, needs homebrew. Runs on system software 1.00 to 14.42, made and tested on 14.23.
 
 ![Version 0.58](https://img.shields.io/badge/version-0.58-5ce6a0)
+![PS5 console only](https://img.shields.io/badge/console-PS5_only-8654ff)
 ![Early stage](https://img.shields.io/badge/status-very_early_stage-ff9f5c)
 ![Accepts 1.00 to 14.42](https://img.shields.io/badge/accepts-1.00_to_14.42-46beff)
 ![Made on 14.23](https://img.shields.io/badge/made_on-14.23-8654ff)
@@ -125,6 +126,8 @@ at its next start. In PS5 games it is a first try: it has run in one game on a c
 *These pictures show the real app, version 0.40, with demo entries and simulated games.*
 
 ## Compatibility
+
+**Console: PS5 only.** It works with PS4 games and with PS5 games, but only when they run on a PS5. It does not run on a PS4 console.
 
 | System software | Does it start? | Tested? |
 | --- | --- | --- |
