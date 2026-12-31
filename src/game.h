@@ -2,6 +2,8 @@
 #pragma once
 #include "plat.h"
 #include "room.h"
+#include "frostbite.h"
+#include "sixty.h"
 #define MAX_GAMES 512
 enum { ENG_UNKNOWN, ENG_UNREAL, ENG_UNITY };
 enum { ST_NONE, ST_WAIT, ST_LIFTED, ST_NOLIMIT, ST_FAIL, ST_OFF };
@@ -15,10 +17,14 @@ typedef struct {
   int res_state;                 /* 1 = soon, 2 = it works, 3 = not in this game, 4 = at the next start */
   int res;                       /* resolution inside the game, in % of its own; 0 = 100 */
   int gfx, gfx_can, gfx_state, met, sharp;     /* sharp: 1 soon, 2 on, 3 not possible, 4 at the next start */   /* GFX_*: asked for, possible in this game; UE_* */          /* Unity: movement at 60 as well; 2 = no */
+  int nat;                       /* pictures in between are wanted, but: 1 = it runs at 60 by itself, 2 = seen not to hold it */
   int fg, fgs, gen;              /* pictures in between: wanted; 1 soon, 2 on, 3 not possible, 4 at the next start, 5 not needed now; how many a second */
   int ran;                       /* one of those known to go too fast, and its owner wants it without its limit all the same */
   int fgx;                       /* the console went off while pictures in between were on in this one */
   int base;                      /* 1: its pictures were too big for pictures in between, told that it runs on a normal PS4 while they are wanted; 2: that did not help */
+  int proved;                    /* ran well for a minute with what was changed, since this program runs: closing it soon after says nothing any more */
+  sixty_t sixty;                 /* the 60 FPS mode of its engine, known from an earlier start */
+  frost_t frost;                 /* its settings, if it is a Frostbite game: known from an earlier start */
   room_t room;                   /* it had no memory left for pictures in between: takes less from its next start on */
   int slow;                      /* went too fast without its limit and could not be helped: has it back */
   int fixed;                     /* went too fast and has a shorter smallest step now */
@@ -27,6 +33,7 @@ typedef struct {
 } game_t;
 extern game_t games[MAX_GAMES];
 extern int ngames;
+extern int g_all;
 extern int g_active;             /* the big switch: what games without a switch of their own moved do */
 extern int g_hz;                 /* 120 Hz for all games */
 extern int g_open;                 /* the app was opened: games may be touched */

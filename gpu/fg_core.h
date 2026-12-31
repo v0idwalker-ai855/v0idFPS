@@ -315,6 +315,8 @@ FN spot_t where(ARGS, float x, float y) {
   for(int k = 0; k < 4; k++) { unsigned w = GET(AT_G(1) + nb_at(PASS, i, j, k & 1, k >> 1)); float t = (k & 1 ? u : 1 - u) * (k & 2 ? v : 1 - v) * (1 / 16.f); r.x += (float)way_x(w) * t; r.y += (float)way_y(w) * t; }
   return r;
 }
+/* inside of the picture, and nothing stands still on top there */
+FN int free_(ARGS, float x, float y) { if(x < 0 || x >= W || y < 0 || y >= H) return 0; return (GET(AT_H + ((int)y >> 3) * BW * 2 + ((int)x >> 3)) & 15) < 6; }
 FN rgb_t between(ARGS, int px, int py, int cx, int cy) {
   float x = (float)px + .5f, y = (float)py + .5f; unsigned f = GETS(AT_F + cy * BW * 2 + cx);
   /* what is here half way is a bit further on in the newer picture: where, a few steps closer each time */
@@ -325,6 +327,25 @@ FN rgb_t between(ARGS, int px, int py, int cx, int cy) {
   if(side) {                                 /* what stands still on top there is not it */
     if(side == 1) a = b; else b = a;
     if(far_(a, side == 1 ? TEX(0, x + gx, y + gy) : TEX(1, x - gx, y - gy)) < .08f) a = b = TEX(1, x, y);
+  }
+  /* Where the two do not agree, the way of the camera is asked as well: if there both show the same, or only one shows it, that is what is behind.
+   * Never from a place where something stands still on top. Who is followed agrees with his own way and stays as he is */
+  { camera_t c = camera(PASS); float e = far_(a, b);
+    if(c.ok && (side || e > .05f)) {
+      spot_t g = seen(c, (x - W / 2) * (2 * PART((float)W)), (y - H / 2) * (2 * PART((float)W)));
+      int ia = free_(PASS, x - g.x, y - g.y), ib = free_(PASS, x + g.x, y + g.y);
+      if(ia | ib) {
+        rgb_t p = TEX(0, x - g.x, y - g.y), q = TEX(1, x + g.x, y + g.y); float t = 1;
+        if(!ia) p = q;
+        if(!ib) q = p;
+        if(ia & ib) {
+          float h = far_(p, q);
+          SMALL for(int k = 0; k < 2; k++) { float u = x + (float)(k * 2 - 1) * 3, v = y + (float)(k * 2 - 1) * 3; e += far_(TEX(0, u - gx, v - gy), TEX(1, u + gx, v + gy)); h += far_(TEX(0, u - g.x, v - g.y), TEX(1, u + g.x, v + g.y)); }
+          t = side ? 1 : unit(((e - h) * .33f - .05f) * 8);
+        } else if(!side) t = unit((e - .15f) * 8);
+        a = mixed(a, p, t); b = mixed(b, q, t);
+      }
+    }
   }
   o = mixed(a, b, .5f);
   if(f) {                                    /* numbers and lines are here, or not far */

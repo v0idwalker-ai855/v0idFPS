@@ -2,13 +2,13 @@
  * What the sharpening and the pictures in between keep inside the game: one block, seen by the processor
  * and by the graphics chip.
  *   +0x0000 state_t, command lists   +0x4000 code   +0x8000 the programs
- *   +0x10000 fg_t. Then a picture's worth of memory, then that of the pictures in between */
+ *   +0x12000 fg_t. Then a picture's worth of memory, then that of the pictures in between */
 #pragma once
 #include <stdint.h>
 #define BLOB_CODE 0x4000
 #define BLOB_GPU 0x8000
-#define BLOB_FG 0x10000
-#define BLOB_SIZE 0x18000
+#define BLOB_FG 0x12000
+#define BLOB_SIZE 0x1a000
 #define GPU_COPY 0
 #define GPU_SHARP 0x400
 #define GPU_FG 0x1000

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>v0idFPS</title><link rel="icon" href="/icon.png">
+<html lang="en" manifest="/cache.appcache"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>v0idFPS</title><link rel="icon" href="/icon.png">
 <style>
 :root{--bg:#0c0f14;--card:#171c25;--line:#2a3240;--text:#eef2f7;--dim:#a3afc0;--hot:#5ce1a5;--warn:#ffc266;--bad:#ff8d85}
 *{box-sizing:border-box}html{font:16px/1.4 system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
@@ -149,7 +149,9 @@ $("ub").onclick=async()=>{if(ub||!ver)return;ub=1;const on=$("go").checked;
    for(let i=0;;i++){if(i>40)throw 0;await new Promise(f=>setTimeout(f,1000));try{if((await(await fetch("/api/state")).json()).version==up.version)break}catch(e){}}
    location.replace(on?"/?tile":"/");return}
  }catch(e){up=null;ukey="u_fail"}ub=0;ut()};
-async function poll(){try{const d=await(await fetch("/api/state")).json();if(document.activeElement.tagName!="SELECT")draw(d)}catch(e){last="";if(!cur)use({});$("gohint").textContent=T.lost}setTimeout(poll,1500)}
+/* The page is kept by the browser, so it opens although v0idFPS does not run yet, and goes on by itself once it does. Kept from an older version: the new one takes its place at once */
+let told=false;const AC=window.applicationCache;if(AC)AC.addEventListener("updateready",()=>{try{AC.swapCache()}catch(e){}location.reload()});
+async function poll(){try{const d=await(await fetch("/api/state",{cache:"no-store"})).json();if(!told){told=true;if(location.search=="?tile"){await set("open",1);setTimeout(poll,1500);return}}if(document.activeElement.tagName!="SELECT")draw(d);try{localStorage.setItem("v",JSON.stringify(d))}catch(e){}}catch(e){told=false;if(!cur){let d=null;try{d=JSON.parse(localStorage.getItem("v"))}catch(e){}if(d&&d.games){d.temp=-1;d.active=0;d.games.forEach(g=>g.running=0);draw(d)}else use({})}last="";$("gohint").textContent=T.lost}setTimeout(poll,1500)}
 /* opening the tile is what starts it */
-(location.search=="?tile"?set("open",1).catch(()=>{}):Promise.resolve()).then(()=>{poll()});
+poll();
 </script></body></html>

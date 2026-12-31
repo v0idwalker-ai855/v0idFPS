@@ -133,7 +133,7 @@ static int ask6(fg5_t *f, int pid, int step, uint64_t fn, uint64_t a, uint64_t b
 
 /* How much is wanted. Two pictures of ours are best, and 64 MB have to be left
  * then. One will do: the chip waits until it is off the TV. A game that takes all
- * its memory at its start (GTA VI leaves 18 to 76 MB of it, say the records of
+ * its memory at its start (one big game leaves 18 to 76 MB of it, say the records of
  * ps5-vicefx) asks for no more later, so for one 32 MB have to be left, or 8 if it
  * is no more than 12 that we take. */
 static uint64_t sizes(const attr5_t *a, int n, uint64_t *shot, uint64_t *spare) {
@@ -200,7 +200,7 @@ static void prepare(fg5_t *f, const fg5_game_t *g, const rec5_t *r, uint64_t now
   case F_FLEX: {
     uint64_t zero = 0; int little = bad || r->out < FLEX5 + 2 * B5_SIZE; if(little) plat_log("%s: only %llu KB of ordinary memory free, ours comes from the other kind", g->tid, (unsigned long long)(bad ? 0 : r->out) >> 10);
     plat_write_data(pid, rec + FIELD(out), &zero, 8);
-    /* direct memory for the processor alone, made to run, is how ps5-mvfg by Swordpdf (GPL-3.0) has its code in GTA VI */
+    /* direct memory for the processor alone, made to run, is how ps5-mvfg by Swordpdf (GPL-3.0) has its code in a game */
     if(little) { ok = ask6(f, pid, F_DALLOC, plat_symbol(pid, KERNEL, "sceKernelAllocateDirectMemory"), 0, f->all, B5_SIZE + 0x4000, 0x4000, 0, rec + FIELD(size)); break; }
     ok = ask(f, pid, F_MAP, plat_symbol(pid, KERNEL, "sceKernelMapFlexibleMemory"), rec + FIELD(out), B5_SIZE + 0x4000, 3, 0, 0); break; }             /* for the processor only */
   case F_DALLOC:

@@ -68,7 +68,10 @@ static void put(const game_t *g) {
   w.r = one[0]; w.g = one[1]; w.b = one[2]; w.r2 = two[0]; w.g2 = two[1]; w.b2 = two[2];
   w.flags = PREFBAR_WIRE_FLAG_TEXT_SHADOW | (g && g_bar.on ? PREFBAR_WIRE_FLAG_OVERLAY_ENABLED : 0);
   w.combo = g && g_menu ? g_combo : 0;
-  if(g_bar.fps) { if(g && g->fps > 0 && g->gen > 0) snprintf(w.text[rows++], n, "%d FPS (%d + %d FG)", g->fps + g->gen, g->fps, g->gen); else if(g && g->fps > 0) snprintf(w.text[rows++], n, "%d FPS", g->fps); else snprintf(w.text[rows++], n, "-- FPS"); }
+  /* a short gap in the count is not shown: the last number stays for a few seconds, of the same game only */
+  static int fps, gen; static uint64_t seen; static char of[10]; uint64_t at = plat_ms();
+  if(g && g->fps > 0) { fps = g->fps; gen = g->gen; seen = at; memcpy(of, g->tid, 10); } else if(!g || memcmp(of, g->tid, 10) || at - seen > (getenv("VF_GOOD") ? 600 : 5000)) fps = gen = 0;
+  if(g_bar.fps) { if(fps > 0 && gen > 0) snprintf(w.text[rows++], n, "%d FPS (%d + %d FG)", fps + gen, fps, gen); else if(fps > 0) snprintf(w.text[rows++], n, "%d FPS", fps); else snprintf(w.text[rows++], n, "-- FPS"); }
   plat_temps(&cpu, &gpu);
   if((g_bar.temp & 1) && cpu > 0) snprintf(c, sizeof(c), "CPU %dC", cpu);
   if((g_bar.temp & 2) && gpu > 0) snprintf(d, sizeof(d), "GPU %dC", gpu);

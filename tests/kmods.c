@@ -36,5 +36,11 @@ int main(void) {
   check("the list changes at any moment while it is read: never an address that is not there", fine);
   build(); q(3, 0, K + 0x2000); check("a list that goes round: left", kmods_walk(&k, K + 0x1000, rd) && !dead);
   check("no address of the system's", !kmods_kernel(0, 8) && !kmods_kernel(0xdbdbdbdbdbdbdbdbull, 8) && !kmods_kernel(~7ull, 8) && !kmods_kernel(0x880000000ull, 8) && kmods_kernel(K, 8));
+  { kmod_t m = {0}; strcpy(m.name, "eboot.bin"); m.size = 0x2d84000; uint64_t e[3] = {0x2800000, 0x3184000, 0x900000000};
+    check("a game built for one fixed place: begins at 0x400000 and ends where its memory does", kmods_base(&m) == 0x400000 && kmods_top(&m, e, 3) == 0x3184000);
+    e[1] = 0x2d84000; check("... its size counted from 0", kmods_top(&m, e, 3) == 0x2d84000);
+    e[0] = 0x3184000; check("... both fit: not certain", !kmods_top(&m, e, 3)); check("... none fits: not certain", !kmods_top(&m, e + 2, 1) && !kmods_top(&m, NULL, 0));
+    m.size = 0; check("... not loaded yet", !kmods_base(&m) && !kmods_top(&m, e, 3)); m.size = 0x2d84000; strcpy(m.name, "x.prx"); check("... a library without a place: not loaded", !kmods_base(&m) && !kmods_top(&m, e, 3));
+    m.base = 0x900000000; check("... any other: as always", kmods_base(&m) == 0x900000000 && kmods_top(&m, NULL, 0) == 0x902d84000); }
   kmods_forget(&k); return bad;
 }

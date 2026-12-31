@@ -138,7 +138,7 @@ def alone(name, flags, text='', db=0):
     check('... it was looked whether the chip would be let go', 'the chip would wait at' in r.text(), r.text()); return r
 def never():
     r = Run('MI'); no = r.state(3, 60); time.sleep(1); p = r.ask(); check('a TV that never says when ours is gone: found out with one picture, the chip is never told to wait, said', no and 'would wait for ever' in r.text() and p['made'] == 1 and p['lists'] == 1 and p['words'] == 226 and p['wrong'] == p['badargs'] == p['lost'] == 0 and p['imports'] == 1, (p, r.text())); r.end()
-jobs += [lambda: ends(alone('60 MB free', 'M', 'one picture of ours', 1)), lambda: ends(alone('3840 x 2160 with 76 MB free, as GTA VI leaves on one console', 'HM')), lambda: ends(works('hardly any ordinary memory: our code in the other kind', 'O')),
+jobs += [lambda: ends(alone('60 MB free', 'M', 'one picture of ours', 1)), lambda: ends(alone('3840 x 2160 with 76 MB free, as one big game leaves on one console', 'HM')), lambda: ends(works('hardly any ordinary memory: our code in the other kind', 'O')),
   lambda: ends(refused('18 MB free, 3840 x 2160', 'G', '18 MB are free', [0, 0, 0])), never]
 for k in ('full', 'half'):
     for l in subprocess.run([tmp + '/game', 'pictures', k], capture_output=True, text=True).stdout.splitlines():

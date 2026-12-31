@@ -7,11 +7,13 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <unistd.h>
 #include "game.h"
 #include "bar.h"
 #include "lang.h"
 
 game_t games[MAX_GAMES];
+int g_all = 1;                       /* the big switch as it was left: the next start of the app goes by it */
 int ngames, g_active, g_hz, g_open, g_autostart, g_notices;
 static pthread_mutex_t mtx = PTHREAD_MUTEX_INITIALIZER;
 void app_lock(void) { pthread_mutex_lock(&mtx); }
@@ -30,7 +32,7 @@ static int is_tid(const char *s) {
 
 /* This one can stand still for ever above 30: the graphics chip starts on parts
  * of the next picture before the last one is done, and both wait for each other
- * (found out by theghostonline, RDR2-PS5-PORT, src/order.h). 2 = says so */
+ * (found out by theghostonline). 2 = says so */
 int known_freeze(const char *tid) { return !strcmp(tid, "CUSA08519") || !strcmp(tid, "CUSA03041") || !strcmp(tid, "CUSA08568"); }
 
 /* People have reported these to go too fast without their limit, and their clock
@@ -191,7 +193,7 @@ void config_save(void) {
   cfg_path(p, sizeof(p)); snprintf(t, sizeof(t), "%s.new", p);
   FILE *f = fopen(t, "w");
   if(!f) return;
-  fprintf(f, "autostart %d\nnotices %d\nhz %d\n", g_autostart, g_notices, g_hz);
+  fprintf(f, "autostart %d\nnotices %d\nhz %d\nall %d\n", g_autostart, g_notices, g_hz, g_all);
   fprintf(f, "counter %d %d %d %d %d %d %d %d %d\n", g_bar.on, g_bar.temp, g_bar.pos, g_bar.color, g_bar.size, g_bar.back, g_bar.fps, g_bar.fcolor, g_bar.fsize);
   fprintf(f, "menu %d %u\n", g_menu, g_combo);
   if(g_lang[0]) fprintf(f, "lang %s\n", g_lang);
@@ -199,12 +201,15 @@ void config_save(void) {
     game_t *g = &games[i];
     if(g->met) fprintf(f, "met %s\n", g->tid);
     if(g->fg) fprintf(f, "between %s\n", g->tid);
+    if(g->fg && g->nat) fprintf(f, "native %s %d\n", g->tid, g->nat);
     if(g->fgx) fprintf(f, "went %s\n", g->tid);
     if(g->room.st) {
       fprintf(f, "room %s %d %d %llu %llu %s %d", g->tid, g->room.st, g->room.kind, (unsigned long long)g->room.size, (unsigned long long)g->room.cut, g->room.ver[0] ? g->room.ver : "-", g->room.n);
       for(int k = 0; k < g->room.n; k++) fprintf(f, " %x", g->room.at[k]);
       fputc('\n', f);
     }
+    if(g->frost.vt) fprintf(f, "frost4 %s %llx %llx %d %llx %llx %llx %llx %d %d %d %d %d\n", g->tid, (unsigned long long)g->frost.vt, (unsigned long long)g->frost.maker, g->frost.n, (unsigned long long)g->frost.slot[0], (unsigned long long)g->frost.slot[1], (unsigned long long)g->frost.slot[2], (unsigned long long)g->frost.slot[3], g->frost.max, g->frost.force, g->frost.whole, g->frost.var, g->frost.tick);
+    if(g->sixty.vt) { fprintf(f, "sixty %s %llx %llx", g->tid, (unsigned long long)g->sixty.vt, (unsigned long long)g->sixty.slot); for(int k = 0; k < 5; k++) fprintf(f, " %llx", (unsigned long long)g->sixty.at[k]); fprintf(f, "\n"); }
     if(g->base) fprintf(f, "base %s %d\n", g->tid, g->base);
     if(g->ran) fprintf(f, "ran %s\n", g->tid);
     if(g->slow) fprintf(f, "slow %s\n", g->tid);
@@ -213,7 +218,8 @@ void config_save(void) {
     if(g->mode || g->hz120 || g->bad || g->engine || g->smooth)
       fprintf(f, "game %s %d 0 %d %d %d %d\n", g->tid, g->mode, g->hz120, g->bad, g->engine, g->smooth);
   }
-  if(!fclose(f)) rename(t, p);
+  int ok = !fflush(f) && !fsync(fileno(f)) && !ferror(f);        /* on the disk before it takes the place of the old one: the console may go off at any moment */
+  if(!fclose(f) && ok) rename(t, p);
 }
 
 void config_load(void) {
@@ -223,12 +229,14 @@ void config_load(void) {
   if(!f) return;
   while(fgets(l, sizeof(l), f)) {
     if(sscanf(l, "autostart %d", &a) == 1) g_autostart = !!a;
+    else if(sscanf(l, "all %d", &a) == 1) g_all = !!a;
     else if(sscanf(l, "notices %d", &a) == 1) g_notices = !!a;
     else if(sscanf(l, "hz %d", &a) == 1) g_hz = !!a;
     else if(sscanf(l, "counter %d %d %d %d %d %d %d %d %d", &a, &b, &c, &d, &e, &h, &i, &j, &k) == 9) { g_bar.fps = !!i; g_bar.fcolor = j >= 0 && j < 6 ? j : 0; g_bar.fsize = k & 3; g_bar.on = !!a; g_bar.temp = b & 3; g_bar.pos = c & 3; g_bar.color = d >= 0 && d < 6 ? d : 0; g_bar.size = e & 3; g_bar.back = !!h; }
     else if(sscanf(l, "menu %d %d", &a, &b) == 2) { g_menu = !!a; uint32_t w = (uint32_t)b & BUTTONS; if(__builtin_popcount(w) >= 2) g_combo = w; }
     else if(sscanf(l, "met %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g) g->met = 1; }
     else if(sscanf(l, "between %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g) g->fg = 1; }
+    else if(sscanf(l, "native %9s %d", tid, &a) == 2) { game_t *g = game_get(tid, 1); if(g) g->nat = a == 1 || a == 2 ? a : 0; }
     else if(sscanf(l, "went %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g) g->fgx = 1; }
     else if(!strncmp(l, "room ", 5)) {
       room_t r; memset(&r, 0, sizeof(r)); unsigned long long x, y; int at = 0, u;
@@ -238,6 +246,17 @@ void config_load(void) {
       if(k == r.n) g->room = r; else g->room.st = ROOM_NEVER;
       /* it was running with it for the first time and nobody saw how that ended: the console went off, or this program did */
       if(r.st == ROOM_OPEN) { g->room.st = ROOM_NEVER; plat_log("%s: how its first start with less memory ended is not known: gets all of it again, not done again", tid); }
+    }
+    else if(!strncmp(l, "frost4 ", 7)) {               /* "frost", "frostbite" and "frost3", up to 0.56, are not used any more */
+      unsigned long long vt, mk, q[4]; frost_t h; game_t *g; int ok; memset(&h, 0, sizeof(h));
+      ok = sscanf(l, "frost4 %9s %llx %llx %d %llx %llx %llx %llx %d %d %d %d %d", tid, &vt, &mk, &h.n, &q[0], &q[1], &q[2], &q[3], &h.max, &h.force, &h.whole, &h.var, &h.tick) == 13 && mk && mk < 1ull << 30 && !(vt & 7) && vt && vt < 1ull << 30 && h.n > 0 && h.n <= SLOTS && h.max >= 8 && h.max < 0x400 && h.force >= 8 && h.force < 0x400 && !((h.max | h.force) & 3) && h.var < 0x400 && h.tick < 0x400;
+      for(int k = 0; ok && k < 4; k++) { ok = !(q[k] & 7) && q[k] < 1ull << 30; h.slot[k] = q[k]; }
+      if(ok && (g = game_get(tid, 1))) { h.vt = vt; h.maker = mk; g->frost = h; }
+    }
+    else if(!strncmp(l, "sixty ", 6)) {
+      unsigned long long q[7]; game_t *g; int ok = sscanf(l, "sixty %9s %llx %llx %llx %llx %llx %llx %llx", tid, &q[0], &q[1], &q[2], &q[3], &q[4], &q[5], &q[6]) == 8 && q[0] && !((q[0] | q[1]) & 7);
+      for(int k = 0; ok && k < 7; k++) ok = q[k] < 1ull << 30;
+      if(ok && (g = game_get(tid, 1))) { g->sixty.vt = q[0]; g->sixty.slot = q[1]; for(int k = 0; k < 5; k++) g->sixty.at[k] = q[k + 2]; }
     }
     else if(sscanf(l, "base %9s %d", tid, &a) == 2) { game_t *g = game_get(tid, 1); if(g) g->base = a == 1 || a == 2 ? a : 0; }
     else if(sscanf(l, "ran %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g) { g->ran = 1; g->slow = 0; } }

@@ -7,7 +7,7 @@
 **Lifts the 30 FPS limit of PS4 and PS5 games, with one method for all of them.**<br>
 Free and open source, for a PS5 with homebrew. Runs on system software 1.00 to 14.42, made and tested on 14.23.
 
-![Version 0.42](https://img.shields.io/badge/version-0.42-5ce6a0)
+![Version 0.58](https://img.shields.io/badge/version-0.58-5ce6a0)
 ![Early stage](https://img.shields.io/badge/status-very_early_stage-ff9f5c)
 ![Accepts 1.00 to 14.42](https://img.shields.io/badge/accepts-1.00_to_14.42-46beff)
 ![Made on 14.23](https://img.shields.io/badge/made_on-14.23-8654ff)
@@ -18,27 +18,37 @@ Free and open source, for a PS5 with homebrew. Runs on system software 1.00 to 1
 </div>
 
 > [!WARNING]
-> **Early version, use at your own risk.** A few people have had their whole console crash, and one had to reinstall the system software. 0.42 should
-> stop that, but it is not proven yet. Back up your saved games first.
+> **Early version, use at your own risk.** A few people have had their whole console crash, and one had to reinstall the system software. What most likely
+> caused it is gone since 0.43, but that is not proven yet. Back up your saved games first.
 
 It is meant for lighter games, those that the PS5 could draw at 60 but that are held at 30. If something goes wrong, or right, a short
 [report](https://github.com/v0idwalker-ai855/v0idFPS/issues/new/choose) helps a lot.
 
-**Contents:** [What it does](#what-it-does) · [The app](#the-app) · [Compatibility](#compatibility) · [How to help](#how-to-help) · [Installation](#installation) ·
+**Contents:** [New in 0.58](#new-in-058) · [What it does](#what-it-does) · [The app](#the-app) · [Compatibility](#compatibility) · [How to help](#how-to-help) · [Installation](#installation) ·
 [How to use it](#how-to-use-it) · [Tested games](#tested-games) · [Problems](#problems) · [How it works](#how-it-works) ·
 [Build it](#build-it-yourself) · [Credits](#credits)
+
+## New in 0.58
+
+- **60 FPS in games that hold themselves at 30 inside their engine**, without Frame Gen. Two engines of PS4 games so far
+- **60 from the start of the game**, no need to open it twice
+- **Frame Gen turns itself off** in games that reach 60 by themselves
+- The app is among your **games**, keeps your settings and opens faster
+- A steady FPS counter, also during films
+
+Measured on a real console, without Frame Gen: six games that were locked at 30 now run at **57 to 60 FPS**. [All results](#tested-games) · [Download](https://github.com/v0idwalker-ai855/v0idFPS/releases/latest)
 
 ## What it does
 
 Many games ask the console for 30 pictures a second, even when the console could show more. v0idFPS answers that request with "every refresh", so
 the game can go up to 60.
 
-It is a small file (`.elf`) that you send to your PS5. It adds an app under **Media**, and from there you turn it on and off with simple switches.
+It is a small file (`.elf`) that you send to your PS5. It adds an app to your **games**, and from there you turn it on and off with simple switches.
 
 - **One method for all games.** Nothing is made for a single title, so there is no list of games to wait for
 - **Game files are never changed.** Everything happens in memory, while the game runs
 - **It is not magic.** It cannot make a game faster than the console can run it
-- **It does not reach 60 in every game.** Some are too heavy, and some have the limit inside their own code
+- **It does not reach 60 in every game.** Some are too heavy, and some have the limit inside their own code. For two engines that do, there is a [way as well](#features)
 - **It does not invent pictures unless you ask for it.** By default every picture is one that the game drew. [Frame generation](#frame-generation-optional)
   is a separate, optional and experimental switch, off until you turn it on
 
@@ -47,6 +57,7 @@ It is a small file (`.elf`) that you send to your PS5. It adds an app under **Me
 | | |
 | --- | --- |
 | **60 FPS** | Lifts the 30 FPS limit in PS4 and native PS5 games, of any engine that asks the system for it |
+| **Limits inside the engine** | New: two engines of PS4 games that hold themselves at 30 are recognized by what they keep in memory, and go to 60. If anything is not exactly as expected, nothing is changed |
 | **Smooth movement** | In Unity games the clock that moves things follows the pictures, so walking does not judder and the game keeps its normal speed |
 | **Switches** | A big one for all games and one for each game. They also work inside a running game, where its code can be read |
 | **Right speed** | If a game of its own engine is found to run too fast, its smallest time step is corrected. If that does not help, it gets its 30 FPS limit back. Works where the clock of the game can be found, and is new: see experimental |
@@ -71,6 +82,7 @@ It is a small file (`.elf`) that you send to your PS5. It adds an app under **Me
 ### Frame generation (optional)
 
 You never have to use it. It is **off by default**, it has a tab of its own, and you turn it on for one game at a time, before starting that game.
+If the game turns out to reach 60 by itself, Frame Gen turns itself off there.
 
 **What it is for:** games that v0idFPS alone cannot bring to 60, because they are too heavy or because the limit is inside their own code.
 
@@ -118,7 +130,7 @@ at its next start. In PS5 games it is a first try: it has run in one game on a c
 | --- | --- | --- |
 | **14.23** | Yes | **Yes**, on one console. This is the one it is made on |
 | 14.00 to 14.42, the others | Yes | One report says that it works on **14.42**, after a crash the first time. Another says that it runs on 14.40 |
-| 1.00 to 13.60 | Yes, new in 0.39. It says on screen that this version is untested | One report from a PS5 Slim with **11.60**: it works, in one of two PS4 games. The others **not yet**. Save your game first |
+| 1.00 to 13.60 | Yes, new in 0.39. It says on screen that this version is untested | One report from a PS5 Slim with **11.60**: it works, in one of two PS4 games. Another says that it runs well on **13.60**. The others **not yet**. Save your game first |
 | Above 14.42 | No. It says so on screen and changes nothing | |
 
 You need a PS5 where you **already run homebrew**, with **kstuff** loaded. v0idFPS does not unlock a console.
@@ -137,32 +149,32 @@ Reports are welcome in English and Spanish.
 
 ## Installation
 
-1. Download **`v0idFPS_v0.42.elf`** from the [`update`](update) folder. If you want the version that more people have used, take
-   `v0idFPS_v0.22.elf` there. All versions are in [Releases](https://github.com/v0idwalker-ai855/v0idFPS/releases).
+1. Download **`v0idFPS_v0.58.elf`** from [Releases](https://github.com/v0idwalker-ai855/v0idFPS/releases/latest). If you want the version that more people have used, take
+   `v0idFPS_v0.22.elf` there.
 2. Get your console ready for homebrew as you always do, with kstuff loaded.
 3. Send the file to your PS5, in one of these ways:
    - **From a PC or phone:** with any payload sender, to the IP address of your PS5 and port **9021**. On Linux or macOS:
      ```sh
-     nc <PS5 IP> 9021 < v0idFPS_v0.42.elf
+     nc <PS5 IP> 9021 < v0idFPS_v0.58.elf
      ```
    - **From the console:** put it in the payloads folder of your HEN and start it from there.
 4. A notice on the screen says that v0idFPS is installed, and its version.
 
-**Where is it?** The app installs itself under **Media** on the PS5 home screen, next to the video and music apps. It is not in the Games row.
+**Where is it?** The app installs itself among your **games** on the PS5 home screen. Up to 0.44 it was under Media: that old icon is taken away by itself. If it stays, delete it with the Options button.
 
 ```
-PS5 home screen  ›  Media  ›  v0idFPS
+PS5 home screen  ›  Games  ›  v0idFPS
 ```
 
 The icon stays there, but the payload does not: **send the file again after each restart** of the console.
 
-**Updating:** the app does not offer 0.42 yet, so send this file yourself. For later versions press **Check for updates** in the app. It asks this repository, over HTTPS and only when you press it. The new version is kept in
+**Updating:** the app does not offer 0.58 yet, so send this file yourself. For later versions press **Check for updates** in the app. It asks this repository, over HTTPS and only when you press it. The new version is kept in
 `/data/VoidFPS`, so an older file that you send after a restart starts it instead; to go back, delete `update.txt` there first. Or just send the new
 file: it takes the place of the one that is running.
 
 ## How to use it
 
-1. Open **v0idFPS** under **Media**. Opening it turns it on, and the big switch **All games** goes green.
+1. Open **v0idFPS** among your games. Opening it turns it on, and the big switch **All games** goes green.
 2. Start a game. That is all.
 3. Go back to the app whenever you like: it shows the engine of the game and its FPS.
 
@@ -188,12 +200,15 @@ On one PS5 with system software 14.23, PS4 versions:
 
 | Engine | Result |
 | --- | --- |
-| Unity | Works, from 30 to 60, with smooth movement |
-| An engine of its own | Works, 60 measured in a video capture |
-| Not noted | Works |
-| Unity, a PS5 game | Works, 60 measured, at its normal speed |
-| Another engine of its own | Works, 60 measured for several minutes. Whether everything runs at the right speed is still being checked |
-| A game with its limit in its own code | Stays at 30 by itself. With Frame Gen: 30 drawn + 30 generated |
+| Unity | Two games. 60, one of them measured while playing, with smooth movement |
+| Unity, a PS5 game | 60 measured, at its normal speed |
+| An engine of its own | 60 measured |
+| Another engine of its own | 57 to 60 measured while playing, at its normal speed |
+| An engine with a 60 FPS mode that its games do not use | 60, at its normal speed. If it drops below 60 it runs slower for that moment |
+| Frostbite | 60 from the start, at its normal speed. A character can flicker |
+| A very heavy PS5 game | Stays below 60. It is too much for the console |
+
+All without Frame Gen, except the last one, where it turned itself off. From others: works on 11.60 and 13.60, also at 60 in the quality mode of one game.
 
 Have you tried one? [Tell us how it runs](https://github.com/v0idwalker-ai855/v0idFPS/issues/new/choose), also if it does not work.
 
@@ -222,7 +237,7 @@ You can also press **Copy the log** and paste it. On the console it is `/data/Vo
 4. It counts the pictures. If the game still stays at 30, it tries the experimental ways above and puts everything back if they do not help.
 
 The code is in [`src`](src): [`watch.c`](src/watch.c) finds the games, [`unity.c`](src/unity.c) and [`icall.c`](src/icall.c) are for Unity,
-[`unreal.c`](src/unreal.c) for Unreal, [`gpu`](gpu) sharpens the picture and makes those in between, [`ui.html`](src/ui.html) is the app and [`lang.txt`](src/lang.txt) has
+[`unreal.c`](src/unreal.c) for Unreal, [`frostbite.c`](src/frostbite.c) and [`sixty.c`](src/sixty.c) for the two engines with a limit inside, [`gpu`](gpu) sharpens the picture and makes those in between, [`ui.html`](src/ui.html) is the app and [`lang.txt`](src/lang.txt) has
 all its texts. Corrections to the translations are welcome.
 
 ## Build it yourself
@@ -231,7 +246,7 @@ You need Linux, Python 3 and the [ps5-payload-sdk](https://github.com/ps5-payloa
 older ones do not know 14.23, 14.40 and 14.42.
 
 ```sh
-PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk make     # makes v0idFPS_v0.42.elf
+PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk make     # makes v0idFPS_v0.58.elf
 make check                                    # tests with simulated games, on the PC (needs gcc)
 ```
 
@@ -246,6 +261,7 @@ By **[v0idwalker-ai855](https://github.com/v0idwalker-ai855)**. Thanks to:
   everyone it builds on are in [`bar`](bar) and [`bar/CREDITS.md`](bar/CREDITS.md)
 - [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk) by John Törnblom (GPL-3.0-or-later)
 - [fps60](https://github.com/eladharels/ps5-60FPS) by eladharels: the idea of a page with one switch per game. No code was taken
+- [PS4-PS5-Game-Patch](https://github.com/illusion0001/PS4-PS5-Game-Patch) by illusion0001 and everyone who wrote patches for it: reading them showed how games hold themselves at 30. No code was taken
 - [FidelityFX FSR 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR) by AMD (MIT): its RCAS method sharpens the picture. Written anew here
 
 ## License
@@ -254,7 +270,7 @@ By **[v0idwalker-ai855](https://github.com/v0idwalker-ai855)**. Thanks to:
 
 ## Disclaimer
 
-This is a personal, unofficial and non-commercial project. It is **not affiliated with, endorsed by or connected to Sony Interactive Entertainment
+This is a personal and unofficial project, free for everyone. It is **not affiliated with, endorsed by or connected to Sony Interactive Entertainment
 or the makers of any game**. "PlayStation", "PS4" and "PS5" are trademarks of Sony Interactive Entertainment. Those names, and the names of games and
 game engines, are trademarks of their owners. They are only used as technical notes about compatibility.
 

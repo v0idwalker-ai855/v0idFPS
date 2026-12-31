@@ -4,7 +4,7 @@
  * refused for that reason, and only from its next start on, it takes a little
  * less. Two ways, nothing else:
  *
- * ROOM_FIXED: the size of its one big block stands in its code. In GTA VI it is
+ * ROOM_FIXED: the size of its one big block stands in its code. In one big PS5 game it is
  * there ten times, as a whole 8 byte number, and with all ten made smaller the
  * game runs as before: ps5-vicefx by windystrife (docs/base-ps5-11.40), ViceTuner
  * by HSgod and LPZ-Framegen by LPZ (all GPL-3.0) do that at places known for one
@@ -33,7 +33,7 @@ static struct { uint64_t x; int n; } seen[SEEN];
 static int loads(const uint8_t *p) { return (p[0] == 0x48 || p[0] == 0x49) && (p[1] & 0xf8) == 0xb8; }      /* mov r64, imm64 */
 static int whole(uint64_t x) { return x > LEAST && x < MOST && !(x & (BIG - 1)) && (x & ((1ull << 30) - 1)); }
 /* Two numbers of 4 bytes side by side look like one big size when the first is a usual fraction: 1.0 and 2 is 9208 MB.
- * Seen in GTA VI, 87 times. As a fraction, half a size of memory is next to nothing or huge */
+ * Seen in a real game, 87 times. As a fraction, half a size of memory is next to nothing or huge */
 static int fraction(uint64_t x) { uint32_t e = (uint32_t)x >> 23 & 0xff; return e > 127 - 24 && e < 127 + 24; }
 static uint64_t u64_at(const uint8_t *p) { uint64_t x; memcpy(&x, p, 8); return x; }
 static uint32_t u32_at(const uint8_t *p) { uint32_t x; memcpy(&x, p, 4); return x; }
@@ -73,7 +73,7 @@ static int collect(const uint8_t *p, size_t n, uint64_t at, int prot, void *a) {
   return 0;
 }
 /* sure: it is there so often that it can be nothing else. Then the same digits somewhere else are taken for chance, and only said:
- * in GTA VI its number of pages is there as well, and those who only make the ten smaller have it running */
+ * in one game its number of pages is there as well, and those who only make the ten smaller have it running */
 typedef struct { uint64_t base, x, last; room_t *r; const char *odd; int sure, notes; } places_t;
 static int doubt(places_t *q, const char *why) { if(q->sure) { q->notes++; return 0; } q->odd = why; return 1; }
 #define SURE 8

@@ -44,7 +44,8 @@ int plat_open_page(void) { char p[256]; snprintf(p, sizeof(p), "%s/opened", plat
 void plat_temps(int *a, int *b) { *a = plat_temp(); *b = *a > 0 ? *a - 4 : -1; }
 int plat_make_code(int pid, uint64_t va, size_t n) { static vma_t v[4096]; int k = plat_vmas(pid, v, 4096); for(int i = 0; i < k; i++) if(v[i].start == va) return v[i].end == va + n ? 0 : -1; return -1; }       /* like the console: only a piece of its own */
 int plat_lang(void) { const char *l = getenv("VF_LANG"); return l ? atoi(l) : -1; }
-int plat_in_module(int pid, uint64_t base, uint64_t va) { (void)pid; return va > base && !getenv("VF_HEAP"); }
+int plat_in_module(int pid, uint64_t base, uint64_t va) { (void)pid; const char *e = getenv("VF_EDGE"); return va > base && !getenv("VF_HEAP") && (!e || va <= strtoull(e, NULL, 16)); }
+uint64_t plat_top(int pid, uint64_t base) { (void)pid; (void)base; const char *e = getenv("VF_EDGE"); return e ? strtoull(e, NULL, 16) : 0; }
 uint64_t plat_symbol(int pid, const char *lib, const char *s) { (void)lib; return ask(pid, "sym", s, NULL); }
 int plat_vmas(int pid, vma_t *o, int max) {
   char p[64], l[512], pr[8]; int n = 0; unsigned long long a, b; snprintf(p, sizeof(p), "/proc/%d/maps", pid);
@@ -62,4 +63,5 @@ int plat_write_code(int pid, uint64_t va, const void *b, size_t n) { return plat
 int plat_write_data(int pid, uint64_t va, const void *b, size_t n) { return mem(pid, va, (void *)b, n, 1); }
 #include "../src/main.h"
 int tile_install(int p, const uint8_t *i, size_t n) { (void)p; (void)i; (void)n; return getenv("VF_TILE") ? atoi(getenv("VF_TILE")) : 0; }
+int tile_clean(void) { plat_log("tile: old icons looked for"); return 0; }
 int console_ok(char *o, size_t n) { const char *f = getenv("VF_FW"); snprintf(o, n, "%s", f ? f : "14.23"); double v = atof(o); return v < 1 || v >= 14.43 ? 0 : v >= 14 ? 1 : 2; }

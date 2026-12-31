@@ -150,6 +150,7 @@ static int ending(int pid) {
   const struct kinfo_proc *k = (const struct kinfo_proc *)b;
   return k->ki_pid == pid && k->ki_stat == SZOMB;
 }
+int plat_vmas(int pid, vma_t *out, int max);
 static int look(uint64_t at, void *to, size_t n) { return kernel_copyout((intptr_t)at, to, n); }
 static kmods_t mods[4];
 /* What is known about its libraries, and if this one is not among them, looked up again, but not too often. Called with the lock. */
@@ -163,15 +164,32 @@ static kmods_t *mods_of(int pid, const char *want) {
   if(kmods_walk(k, head, look) && !k->n && now - said > 5000) { said = now; plat_log("the libraries of process %d could not be listed", pid); }
   return k;
 }
+/* The end of a module, for one built for a fixed place looked up once. Called with the lock. */
+static uint64_t top_of(int pid, const kmod_t *m) {
+  static vma_t v[4096]; static uint64_t ends[4096], top, size; static int who, tries; int n = 0;
+  if(m->base) return kmods_top(m, NULL, 0);
+  if(who != pid || size != m->size) { who = pid; size = m->size; top = 0; tries = 0; }
+  if(top || tries >= 20) return top;
+  tries++; int k = plat_vmas(pid, v, 4096); for(int i = 0; i < k; i++) if(v[i].prot & P_W && !(v[i].prot & P_X)) ends[n++] = v[i].end;
+  return top = kmods_top(m, ends, n);
+}
 uint64_t plat_module(int pid, const char *name) {
-  pthread_mutex_lock(&one); const kmod_t *m = kmods_find(mods_of(pid, name), name); uint64_t b = m ? m->base : 0; pthread_mutex_unlock(&one);
+  static int said; uint64_t b, top = 0, size = 0; int new_;
+  pthread_mutex_lock(&one); const kmod_t *m = kmods_find(mods_of(pid, name), name); b = m ? kmods_base(m) : 0; new_ = b && !m->base && said != pid; if(new_) { said = pid; size = m->size; top = top_of(pid, m); } pthread_mutex_unlock(&one);
+  if(new_) plat_log("process %d is built for one fixed place: size 0x%llx, ends at 0x%llx%s", pid, (unsigned long long)size, (unsigned long long)top, top ? "" : " (not certain yet)");
   return b;
 }
 int plat_in_module(int pid, uint64_t base, uint64_t va) {
   int yes = 0;
   pthread_mutex_lock(&one); const kmods_t *k = mods_of(pid, "eboot.bin");
-  for(int i = 0; i < k->n; i++) if(va >= k->m[i].base && va <= k->m[i].base + k->m[i].size) { yes = k->m[i].base == base; break; }
+  for(int i = 0; i < k->n; i++) { uint64_t from = kmods_base(&k->m[i]); if(from && va >= from && va <= top_of(pid, &k->m[i])) { yes = from == base; break; } }
   pthread_mutex_unlock(&one); return yes;
+}
+uint64_t plat_top(int pid, uint64_t base) {
+  uint64_t top = 0;
+  pthread_mutex_lock(&one); const kmods_t *k = mods_of(pid, "eboot.bin");
+  for(int i = 0; i < k->n && !top; i++) if(kmods_base(&k->m[i]) == base) top = top_of(pid, &k->m[i]);
+  pthread_mutex_unlock(&one); return top;
 }
 uint64_t plat_symbol(int pid, const char *lib, const char *sym) {
   char nid[12]; nid_encode(sym, nid);
@@ -240,7 +258,7 @@ static int put(const char *path, const void *b, size_t n) {
 
 int tile_install(int port, const uint8_t *icon, size_t icon_len) {
   char json[512], old[512], jp[96], ip[96]; struct stat st;
-  int n = snprintf(json, sizeof(json), "{\n  \"applicationCategoryType\": 65536,\n  \"titleId\": \"%s\",\n  \"deeplinkUri\": \"http://127.0.0.1:%d/?tile\",\n"
+  int n = snprintf(json, sizeof(json), "{\n  \"applicationCategoryType\": 0,\n  \"titleId\": \"%s\",\n  \"deeplinkUri\": \"http://127.0.0.1:%d/?tile\",\n"
     "  \"localizedParameters\": {\n    \"defaultLanguage\": \"en-US\",\n    \"en-US\": {\n      \"titleName\": \"v0idFPS " VERSION "\"\n    }\n  }\n}\n", TILE_ID, port);
   snprintf(jp, sizeof(jp), "/user/app/%s/sce_sys/param.json", TILE_ID);
   snprintf(ip, sizeof(ip), "/user/app/%s/sce_sys/icon0.png", TILE_ID);
@@ -265,6 +283,32 @@ int tile_install(int port, const uint8_t *icon, size_t icon_len) {
   if(!rc) rc = dir ? dir(TILE_ID, "/user/app/", NULL) : all(NULL);
   plat_log("tile: installed (0x%08x)", rc);
   return rc ? -1 : was ? 2 : 1;
+}
+
+/* The icon of an earlier version. Only one of our own numbers, only if what lies there says that it is v0idFPS and has our page behind it, and only
+ * once the new one is in its place. The console takes it away itself; nothing is deleted by hand. */
+static int is_tile(const char *id) {
+  char p[96], b[600]; snprintf(p, sizeof(p), "/user/app/%s/sce_sys/param.json", id);
+  FILE *f = fopen(p, "rb"); if(!f) return 0;
+  size_t n = fread(b, 1, sizeof(b) - 1, f); fclose(f); b[n] = 0;
+  return strstr(b, id) && strstr(b, "\"titleName\": \"v0idFPS ") && strstr(b, "/?tile\"");
+}
+int tile_clean(void) {
+  static const char *const old[] = TILES_OLD; int n = 0, (*gone)(const char *) = NULL; struct stat st;
+  int have = is_tile(TILE_ID), meta = !stat("/user/appmeta/" TILE_ID, &st), left = 0; for(size_t i = 0; i < sizeof(old) / sizeof(*old); i++) left += is_tile(old[i]);
+  plat_log("tile: %d icons of earlier versions%s", left, left && (!have || !meta) ? ", they stay: the new one is not there yet" : "");
+  if(!have || !meta) return 0;          /* the new one is not there: the old one is all there is */
+  for(size_t i = 0; i < sizeof(old) / sizeof(*old); i++) if(strcmp(old[i], TILE_ID) && is_tile(old[i])) {
+    if(!gone) {
+      void *h = lib("libSceAppInstUtil.sprx"); int (*init)(void) = h ? (int (*)(void))sym(h, "sceAppInstUtilInitialize") : NULL;
+      gone = h ? (int (*)(const char *))sym(h, "sceAppInstUtilAppUnInstall") : NULL;
+      if(!init || !gone) { plat_log("tile: the old icon stays, the installer lacks a function"); return n; }
+      init();
+    }
+    plat_log("tile: taking away the old icon %s", old[i]); plat_log_sync();
+    int rc = gone(old[i]); plat_log("tile: old icon %s: 0x%08x%s", old[i], rc, rc ? ", it stays. Delete it with the Options button" : ""); n += !rc;
+  }
+  return n;
 }
 
 /* 1.00 to 14.42, what the SDK knows the inside of: 1 = tried on a console, 2 = nobody has yet, 0 = no.

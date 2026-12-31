@@ -26,6 +26,7 @@ int      plat_alive(int pid);
 void     plat_freeze(int pid, int on);
 uint64_t plat_module(int pid, const char *name);     /* base address, 0 = not loaded */
 int      plat_in_module(int pid, uint64_t base, uint64_t va);   /* is this address part of the module loaded there */
+uint64_t plat_top(int pid, uint64_t base);           /* where the module loaded there ends, 0 = not known */
 uint64_t plat_symbol(int pid, const char *lib, const char *sym);
 int      plat_vmas(int pid, vma_t *out, int max);
 int      plat_read(int pid, uint64_t va, void *buf, size_t len);

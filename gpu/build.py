@@ -36,7 +36,7 @@ def code(n):
     run('ld.lld' + v if os.path.exists('/usr/bin/ld.lld' + v) else 'ld', '-Ttext=0', '--oformat=binary', '-o', t + '/b.bin', '-T', here + '/blob.ld', t + '/b.o')
     rel = run('llvm-readelf' + v, '-r', t + '/b.o'); assert 'R_X86_64_64' not in rel and 'GOT' not in rel, rel
     return open(t + '/b.bin', 'rb').read()
-blob, reg, order = code('blob'), code('reg'), code('order'); assert len(order) <= 512 and order.count(bytes.fromhex('8877665544332211')) == 1 and len(blob) < 0x4000 and len(fg) <= 0x7000 and len(reg) < 256
+blob, reg, order = code('blob'), code('reg'), code('order'); assert len(order) <= 512 and order.count(bytes.fromhex('8877665544332211')) == 1 and len(blob) < 0x4000 and len(fg) <= 0x9000 and len(reg) < 256
 for x in ('8877665544332211', 'ffeeddccbbaa9910'): assert reg.count(bytes.fromhex(x)) == 1, x
 out = '/* made by gpu/build.py */\n#include <stdint.h>\n' + ''.join('static const uint8_t %s[] = {%s};\n' % (n, ','.join(map(str, b))) for n, b in (('gpu_fg', fg), ('gpu_copy', copy), ('gpu_sharp', sharp), ('gpu_blob', blob), ('gpu_reg', reg), ('gpu_order', order)))
 open(here + '/../src/gpu_bin.h', 'w').write(out); print('copy', len(copy), 'sharp', len(sharp), 'blob', len(blob), 'reg', len(reg))

@@ -8,7 +8,7 @@
  * Such a list begins with the chip's own word that all before it is done. So
  * once it is handed over this waits until that word is there, and only then does
  * the game go on to the work beside it. Found out by theghostonline
- * (RDR2-PS5-PORT, src/order.h) at one place of one version; here it is the
+ * at one place of one version; here it is the
  * system's function, so nothing has to be known about the version.
  * If the word does not come three times, it is a list of another kind: no more waiting. */
 #include "order.h"

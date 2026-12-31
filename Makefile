@@ -3,9 +3,13 @@
 # 27 December 2026 or later: v0.50 does not know 14.23, 14.40 and 14.42.
 #   PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk make     -> v0idFPS_v<version>.elf
 #   make check                                    -> tests, on a Linux PC
-SRC := src/main.c src/watch.c src/unity.c src/icall.c src/unreal.c src/clock.c src/update.c src/bar.c src/patch.c src/titles.c src/fg5.c src/room.c src/frostbite.c src/assets.c src/notices.c
+SRC := src/main.c src/watch.c src/unity.c src/icall.c src/unreal.c src/clock.c src/update.c src/bar.c src/patch.c src/titles.c src/fg5.c src/room.c src/frostbite.c src/forms.c src/sixty.c src/assets.c src/notices.c
 FLAGS := -O2 -Wall -Wextra -Wno-format-truncation -Isrc -Ibar/include
-OUT := v0idFPS_v$(shell sed -n 's/^.define VERSION "\(.*\)"/\1/p' src/main.h).elf
+OUT := v0idFPS_v$(shell sed -n 's/^.define VERSION "\(.*\)"/\1/p' src/main.h | head -1).elf
+ifneq ($(LAB),)
+FLAGS += -DLAB
+OUT := v0idFPS_LAB.elf
+endif
 all: $(OUT)
 ifneq ($(PS5_PAYLOAD_SDK),)
 include $(PS5_PAYLOAD_SDK)/toolchain/prospero.mk

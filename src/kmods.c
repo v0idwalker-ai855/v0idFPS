@@ -56,6 +56,19 @@ int kmods_walk(kmods_t *k, uint64_t head, kread_t *rd) {
   return 0;
 }
 
+/* Where a library begins. The first PS4 games are built for one fixed place, 0x400000, and for them the list says 0. Taken as "not loaded",
+ * everything that starts from there was left out: such a game was said not to ask for a rate, without having been looked at. */
+#define FIXED 0x400000ull
+uint64_t kmods_base(const kmod_t *m) { return m->base ? m->base : m->size && !strcmp(m->name, "eboot.bin") ? FIXED : 0; }
+/* And where it ends. For those it is not written anywhere whether their size counts from 0 or from where they begin: it is the one of the two at
+ * which a piece of memory really ends (ends: of all that may be written to), 0 if that is both or none */
+uint64_t kmods_top(const kmod_t *m, const uint64_t *ends, int n) {
+  if(m->base) return m->base + m->size;
+  if(!kmods_base(m) || m->size <= FIXED || m->size & 0x3fff) return 0;
+  int a = 0, b = 0; for(int i = 0; i < n; i++) { a |= ends[i] == m->size; b |= ends[i] == FIXED + m->size; }
+  return a == b ? 0 : a ? m->size : FIXED + m->size;
+}
+
 const kmod_t *kmods_find(const kmods_t *k, const char *name) {
   for(int i = 0; i < k->n; i++) if(k->m[i].name[0] && !strcmp(k->m[i].name, name)) return &k->m[i];
   return NULL;
