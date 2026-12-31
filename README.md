@@ -264,6 +264,10 @@ By **[v0idwalker-ai855](https://github.com/v0idwalker-ai855)**. Thanks to:
 - [PS4-PS5-Game-Patch](https://github.com/illusion0001/PS4-PS5-Game-Patch) by illusion0001 and everyone who wrote patches for it: reading them showed how games hold themselves at 30. No code was taken
 - [FidelityFX FSR 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR) by AMD (MIT): its RCAS method sharpens the picture. Written anew here
 
+## Support
+
+v0idFPS is free and always will be. If you want to support my work, you can do it on [Patreon](https://www.patreon.com/cw/VoidWalker355). It is optional and does not unlock anything.
+
 ## License
 
 [GPL-3.0-or-later](LICENSE). If you share a changed version, share its source too.
