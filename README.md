@@ -7,7 +7,7 @@
 **Lifts the 30 FPS limit of PS4 and PS5 games, with one method for all of them.**<br>
 Free and open source, for a PS5 with homebrew. Runs on system software 1.00 to 14.42, made and tested on 14.23.
 
-![Version 0.41](https://img.shields.io/badge/version-0.41-5ce6a0)
+![Version 0.42](https://img.shields.io/badge/version-0.42-5ce6a0)
 ![Early stage](https://img.shields.io/badge/status-very_early_stage-ff9f5c)
 ![Accepts 1.00 to 14.42](https://img.shields.io/badge/accepts-1.00_to_14.42-46beff)
 ![Made on 14.23](https://img.shields.io/badge/made_on-14.23-8654ff)
@@ -18,8 +18,8 @@ Free and open source, for a PS5 with homebrew. Runs on system software 1.00 to 1
 </div>
 
 > [!WARNING]
-> **Early version, use at your own risk.** A few people have had their whole console crash, and one had to reinstall the system software. 0.41 may fix
-> that, it is not proven yet. Back up your saved games first.
+> **Early version, use at your own risk.** A few people have had their whole console crash, and one had to reinstall the system software. 0.42 should
+> stop that, but it is not proven yet. Back up your saved games first.
 
 It is meant for lighter games, those that the PS5 could draw at 60 but that are held at 30. If something goes wrong, or right, a short
 [report](https://github.com/v0idwalker-ai855/v0idFPS/issues/new/choose) helps a lot.
@@ -59,11 +59,11 @@ It is a small file (`.elf`) that you send to your PS5. It adds an app under **Me
 
 - **Frame generation**, off by default. Tried in one real PS4 game, and in no PS5 game yet. [More about it](#frame-generation-optional)
 - **Right speed**, as above
-- **Unreal games:** holds the engine's own limits (`t.MaxFPS`, `rhi.SyncInterval`)
+- **Unreal games:** holds the engine's own limits (`t.MaxFPS`, `rhi.SyncInterval`) in PS4 games. In PS5 games the limit is lifted and nothing else is touched
 - **Games that hold themselves back:** if a game still measures 30, its own waits are shortened. If that brings nothing, they are put back
-- **Graphics tab:** sharper picture in PS4 games of any engine, and in Unreal games on both. Also full internal resolution, sharper textures and no
+- **Graphics tab:** sharper picture in PS4 games of any engine. Also full internal resolution, sharper textures and no
   motion blur in Unreal, and sharper textures in Unity. These may lower the FPS
-- **Internal resolution:** from 50 to 150 % in Unreal and Unity games. PS4 games of other engines can be told that they run on a normal PS4, and PS5
+- **Internal resolution:** from 50 to 150 % in Unity games and in PS4 games of Unreal. PS4 games of other engines can be told that they run on a normal PS4, and PS5
   games that the TV has 1080 lines. It works in games that go by it
 - **Counter on the TV:** the FPS and the temperature on top of the game, off until you turn it on. Colour and size of each, position and background
   are yours to choose. It is drawn in the system's own screen: if that goes down, the counter turns itself off.
@@ -93,7 +93,7 @@ by itself if the game gets slower for it.
 little less memory, so that there is room. If the game closes within a minute of that, it gets all of it back and this is not done again. Save first.
 
 **Save first when you try it.** A test version once switched a console off in a PS4 game. If that happens, v0idFPS leaves frame generation off for that game
-at its next start. In PS5 games it is a first try: it has not been seen working on a console yet, and often there is not enough memory left for it.
+at its next start. In PS5 games it is a first try: it has run in one game on a console, which got slower by it, so it turned itself off again.
 
 ## The app
 
@@ -137,13 +137,13 @@ Reports are welcome in English and Spanish.
 
 ## Installation
 
-1. Download **`v0idFPS_v0.41.elf`** from the [`update`](update) folder. If you want the version that more people have used, take
+1. Download **`v0idFPS_v0.42.elf`** from the [`update`](update) folder. If you want the version that more people have used, take
    `v0idFPS_v0.22.elf` there. All versions are in [Releases](https://github.com/v0idwalker-ai855/v0idFPS/releases).
 2. Get your console ready for homebrew as you always do, with kstuff loaded.
 3. Send the file to your PS5, in one of these ways:
    - **From a PC or phone:** with any payload sender, to the IP address of your PS5 and port **9021**. On Linux or macOS:
      ```sh
-     nc <PS5 IP> 9021 < v0idFPS_v0.41.elf
+     nc <PS5 IP> 9021 < v0idFPS_v0.42.elf
      ```
    - **From the console:** put it in the payloads folder of your HEN and start it from there.
 4. A notice on the screen says that v0idFPS is installed, and its version.
@@ -156,7 +156,7 @@ PS5 home screen  ›  Media  ›  v0idFPS
 
 The icon stays there, but the payload does not: **send the file again after each restart** of the console.
 
-**Updating:** the app does not offer 0.41 yet, so send this file yourself. For later versions press **Check for updates** in the app. It asks this repository, over HTTPS and only when you press it. The new version is kept in
+**Updating:** the app does not offer 0.42 yet, so send this file yourself. For later versions press **Check for updates** in the app. It asks this repository, over HTTPS and only when you press it. The new version is kept in
 `/data/VoidFPS`, so an older file that you send after a restart starts it instead; to go back, delete `update.txt` there first. Or just send the new
 file: it takes the place of the one that is running.
 
@@ -231,7 +231,7 @@ You need Linux, Python 3 and the [ps5-payload-sdk](https://github.com/ps5-payloa
 older ones do not know 14.23, 14.40 and 14.42.
 
 ```sh
-PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk make     # makes v0idFPS_v0.41.elf
+PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk make     # makes v0idFPS_v0.42.elf
 make check                                    # tests with simulated games, on the PC (needs gcc)
 ```
 

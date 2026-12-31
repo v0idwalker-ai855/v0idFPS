@@ -251,7 +251,9 @@ FN void closer(ARGS, int bx, int by) {
   int mx = nine(nx), my = nine(ny);
   SMALL for(int k = 0; k < 2; k++) {
     int dx = k ? cx : mx, dy = k ? cy : my;
-    fit_t r = fit(PASS, x, y, dx, dy); float e = r.e + (k ? c.ok ? 0 : 9 : 0), v = r.q * 16 - r.s * r.s; int less = e < best; best = less ? e : best; rough = less ? v : rough; hx = less ? dx : hx; hy = less ? dy : hy;
+    fit_t r = fit(PASS, x, y, dx, dy); float e = r.e, v = r.q * 16 - r.s * r.s;
+    /* where the old picture did not reach there is nothing to compare with: then it goes with the camera */
+    float ox = x - (float)cx * .125f, oy = y - (float)cy * .125f; int less = k ? c.ok && (e < best || ox < 8 || ox > W - 8 || oy < 8 || oy > H - 8) : 1; best = less ? e : best; rough = less ? v : rough; hx = less ? dx : hx; hy = less ? dy : hy;
   }
   /* what is left must be little for how much there is to see, and three around it must go the same way. Quick to doubt, slow to trust again: that must not change to and fro */
   int same = 0, off = absi(hx - cx) + absi(hy - cy); SMALL for(int i = 0; i < 9; i++) same += absi(hx - nx[i]) + absi(hy - ny[i]) < 48;

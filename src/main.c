@@ -219,7 +219,7 @@ int main(void) {
     if(s < 0) { plat_notify("port %d is in use", port); return 1; }
   }
   plat_log("listening on %d", port);
-  app_lock(); games_scan(); config_load(); between_lost(); g_active = g_open = g_autostart; app_unlock();
+  app_lock(); games_scan(); config_load(); between_lost(); start_lost(); g_active = g_open = g_autostart; app_unlock();
   if(pthread_create(&th, NULL, web, &s)) { plat_notify("could not start its page"); return 1; }
   plat_log(g_active ? "%s on, %d games. Port %d" : "%s ready, %d games. Open it in Media (port %d)", VERSION, ngames, port);
   pthread_create(&tt, NULL, tile, &port);      /* slow, and may fail: on its own */

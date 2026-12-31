@@ -72,24 +72,28 @@ static int collect(const uint8_t *p, size_t n, uint64_t at, int prot, void *a) {
   }
   return 0;
 }
-typedef struct { uint64_t base, x, last; room_t *r; const char *odd; } places_t;
+/* sure: it is there so often that it can be nothing else. Then the same digits somewhere else are taken for chance, and only said:
+ * in GTA VI its number of pages is there as well, and those who only make the ten smaller have it running */
+typedef struct { uint64_t base, x, last; room_t *r; const char *odd; int sure, notes; } places_t;
+static int doubt(places_t *q, const char *why) { if(q->sure) { q->notes++; return 0; } q->odd = why; return 1; }
+#define SURE 8
 static int places(const uint8_t *p, size_t n, uint64_t at, int prot, void *a) {
   places_t *q = a; room_t *r = q->r;
   if(!(prot & P_X)) {                    /* what it has in memory of its own may be its count of what is used; a constant may not be there */
-    if(!(prot & P_W)) for(size_t k = 0; k + 8 <= n; k++) if(u64_at(p + k) == q->x) { q->odd = "it stands among its constants as well"; return 1; }
+    if(!(prot & P_W)) for(size_t k = 0; k + 8 <= n; k++) if(u64_at(p + k) == q->x && doubt(q, "it stands among its constants as well")) return 1;
     return 0;
   }
   for(size_t k = 0; k + 8 <= n; k++) {
     uint64_t x = u64_at(p + k);
-    if(x == q->x - 1) { q->odd = "one less than it stands in its code as well"; return 1; }
+    if(x == q->x - 1 && doubt(q, "one less than it stands in its code as well")) return 1;
     if(x == q->x) {
       if(!first_time(k, n, at, &q->last)) continue;
-      if(k < 2 || !loads(p + k - 2)) { q->odd = "it stands in its code in another way as well"; return 1; }
+      if(k < 2 || !loads(p + k - 2)) { if(doubt(q, "it stands in its code in another way as well")) return 1; continue; }
       if(r->n == ROOM_AT) { q->odd = "it stands in its code too often"; return 1; }
       r->at[r->n++] = (uint32_t)(at + k - q->base);
     }
     if(k && ((p[k - 1] & 0xf8) == 0xb8 || p[k - 1] == 0x3d || (k > 1 && p[k - 2] == 0x81 && p[k - 1] >= 0xc0)))
-      for(int s = 12; s <= 16; s += 2) if(u32_at(p + k) == (uint32_t)(q->x >> s)) { q->odd = "its number of pages stands in its code as well"; return 1; }
+      for(int s = 12; s <= 16; s += 2) if(u32_at(p + k) == (uint32_t)(q->x >> s) && doubt(q, "its number of pages stands in its code as well")) return 1;
   }
   return 0;
 }
@@ -112,16 +116,17 @@ int room_learn(int pid, uint64_t base, const char *tid, uint64_t fn_size, uint64
   plat_log("%s: big sizes in its code:%s", tid, w ? m : " none");
   if(many > 1) { plat_log("%s: no room can be made in its memory: more than one size may be that of its block", tid); return 0; }
   if(many) {
-    places_t q = {base, seen[hit].x, 0, r, NULL}; r->size = q.x; r->kind = ROOM_FIXED;
+    places_t q = {base, seen[hit].x, 0, r, NULL, seen[hit].n >= SURE, 0}; r->size = q.x; r->kind = ROOM_FIXED;
     r->cut = two <= r->size / 32 ? two : one;
     int bad = each(pid, base, places, &q);
+    if(q.notes) plat_log("%s: the same digits are in %d other places, left alone", tid, q.notes);
     if(!bad && r->n != seen[hit].n) q.odd = "it was not found the same way twice";
     if(!bad && r->cut > r->size / 32) q.odd = "it would be too much less";
     if(bad < 0) q.odd = "its code cannot be read";
     if(q.odd) { plat_log("%s: no room can be made in its memory: %llu MB, %s", tid, MB(r->size), q.odd); r->kind = r->n = 0; return 0; }
     plat_log("%s: takes a block of %llu MB, a fixed size, %d times in its code. From its next start on %llu MB less, for pictures in between", tid, MB(r->size), r->n, MB(r->cut)); return 1;
   }
-  places_t q = {base, fn_size, 0, r, NULL}; r->cut = two; r->kind = ROOM_ASKS;
+  places_t q = {base, fn_size, 0, r, NULL, 0, 0}; r->cut = two; r->kind = ROOM_ASKS;
   if(!fn_size || each(pid, base, slots, &q) || !r->n) { plat_log("%s: no room can be made in its memory: %s", tid, q.odd ? q.odd : "it has no fixed size that is known and does not ask how much there is"); r->kind = r->n = 0; return 0; }
   plat_log("%s: asks how much memory there is. From its next start on it is told %llu MB less, for pictures in between", tid, MB(r->cut)); return 1;
 }

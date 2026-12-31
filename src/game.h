@@ -38,6 +38,7 @@ void    games_scan(void);
 void    game_meta(game_t *g);     /* its version again: an update may have come */
 game_t *game_get(const char *tid, int add);
 void    config_load(void);
+void    start_lost(void);        /* the same for its first minutes */
 void    between_lost(void);      /* after config_load: did the console go off with pictures in between? */
 void    config_save(void);
 int     watcher_step(void);      /* returns ms to sleep */

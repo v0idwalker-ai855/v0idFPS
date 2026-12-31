@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.42
+
+- PS5 games made with Unreal: their memory is no longer looked through while they start. Three people had their whole console switch off, all of them in such
+  a game, and one always at the same moment. A log from one of them fits: this is the most likely
+  cause. It is **not proven** yet. In these games v0idFPS now lifts the limit and does nothing else, so the app may not show their FPS
+- If the console goes off in the first three minutes of a game, that game is left alone from the next start on, and v0idFPS says so. You can turn it on again
+- Frame Gen: the sides of the picture tear less when the camera turns. Bars, fences and the sky can still break in fast turns
+- Frame Gen in PS5 games: room in memory is now found in one more heavy game. It has been seen running there on a console, but the game got slower by it, so it
+  turns itself off again after a while
+
 ## 0.41
 
 Runs on a real console with 14.23. What it changes is not yet proven in real games where it is marked with *. The app does not offer it as an update yet.

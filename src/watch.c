@@ -971,7 +971,7 @@ static void fg_answer(track_t *t, uint32_t r) {
  * known afterwards: a note says which game it is and when the console was
  * started, and goes when the game ends. Still there after another start of the
  * console, that game goes without them. */
-static char on_now[10];
+static char on_now[10]; static int by_between;          /* the console went off with pictures in between: then it was that */
 static void note_path(char *p, size_t n) { snprintf(p, n, "%s/data/VoidFPS/between.on", plat_root()); }
 static long long booted(void) { char *e = getenv("VF_BOOT"); return e ? atoll(e) : (long long)time(NULL) - (long long)(plat_ms() / 1000); }
 static void note(const char *tid) {
@@ -988,9 +988,32 @@ void between_lost(void) {
   int n = fscanf(f, "%9s %lld", tid, &was); fclose(f); unlink(p);
   if(n != 2 || llabs(booted() - was) < 60) return;
   game_t *g = game_get(tid, 1); if(!g) return;
-  g->fg = 0; g->fgx = 1; config_save(); plat_log("%s: the console went off with pictures in between, off", tid); plat_notify("%s: %s", g->name[0] ? g->name : tid, say()->fgoff);
+  by_between = 1; g->fg = 0; g->fgx = 1; config_save(); plat_log("%s: the console went off with pictures in between, off", tid); plat_notify("%s: %s", g->name[0] ? g->name : tid, say()->fgoff);
+}
+/* The same for the first minutes of any game: if the console goes off in them, that game is left alone from then on. */
+#define FIRST 180000
+static char start_now[10];
+static void start_note(const char *tid) {
+  char p[128]; snprintf(p, sizeof(p), "%s/data/VoidFPS/start.on", plat_root());
+  if(!strcmp(start_now, tid)) return;
+  snprintf(start_now, sizeof(start_now), "%s", tid);
+  FILE *f = tid[0] ? fopen(p, "w") : NULL;
+  if(!f) { unlink(p); return; }
+  fprintf(f, "%s %lld\n", tid, booted()); fflush(f); fsync(fileno(f)); fclose(f);
+}
+void start_lost(void) {
+  char p[128], tid[10]; long long was; snprintf(p, sizeof(p), "%s/data/VoidFPS/start.on", plat_root());
+  FILE *f = fopen(p, "r"); if(!f) return;
+  int n = fscanf(f, "%9s %lld", tid, &was); fclose(f); unlink(p);
+  if(n != 2 || by_between || llabs(booted() - was) < 60) return;
+  game_t *g = game_get(tid, 1); if(!g) return;
+  g->mode = MODE_OFF; g->fg = 0; config_save(); plat_log("%s: the console went off in its first minutes, it is left alone now", tid);
+  plat_notify("%s: the console went off while it started. v0idFPS leaves it alone now, turn it on again in the app if it was not that", g->name[0] ? g->name : tid);
 }
 static void note_now(void) {
+  const char *new_ = ""; uint64_t at = plat_ms();
+  for(int i = 0; i < MAX_TRACK && !new_[0]; i++) { game_t *g = tr[i].pid ? game_get(tr[i].tid, 0) : NULL; if(g && game_on(g) && at - tr[i].born < FIRST) new_ = tr[i].tid; }
+  start_note(new_);
   const char *who = "";
   for(int i = 0; i < MAX_TRACK && !who[0]; i++) { game_t *g = tr[i].pid ? game_get(tr[i].tid, 0) : NULL; if(g && ((tr[i].fgs > FG_NONE && tr[i].fgs < FG_FAIL) || tr[i].f5.ready || fg5_busy(&tr[i].f5)) && (g->fg || tr[i].fg_go || tr[i].f5.go)) who = tr[i].tid; }
   note(who);
@@ -1205,6 +1228,10 @@ static void picture(track_t *t, uint64_t now) {
     if(!plat_read(t->pid, t->note, word, 16) && !word[2] && can_force(t)) { t->ask_rate = 1; plat_log("%s: had asked for its rate before, asked again", t->tid); }
   }
   if(g->engine != ENG_UNREAL && t->tid[0] == 'C') g->gfx_can = 0;
+  /* PS5 games of this engine: the limit goes, and that is all. Looking for its settings goes through nearly all of the memory of a
+   * game while it starts, and three consoles went off, all with such games (0.40 and 0.41). In the one log there is, the limit had
+   * been gone for 3 seconds and all was well; what came next was that, and then asking the video output for its count */
+  if(g->engine == ENG_UNREAL && t->tid[0] != 'C') { g->gfx_can = 0; g->gfx_state = 0; return; }
   if(g->engine == ENG_UNKNOWN) {         /* a normal PS4 or a Pro, or how big the TV is: asked for at the start */
     uint32_t n = 0; int want = g->res && g->res < 100, only_fg = !want && g->fg && g->base == 1;
     g->gfx_can |= GFX_RES;
@@ -1432,7 +1459,7 @@ void watcher_quit(void) {
     if(t->rate_done && t->nrate) point(t, t->rate_at, t->nrate, t->fn_rate);
     if(t->base_mode == 1) point(t, t->neo_at, t->nneo, t->fn_neo);
   }
-  note("");
+  note(""); start_note("");
 }
 
 /* Without a limit the graphics chip never rests. The console looks after
@@ -1493,7 +1520,7 @@ int watcher_step(void) {
     tr[room].pid = p[i].pid; memcpy(tr[room].tid, p[i].tid, 10); tr[room].born = now; tr[room].old = !passes;
     plat_log("%s: started, process %d", p[i].tid, p[i].pid);
   }
-  passes = 1;
+  passes = 1; note_now();
   for(int i = 0; i < MAX_TRACK; i++) if(tr[i].pid) { step(&tr[i], now); between5(&tr[i], now); smooth(&tr[i], now); picture(&tr[i], now); quiet(&tr[i], now); busy |= tr[i].ticking || (now - tr[i].born < FIND_MS && !tr[i].rate_done); }
   note_now(); plat_log_sync();
   return busy || un.state == UN_LOOK || un.direct || (ue_pid && ue.state == UE_LOOK) ? 10 : 60;
