@@ -5,6 +5,7 @@
  * Everything here only reads. */
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 #include "unity.h"
 #define CHUNK (256 * 1024)
 #define PRE "UnityEngine.Time::"
@@ -13,7 +14,18 @@
 
 static vma_t v[4096];
 static uint8_t b[CHUNK + 128];               /* the longest read is CHUNK + 96 */
+static uint64_t engine_at;           /* where the engine is, if not in the program itself */
 static int nv, pid, learned = -1;    /* on which side of its name a function stands, in this game */
+
+/* A game that runs loses pictures while its memory is read without a pause: seen on a console, 60 became 42 to 54 for as long as that took. So
+ * every megabyte is followed by a rest as long as reading it took. */
+static uint64_t rest_from; static size_t rest_n;
+static void rest(size_t n) {
+  uint64_t now = plat_ms(), took;
+  if(!n || now - rest_from > 1000) { rest_from = now; rest_n = n; return; }
+  if((rest_n += n) < (1u << 20)) return;
+  took = now - rest_from; usleep((useconds_t)(took > 50 ? 50 : took) * 1000 + 200); rest_from = plat_ms(); rest_n = 0;
+}
 
 static uint64_t rd8(uint64_t a) { uint64_t x = 0; return plat_read(pid, a, &x, 8) ? 0 : x; }
 static int prot(uint64_t a) { for(int i = 0; i < nv; i++) if(a >= v[i].start && a < v[i].end) return v[i].prot; return 0; }
@@ -27,6 +39,7 @@ static uint64_t seek(const void *what, size_t n, int must, int mustnt, size_t al
       if(a + CHUNK <= *pos) continue;
       size_t len = v[i].end - a > CHUNK + n - 1 ? CHUNK + n - 1 : v[i].end - a;
       if(len < n || plat_read(pid, a, b, len)) continue;
+      rest(len);
       for(const uint8_t *p = b, *e = b + len - n + 1; p < e && (p = memchr(p, *(const uint8_t *)what, (size_t)(e - p))); p++) {
         uint64_t at = a + (uint64_t)(p - b);
         if(at >= *pos && !(at % align) && !memcmp(p, what, n)) { *pos = at + 1; return at; }
@@ -41,8 +54,45 @@ static int is_time_name(uint64_t p) {
   return p && !plat_read(pid, p, s, sizeof(PRE) - 1) && !memcmp(s, PRE, sizeof(PRE) - 1);
 }
 
-/* A function that only loads a number and returns. */
-static int only_loads(uint64_t fn) {
+static int is_name(uint64_t p) {               /* "Some.Class::function", of any class */
+  char s[96] = "";
+  if(!p || (prot(p) & P_X) || plat_read(pid, p, s, sizeof(s) - 1) || *s < 'A' || *s > 'z') return 0;
+  for(const char *q = s; *q > ' ' && *q < 127; q++) if(*q == ':' && q[1] == ':') return q > s;
+  return 0;
+}
+static uint64_t whole_n, whole_names, whole_fns;               /* the lists of all classes together, side by side */
+
+/* The length of one instruction, of the kinds that begin such functions, and
+ * where in it a distance from the instruction itself is (0 = nowhere). */
+static int length(const uint8_t *c, int *dist) {
+  const uint8_t *p = c; int op, w = 0; *dist = 0;
+  if(*p == 0x66 || *p == 0xf3 || *p == 0xf2) p++;
+  if((*p & 0xf0) == 0x40) { w = *p & 8; p++; }
+  if(*p == 0xc5) { p += 2; op = 0xf00 | *p++; }
+  else if(*p == 0xc4) { op = (p[1] & 31) == 1 ? 0xf00 | p[3] : (p[1] & 31) == 3 && (p[3] == 0x4a || p[3] == 0x0a) ? 0x3a00 | p[3] : -1; p += 4; }
+  else if(*p == 0x0f) { op = 0xf00 | p[1]; p += 2; }
+  else op = *p++;
+  if(op >= 0x50 && op < 0x60) return (int)(p - c);
+  if(op == 0x90 || op == 0xf77) return (int)(p - c);
+  if(op >= 0xb8 && op < 0xc0) return (int)(p - c) + (w ? 8 : 4);
+  static const short with[] = {0x01, 0x03, 0x29, 0x2b, 0x31, 0x33, 0x39, 0x3b, 0x85, 0x89, 0x8b, 0x8d, 0x81, 0x83, 0xc7, 0xf10, 0xf11, 0xf28, 0xf29,
+    0xf2e, 0xf2f, 0xf14, 0xf2a, 0xf2c, 0xf2d, 0xf51, 0xf54, 0xf55, 0xf56, 0xf57, 0xf5b, 0xfc2, 0xfc6, 0x3a4a, 0x3a0a, 0xf58, 0xf59, 0xf5a, 0xf5c, 0xf5d, 0xf5e, 0xf5f, 0xf6e, 0xf6f, 0xf7e, 0xf7f, 0xfef};
+  int ok = (op & 0xff0) == 0xf40; for(size_t i = 0; i < sizeof(with) / sizeof(*with); i++) ok |= with[i] == op;
+  if(!ok) return 0;
+  int mod = *p >> 6, rm = *p & 7; p++;
+  if(mod != 3) {
+    if(rm == 4) { int sib = *p++; if(!mod && (sib & 7) == 5) p += 4; }
+    else if(rm == 5 && !mod) { *dist = (int)(p - c); p += 4; }
+    if(mod == 1) p++;
+    if(mod == 2) p += 4;
+  }
+  if(op == 0x83 || op == 0xfc2 || op == 0xfc6 || op >= 0x3a00) p++;             /* a compare, a choice between two: one byte more */
+  if(op == 0x81 || op == 0xc7) p += 4;
+  return (int)(p - c);
+}
+
+/* By its bytes alone: a function that only loads a number and returns. */
+static int loads(uint64_t fn) {
   uint8_t c[40]; int load = 0;
   if(plat_read(pid, fn, c, sizeof(c))) return 0;
   for(int i = 0; i < 28; i++) {
@@ -52,7 +102,32 @@ static int only_loads(uint64_t fn) {
   }
   return 0;
 }
+/* Whether it gives a number to who calls it: 1 = it only loads it, 2 = it works it out, as newer versions do, which keep the step as a count of
+ * tiny parts of a second; 0 = it does something else, like one that sets it. */
+static int gives(uint64_t fn) {
+  uint8_t c[128]; int load = 0, conv = 0, dist;
+  if(plat_read(pid, fn, c, sizeof(c))) return 0;
+  for(int i = 0; i < 100;) {
+    const uint8_t *p = c + i; int op, k;
+    if(*p == 0xc3) return conv ? 2 : load;
+    if(*p == 0xe8) { i += 5; continue; }
+    if(!(k = length(p, &dist))) return loads(fn);         /* not known here */
+    i += k;
+    if(*p == 0x66 || *p == 0xf3 || *p == 0xf2) p++;
+    if((*p & 0xf0) == 0x40) p++;
+    if(*p == 0xc5) { p += 2; op = 0xf00 | *p++; } else if(*p == 0xc4) { op = (p[1] & 31) == 1 ? 0xf00 | p[3] : 0; p += 4; } else if(*p == 0x0f) { op = 0xf00 | p[1]; p += 2; } else op = *p++;
+    int mem = *p >> 6 != 3;
+    if((mem && (op == 0xf11 || op == 0xf29 || op == 0x89 || op == 0xc7)) || op == 0xf2c || op == 0xf2d) return 0;
+    if(op == 0xf10 && mem) load = 1;
+    if(op == 0xf2a || op == 0xf6e) conv = 1;
+  }
+  return 0;
+}
 static int name_is(uint64_t p, const char *what) { char t[64] = ""; size_t n = strlen(what); return p && n < sizeof(t) && !plat_read(pid, p, t, n) && !memcmp(t, what, n); }
+
+/* Nothing that could be a function right before a list of n of them, nor right behind: then which one is which is certain, whatever they look like.
+ * In newer versions the one that reads the step works it out of whole numbers, and is not a plain load any more. */
+static int exact(uint64_t f, uint64_t n) { return !(prot(rd8(f - 8)) & P_X) && !(prot(rd8(f + n * 8)) & P_X); }
 
 /* names[] and functions[] lie side by side, but other pointers may stand
  * between the two. One place too early gives the neighbour of each function:
@@ -71,12 +146,28 @@ static uint64_t by_table(uint64_t name, int set) {
       while(i < n && prot(rd8(f + i * 8)) & P_X) i++;
       if(i < n) continue;
       uint64_t me = rd8(f + k * 8);
-      if(set ? only_loads(me) || (before && !only_loads(rd8(f + k * 8 - 8))) : !only_loads(me) || (after && only_loads(rd8(f + k * 8 + 8)))) continue;
+      if(!(exact(f, n) && n > 1) && (set ? gives(me) || (before && !gives(rd8(f + k * 8 - 8))) : !gives(me) || (after && gives(rd8(f + k * 8 + 8))))) continue;
       plat_log("  its functions are %s, %d apart", side ? "in front" : "behind", gap);
       return me;
     }
+    /* or one list of all classes, and all their functions after it or before it */
+    uint64_t a = first, z = end;
+    while(at - a < 65536 && is_name(rd8(a - 8))) a -= 8;
+    while(z - at < 65536 && is_name(rd8(z))) z += 8;
+    uint64_t all = (z - a) / 8, me = (at - a) / 8;
+    if(all > n) for(int side = 0; side < 2; side++) for(int gap = 0; gap <= 256; gap += 8) {
+      uint64_t f = side ? a - all * 8 - (uint64_t)gap : z + (uint64_t)gap, i = 0, fn = rd8(f + me * 8); int sure = exact(f, all);
+      if(!(prot(fn) & P_X) || (!sure && (!gives(fn)) != set)) continue;
+      if(!sure && ((after && gives(rd8(f + me * 8 + 8))) || (before && !gives(rd8(f + me * 8 - 8))))) continue;
+      while(i < all && prot(rd8(f + i * 8)) & P_X) i++;
+      if(i < all) continue;
+      plat_log("  in one list of %d names, its functions are %s, %d apart", (int)all, side ? "in front" : "behind", gap);
+      whole_n = all; whole_names = a; whole_fns = f;
+      return fn;
+    }
     /* or pairs of name and function */
-    if((prot(rd8(at + 8)) & P_X) && only_loads(rd8(at + 8)) == !set) return rd8(at + 8);
+    if((prot(rd8(at + 8)) & P_X) && (!gives(rd8(at + 8))) == set) return rd8(at + 8);
+    if(!(prot(rd8(at + 8)) & P_X) && (prot(rd8(at - 8)) & P_X) && (!gives(rd8(at - 8))) == set) return rd8(at - 8);          /* the function first, and this is the last pair */
   }
   return 0;
 }
@@ -90,6 +181,7 @@ static uint64_t beside(uint64_t name, int side) {
       uint64_t from = a > v[i].start + 48 ? a - 48 : v[i].start;
       size_t len = v[i].end - from > CHUNK + 96 ? CHUNK + 96 : v[i].end - from;
       if(len < 32 || plat_read(pid, from, b, len)) continue;
+      rest(len);
       for(size_t k = 0; k + 7 <= len; k++) {
         int32_t d; if((b[k] & 0xfb) != 0x48 || b[k + 1] != 0x8d || (b[k + 2] & 0xc7) != 5) continue;
         memcpy(&d, b + k + 3, 4);
@@ -116,14 +208,14 @@ static uint64_t by_code(uint64_t name, int set) {
   if(!other) return 0;
   for(int side = 0; side < 2; side++) {
     uint64_t g = beside(set ? other : name, side), s = beside(set ? name : other, side);
-    if(!g || !s || !only_loads(g) || only_loads(s)) continue;
+    if(!g || !s || !gives(g) || gives(s)) continue;
     if(found) { plat_log("  both sides of its name could be it"); return 0; }
     found = set ? s : g; learned = side;
     plat_log("  handed over by code, its function %s its name", side ? "behind" : "in front of");
   }
   if(!found && !set) {                           /* the other one is not registered next to its name */
     uint64_t l = beside(name, 0), r = beside(name, 1);
-    int x = l && only_loads(l), y = r && only_loads(r);
+    int x = l && gives(l), y = r && gives(r);
     if(x != y) found = x ? l : r;
   }
   if(!found) plat_log("  handed over by code, but its function was not told apart");
@@ -218,38 +310,10 @@ static uint64_t function(const char *what, int *seen) {
   return fn;
 }
 
-/* The length of one instruction, of the kinds that begin such functions, and
- * where in it a distance from the instruction itself is (0 = nowhere). */
-static int length(const uint8_t *c, int *dist) {
-  const uint8_t *p = c; int op, w = 0; *dist = 0;
-  if(*p == 0x66 || *p == 0xf3 || *p == 0xf2) p++;
-  if((*p & 0xf0) == 0x40) { w = *p & 8; p++; }
-  if(*p == 0xc5) { p += 2; op = 0xf00 | *p++; }
-  else if(*p == 0xc4) { op = (p[1] & 31) == 1 ? 0xf00 | p[3] : -1; p += 4; }
-  else if(*p == 0x0f) { op = 0xf00 | p[1]; p += 2; }
-  else op = *p++;
-  if(op >= 0x50 && op < 0x60) return (int)(p - c);
-  if(op == 0x90) return (int)(p - c);
-  if(op >= 0xb8 && op < 0xc0) return (int)(p - c) + (w ? 8 : 4);
-  static const short with[] = {0x01, 0x03, 0x29, 0x2b, 0x31, 0x33, 0x39, 0x3b, 0x85, 0x89, 0x8b, 0x8d, 0x81, 0x83, 0xc7, 0xf10, 0xf11, 0xf28, 0xf29,
-    0xf2e, 0xf2f, 0xf51, 0xf54, 0xf57, 0xf58, 0xf59, 0xf5a, 0xf5c, 0xf5d, 0xf5e, 0xf5f, 0xf6e, 0xf6f, 0xf7e, 0xf7f, 0xfef};
-  int ok = 0; for(size_t i = 0; i < sizeof(with) / sizeof(*with); i++) ok |= with[i] == op;
-  if(!ok) return 0;
-  int mod = *p >> 6, rm = *p & 7; p++;
-  if(mod != 3) {
-    if(rm == 4) { int sib = *p++; if(!mod && (sib & 7) == 5) p += 4; }
-    else if(rm == 5 && !mod) { *dist = (int)(p - c); p += 4; }
-    if(mod == 1) p++;
-    if(mod == 2) p += 4;
-  }
-  if(op == 0x83) p++;
-  if(op == 0x81 || op == 0xc7) p += 4;
-  return (int)(p - c);
-}
-
 /* Games set the step themselves, some over and over. From now on what they ask
  * for passes through min(step, 1/60) on its way into the engine. */
 int unity_hold(int p, uint64_t base, unity_hook_t *h) {
+  if(engine_at) base = engine_at;
   static vma_t all[4096];
   int n = plat_vmas(p, all, 4096), seen, dist;
   pid = p; memset(h, 0, sizeof(*h));
@@ -296,9 +360,10 @@ int unity_hold(int p, uint64_t base, unity_hook_t *h) {
  * code and the clock's pair has shown on which side. 0 = not sure. */
 uint64_t unity_function(int p, uint64_t base, const char *name) {
   static vma_t all[4096]; uint64_t pos = 0, at, fn; char t[96]; size_t n = strlen(name) + 1;
-  if(learned < 0 || n > sizeof(t)) return 0;
-  pid = p; segments(base, all, plat_vmas(p, all, 4096));
-  at = seek(name, n, P_R, 0, 1, &pos);
+  if((learned < 0 && !whole_n) || n > sizeof(t)) return 0;
+  pid = p; segments(engine_at ? engine_at : base, all, plat_vmas(p, all, 4096));
+  rest(0); at = seek(name, n, P_R, 0, 1, &pos);
+  if(at && whole_n) { for(uint64_t i = 0; i < whole_n; i++) if(rd8(whole_names + i * 8) == at) { fn = rd8(whole_fns + i * 8); return prot(fn) & P_X ? fn : 0; } return 0; }
   if(!at || !(fn = beside(at, learned))) return 0;
   /* a function, not the middle of one: what stands before it is filling or an end */
   uint8_t b4[2]; if((fn & 15) || plat_read(p, fn - 1, b4, 1) || (b4[0] != 0x90 && b4[0] != 0xcc && b4[0] != 0xc3 && b4[0] != 0)) return 0;
@@ -310,15 +375,26 @@ void unity_release(int p, unity_hook_t *h) {
   h->at = 0;
 }
 
-/* Where the step is, or 0. */
+/* The two functions for whoever wants the engine itself to do it. The one that sets is 0 if it was not found. */
+static uint64_t getter;
+uint64_t unity_getter(void) { return getter; }
+uint64_t unity_setter(int p, uint64_t base) {
+  static vma_t all[4096]; int seen;
+  pid = p; segments(engine_at ? engine_at : base, all, plat_vmas(p, all, 4096)); rest(0);
+  uint64_t fn = getter ? function(SETTER, &seen) : 0;
+  return fn == getter ? 0 : fn;
+}
+
+/* Where the step is, or 0. *is_double: 1 = it is a double; -1 = there is no such list, and there will be none later: it is part of the file. */
 uint64_t unity_ask(int p, uint64_t base, int *is_double) {
   static vma_t all[4096];
   int n = plat_vmas(p, all, 4096), seen;
-  pid = p; segments(base, all, n); learned = -1;
-  uint64_t fn = function(NAME, &seen);
-  if(!seen) { plat_log("the engine's list was not found"); return 0; }
+  pid = p; segments(base, all, n); learned = -1; whole_n = getter = engine_at = 0; rest(0);
+  uint64_t fn = function(NAME, &seen), lib = seen ? 0 : plat_module(p, "UnityPlayer.prx");
+  if(lib) { plat_log("the engine is in a library of its own"); engine_at = lib; segments(lib, all, n); fn = function(NAME, &seen); }
+  if(!seen) { plat_log("the engine's list was not found"); *is_double = -1; return 0; }
   if(!fn) { plat_log("  but not its function"); return 0; }
-  dump("function", fn);
+  dump("function", fn); getter = fn;
   for(nv = 0; nv < n; nv++) v[nv] = all[nv];
   uint64_t at = follow(fn, is_double);
   if(!at) {           /* for the log: what it calls */

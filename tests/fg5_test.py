@@ -5,7 +5,7 @@ import json, os, shutil, subprocess, sys, tempfile, threading, time
 here = os.path.dirname(os.path.abspath(__file__)); tmp = tempfile.mkdtemp(); bad = 0; out = threading.Lock()
 strict = ['-Wall', '-Wextra', '-Wno-format-truncation', '-Werror']
 subprocess.check_call(['gcc', '-O2', *strict, '-o', tmp + '/game', here + '/fg5_game.c', '-lm', '-lpthread'])
-subprocess.check_call(['gcc', '-g', '-O1', *strict, '-fsanitize=address,undefined', '-fno-sanitize-recover=all', '-DFG5_SETTLED=3000', '-DSILENT=20000', '-I' + here + '/../src', '-o', tmp + '/host', *[here + f for f in ('/fg5_main.c', '/../src/fg5.c', '/plat_host.c')]])
+subprocess.check_call(['gcc', '-g', '-O1', *strict, '-fsanitize=address,undefined', '-fno-sanitize-recover=all', '-DFG5_SETTLED=3000', '-DSILENT=20000', '-I' + here + '/../src', '-o', tmp + '/host', *[here + f for f in ('/fg5_main.c', '/../src/fg5.c', '/../src/safe.c', '/plat_host.c')]])
 def check(name, ok, info=''):
     global bad
     with out: bad += not ok; print(('ok    ' if ok else 'FAIL  ') + name, '' if ok else info, flush=True)
@@ -50,8 +50,15 @@ def late():
 def off(): r = Run('-', want='w'); time.sleep(6); p = r.ask(); check('switched off: nothing is touched', r.st[-1][0] == 0 and p['imports'] == 1 and p['allocs'] == 0 and p['maps'] == 0, (p, r.st)); r.end()
 def fast(): r = Run('S'); time.sleep(12); p = r.ask(); check('a game at 60: listens only, takes nothing', r.st[-1][0] == 1 and any(50 < x[1] < 65 for x in r.st) and p['maps'] == p['allocs'] == 0 and p['lists'] == 0 and fine(p), (p, r.st[-3:])); r.end()
 def slower(): r = Run('V'); no = r.state(3, 90); p = r.ask(); check('it makes the game slower: off, and says so', no and 'slower by it' in r.text() and p['imports'] == 1 and p['wrong'] == p['order'] == p['badargs'] == 0, (p, r.text())); r.end()
+def lighter():
+    r = Run('v'); on = wait(lambda: r.st and r.st[-1][0] == 2 and r.text().count('made lighter') == 2 and r.st[-1][1] >= 28, 60); time.sleep(4); p = r.ask()
+    check('only the lightest way leaves the game its time: found by itself, while it runs, nothing lost', on and 'paused' not in r.text() and p['level'] == 2 and p['words'] == 216 and r.st[-1][1] >= 28 and fine(p), (r.st[-3:], p, r.text()))
+    time.sleep(6); check('... and stays there', r.text().count('made lighter') == 2 and r.st[-1][0] == 2); r.end()
+def early():
+    r = works('a game that waits until it hears that its picture shows', 'J'); time.sleep(6); check('... keeps its 30, does not lose a place on the TV each time', 'paused' not in r.text() and 'lighter' not in r.text() and all(x[1] >= 27 for x in r.st[-3:]), (r.st[-5:], r.text())); r.end()
+    r = Run('JM'); on = r.state(2, 30); time.sleep(8); p = r.ask(); check('... the same with one picture of ours', on and fine(dict(p, twice=0)) and p['made'] > 80 and 'paused' not in r.text() and all(x[1] >= 27 for x in r.st[-3:]), (r.st[-5:], p, r.text())); r.end()
 def ends(r): r.end()
-jobs = [plain, renamed, frozen, late, off, fast, slower, lambda: ends(works('3840 x 2160, looked through at half its size', 'H')), lambda: ends(works('flip events, but the chip itself waits', 'EW')), lambda: ends(works('its library comes late', 'Z')),
+jobs = [plain, renamed, frozen, late, off, fast, slower, lighter, early, lambda: ends(works('3840 x 2160, looked through at half its size', 'H')), lambda: ends(works('flip events, but the chip itself waits', 'EW')), lambda: ends(works('its library comes late', 'Z')),
   lambda: ends(refused('compressed pictures', 'D', 'compressed', [0, 0, 0])), lambda: ends(refused('pictures in lines', 'L', 'in lines', [0, 0, 0])), lambda: ends(refused('an option nobody knows', 'X', 'several kinds', [0, 0, 0])),
   lambda: ends(refused('little memory for pictures', 'Y', 'too little memory', [0, 0, 0])), lambda: ends(refused('the system takes no more pictures', 'R', 'does not take more pictures', [1, 1, 1])),
   lambda: ends(refused('the system does not take our flip', 'N', 'did not take ours', [1, 0, 0])), lambda: ends(refused('lists nearly full', 'F', 'no room in its lists')), lambda: ends(refused('lists that go on in another way', 'U', 'in an unknown way')),
@@ -124,7 +131,7 @@ def room(name, flags, port, first, then, tid='PPSA10003'):
             gone = wait(lambda: g.poll() is not None, 10); time.sleep(1.6); check('... it closes early: said, never again', gone and 'gets all of it again' in L() and 'room ' + tid + ' 3' in cfg(), (L(), cfg()))
             g = start(); no = wait(lambda: G()['fgs'] == 3, 40); check('... it runs as before, and that is all', no and g.poll() is None and 'not done again' in L(), (G(), L())); stop(g)
     req('/api/quit'); p.wait(10)
-jobs += [lambda: room('a block of a fixed size', 'Ap', '18977', '5 times in its code', 'works'), lambda: room('... and the system does not say what is free', 'Ape', '18978', '5 times in its code', 'works'),
+jobs += [lambda: room('a block of a fixed size', 'Ap', '18977', '5 times in its code', 'works'), lambda: room('... in a game that keeps its limit', 'Ap', '18963', '5 times in its code', 'works', 'PPSA38500'), lambda: room('... and the system does not say what is free', 'Ape', '18978', '5 times in its code', 'works'),
   lambda: room('... a game that cannot live with less', 'Aq', '18979', '5 times in its code', 'closes'), lambda: room('... one that hangs', 'Aph', '18966', '5 times in its code', 'hangs'), lambda: room('... one that takes the console with it', 'Aph', '18965', '5 times in its code', 'lost'), lambda: room('a block that is there ten times, and its number of pages as well', 'Apx', '18964', '10 times in its code', 'works'), lambda: room('two such sizes', 'Apm', '18970', 'more than one size', 'never'),
   lambda: room('a size that is a constant as well', 'Apc', '18969', 'among its constants', 'never'), lambda: room('a game that asks how much there is', 'As', '18968', 'asks how much memory there is', 'works')]
 jobs.append(lambda: ends(works('the system does not say how much is free, there is enough', 'e')))
@@ -140,9 +147,9 @@ def never():
     r = Run('MI'); no = r.state(3, 60); time.sleep(1); p = r.ask(); check('a TV that never says when ours is gone: found out with one picture, the chip is never told to wait, said', no and 'would wait for ever' in r.text() and p['made'] == 1 and p['lists'] == 1 and p['words'] == 226 and p['wrong'] == p['badargs'] == p['lost'] == 0 and p['imports'] == 1, (p, r.text())); r.end()
 jobs += [lambda: ends(alone('60 MB free', 'M', 'one picture of ours', 1)), lambda: ends(alone('3840 x 2160 with 76 MB free, as one big game leaves on one console', 'HM')), lambda: ends(works('hardly any ordinary memory: our code in the other kind', 'O')),
   lambda: ends(refused('18 MB free, 3840 x 2160', 'G', '18 MB are free', [0, 0, 0])), never]
-for k in ('full', 'half'):
-    for l in subprocess.run([tmp + '/game', 'pictures', k], capture_output=True, text=True).stdout.splitlines():
-        x, y, a, b, w = map(float, l.split()); check(f'{k} size, another scene: the new picture as it is' if x > 1000 else f'{k} size, moved by {x:.0f}, {y:.0f}: {a} dB, only mixed {b}', w == 0 and (x > 1000 or a > b + 6 or a > 90 or (x > 60 and k == 'full')), l)
+for k, how in (('full', 0), ('half', 0), ('full', 1), ('half', 1), ('half', 2), ('quarter', 2)):
+    for l in subprocess.run([tmp + '/game', 'pictures', k, str(how)], capture_output=True, text=True).stdout.splitlines():
+        x, y, a, b, w = map(float, l.split()); check(f'{k} size, made {how} lighter, another scene: the new picture as it is' if x > 1000 else f'{k} size, made {how} lighter, moved by {x:.0f}, {y:.0f}: {a} dB, only mixed {b}', w == 0 and (x > 1000 or a > b + 6 or a > 90 or (x > 60 and k == 'full')), l)
 left = list(jobs)[int(os.environ.get('FROM', '0')):]; pick = threading.Lock()
 def worker():
     while True:

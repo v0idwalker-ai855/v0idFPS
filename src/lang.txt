@@ -1,5 +1,5 @@
 # One language each: code|its own name, then the texts in the order of KEYS
-KEYS log logok sm smnote mv mea go ot more hint1 hint0 l2 l3 fw auto scan games none hz hznote s_lift s_nolim s_fail s_off s_wait r_none r_bad fast by lost lang pic sharp res tex noblur nopic heavy notices still credits thanks inst upd u_chk u_none u_get u_busy u_fail hot perf bal qual noen bar barn btemp bpos bcol bsize bback menu menun pt1 pt2 pt3 fgwhat fgcost fgps5 fgrun fgidle fgno slow fix fgoff fg60 bug bugn bugw bugq bugb bugg bugt frz
+KEYS log logok sm smnote mv mea go ot more hint1 hint0 l2 l3 fw auto scan games none hz hznote s_lift s_nolim s_fail s_off s_wait r_none r_bad fast by lost lang pic sharp res tex noblur nopic heavy notices still credits thanks inst upd u_chk u_none u_get u_busy u_fail hot perf bal qual noen bar barn btemp bpos bcol bsize bback menu menun pt1 pt2 pt3 fgwhat fgcost fgps5 fgrun fgidle fgno slow fix fgoff fg60 bug bugn bugw bugq bugb bugg bugt frz boot bootn boot2 boot3 boot4 lost2 exp find nofind nofps risk hztv loose loosen steady steadyn
 en|English
 Copy the log
 Log copied
@@ -20,7 +20,7 @@ Look for games again
 Your games
 No installed games were found.
 Ask for 120 Hz
-Asked for when the game starts. It only works if the TV accepts it and the game supports it.
+For light games: heavy ones land between 60 and 120. Save your game first.
 30 FPS limit lifted
 It does not ask the console for a limit: it has one inside
 Could not be changed in this copy
@@ -85,6 +85,22 @@ Create the report
 Game
 Report
 This game can freeze above 30 FPS, so it keeps its limit. Turn it off and on to lift it anyway
+Start by itself after the jailbreak
+Needs Payload Manager: this app is added to the list of what it starts. Turn this off to take it out.
+Payload Manager is not running. Open it, then turn this off and on.
+Payload Manager has its automatic start turned off. Turn it on there, then turn this off and on.
+Payload Manager did not accept it. Turn this off and on to try again.
+No connection to v0idFPS. After the jailbreak, Payload Manager starts it by itself.
+experimental
+Find a game
+No game with that name.
+This game does not let its FPS be counted here.
+In PS4 games this may switch the console off. Save your game first.
+No 120 Hz: your screen does not take it, or it is off in the console: Settings, Screen and Video, 120 Hz output on Automatic.
+Maximum FPS
+All the console can draw, between 60 and 120. Without VRR the picture may tear.
+Stable
+120 where the game holds it, otherwise a steady 60. No tearing.
 zh|简体中文
 复制日志
 日志已复制
@@ -105,7 +121,7 @@ zh|简体中文
 你的游戏
 未找到已安装的游戏。
 请求 120 Hz
-在游戏启动时请求。仅当电视和游戏都支持时有效。
+适合轻量游戏：较重的游戏会在 60 到 120 之间。请先存档。
 已解除 30 FPS 限制
 游戏没有向主机请求限制：限制在游戏内部
 无法更改此版本的游戏
@@ -170,6 +186,22 @@ Frame Gen 开启时主机关机了：已为此游戏关闭
 游戏
 反馈
 此游戏超过 30 FPS 时可能卡死，因此保留限制。关闭再打开可强制解除
+越狱后自动启动
+需要 Payload Manager：本应用会加入它的启动列表。关闭即可移除。
+Payload Manager 未运行。请先打开它，再把此项关闭后重新开启。
+Payload Manager 的自动启动已关闭。请在那里开启，再把此项关闭后重新开启。
+Payload Manager 没有接受。请把此项关闭后重新开启再试。
+无法连接 v0idFPS。越狱后 Payload Manager 会自动启动它。
+实验性
+查找游戏
+没有找到该名称的游戏。
+无法在此统计这款游戏的 FPS。
+在 PS4 游戏中，这可能导致主机关机。请先保存游戏。
+没有 120 Hz：屏幕不支持，或主机中已关闭：设置、屏幕和影像、120 Hz 输出设为自动。
+最高 FPS
+主机能画多少就多少，60 到 120 之间。没有 VRR 的屏幕可能出现画面撕裂。
+稳定
+游戏能保持时为 120，否则固定 60。无撕裂。
 hi|हिन्दी
 लॉग कॉपी करें
 लॉग कॉपी हो गया
@@ -190,7 +222,7 @@ Unity गेम में चलते समय झटकों के लि�
 आपके गेम
 कोई इंस्टॉल किया हुआ गेम नहीं मिला।
 120 Hz माँगें
-गेम शुरू होने पर माँगा जाता है। तभी काम करता है जब टीवी और गेम दोनों इसका समर्थन करें।
+हल्के गेम के लिए: भारी गेम 60 और 120 के बीच रहते हैं। पहले गेम सेव करें।
 30 FPS की सीमा हटाई गई
 यह कंसोल से सीमा नहीं माँगता: सीमा गेम के अंदर है
 इस कॉपी में बदला नहीं जा सका
@@ -255,6 +287,22 @@ GitHub पर रिपोर्ट खुलती है जिसमें �
 गेम
 रिपोर्ट
 यह गेम 30 FPS से ऊपर अटक सकता है, इसलिए सीमा बनी रहती है। फिर भी हटाने के लिए बंद करके चालू करें
+जेलब्रेक के बाद अपने आप शुरू हो
+Payload Manager चाहिए: यह ऐप उसकी शुरू होने वाली सूची में जुड़ता है। हटाने के लिए इसे बंद करें।
+Payload Manager चल नहीं रहा। उसे खोलें, फिर इसे बंद करके चालू करें।
+Payload Manager में अपने आप शुरू होना बंद है। उसे वहाँ चालू करें, फिर इसे बंद करके चालू करें।
+Payload Manager ने इसे स्वीकार नहीं किया। फिर कोशिश के लिए इसे बंद करके चालू करें।
+v0idFPS से कनेक्शन नहीं है। जेलब्रेक के बाद Payload Manager इसे अपने आप शुरू करता है।
+प्रायोगिक
+गेम खोजें
+इस नाम का कोई गेम नहीं मिला।
+इस गेम के FPS यहाँ गिने नहीं जा सकते।
+PS4 गेम में इससे कंसोल बंद हो सकता है। पहले गेम सेव करें।
+120 Hz नहीं: आपकी स्क्रीन इसे नहीं लेती, या यह कंसोल में बंद है: सेटिंग्स, स्क्रीन और वीडियो, 120 Hz आउटपुट को ऑटोमैटिक करें।
+अधिकतम FPS
+कंसोल जितना बना सके, 60 और 120 के बीच। VRR के बिना तस्वीर फट सकती है।
+स्थिर
+जहाँ गेम टिके वहाँ 120, नहीं तो स्थिर 60। तस्वीर नहीं फटती।
 es|Español
 Copiar el registro
 Registro copiado
@@ -275,7 +323,7 @@ Buscar juegos otra vez
 Tus juegos
 No se encontró ningún juego instalado.
 Pedir 120 Hz
-Se piden al abrir el juego. Solo funcionan si la tele y el juego los admiten.
+Para juegos ligeros: los pesados se quedan entre 60 y 120. Guarda la partida antes.
 Límite de 30 FPS quitado
 No pide un límite a la consola: lo lleva por dentro
 No se pudo cambiar en esta copia
@@ -340,6 +388,22 @@ Crear el reporte
 Juego
 Reportar
 Este juego puede congelarse por encima de 30 FPS, así que conserva su límite. Apágalo y enciéndelo para quitarlo igual
+Cargarse sola después del jailbreak
+Necesita Payload Manager: esta app se añade a la lista de lo que él arranca. Apágalo para quitarla.
+Payload Manager no está abierto. Ábrelo y luego apaga y enciende esta opción.
+Payload Manager tiene apagado su arranque automático. Enciéndelo allí y luego apaga y enciende esta opción.
+Payload Manager no lo aceptó. Apaga y enciende esta opción para probar otra vez.
+Sin conexión con v0idFPS. Después del jailbreak, Payload Manager lo carga solo.
+experimental
+Buscar un juego
+Ningún juego con ese nombre.
+En este juego no se pueden contar los FPS desde aquí.
+En juegos de PS4 esto puede apagar la consola. Guarda la partida antes.
+Sin 120 Hz: tu pantalla no los admite o están apagados en la consola: Ajustes, Pantalla y vídeo, salida de 120 Hz en Automático.
+Máximos FPS
+Todo lo que la consola pueda dibujar, entre 60 y 120. Sin VRR la imagen puede cortarse.
+Estable
+120 si el juego los mantiene; si no, 60 fijos. Sin cortes en la imagen.
 ar|العربية
 نسخ السجل
 تم نسخ السجل
@@ -360,7 +424,7 @@ ar|العربية
 ألعابك
 لم يتم العثور على ألعاب مثبتة.
 طلب 120 هرتز
-يُطلب عند بدء اللعبة. لا يعمل إلا إذا كان التلفاز واللعبة يدعمانه.
+للألعاب الخفيفة: الثقيلة تبقى بين 60 و120. احفظ لعبتك أولاً.
 تمت إزالة حد 30 إطارًا
 لا تطلب اللعبة حدًا من الجهاز: الحد داخل اللعبة نفسها
 تعذّر التغيير في هذه النسخة
@@ -425,6 +489,22 @@ ar|العربية
 اللعبة
 إبلاغ
 قد تتجمد هذه اللعبة فوق 30 FPS، لذلك تحتفظ بحدها. أوقفها ثم شغّلها لإزالته رغم ذلك
+التشغيل تلقائيًا بعد الجيلبريك
+يحتاج إلى Payload Manager: يُضاف هذا التطبيق إلى قائمة ما يشغّله. أوقف هذا الخيار لإزالته.
+برنامج Payload Manager لا يعمل. افتحه، ثم أوقف هذا الخيار وشغّله.
+التشغيل التلقائي متوقف في Payload Manager. شغّله هناك، ثم أوقف هذا الخيار وشغّله.
+لم يقبله Payload Manager. أوقف هذا الخيار وشغّله للمحاولة مجددًا.
+لا يوجد اتصال بـ v0idFPS. بعد الجيلبريك يشغّله Payload Manager تلقائيًا.
+تجريبي
+ابحث عن لعبة
+لا توجد لعبة بهذا الاسم.
+لا يمكن حساب إطارات هذه اللعبة من هنا.
+في ألعاب PS4 قد يؤدي هذا إلى إطفاء الجهاز. احفظ تقدمك أولاً.
+لا يوجد 120 هرتز: شاشتك لا تدعمه أو أنه مُعطّل في الجهاز: الإعدادات، الشاشة والفيديو، خرج 120 هرتز على تلقائي.
+أقصى FPS
+كل ما يستطيع الجهاز رسمه، بين 60 و120. بدون VRR قد تتمزق الصورة.
+مستقر
+120 إذا حافظت عليها اللعبة، وإلا 60 ثابتة. بلا تمزق.
 fr|Français
 Copier le journal
 Journal copié
@@ -445,7 +525,7 @@ Rechercher les jeux à nouveau
 Vos jeux
 Aucun jeu installé trouvé.
 Demander 120 Hz
-Demandé au lancement du jeu. Ne fonctionne que si la télé et le jeu le prennent en charge.
+Pour les jeux légers : les plus lourds restent entre 60 et 120. Sauvegardez avant.
 Limite de 30 FPS retirée
 Il ne demande pas de limite à la console : elle est dans le jeu
 Impossible à modifier dans cette copie
@@ -510,6 +590,22 @@ Créer le rapport
 Jeu
 Signaler
 Ce jeu peut se figer au-dessus de 30 FPS : il garde sa limite. Désactivez puis réactivez pour la retirer quand même
+Se lancer seule après le jailbreak
+Nécessite Payload Manager : cette app est ajoutée à la liste de ce qu’il lance. Désactivez pour l’en retirer.
+Payload Manager n’est pas lancé. Ouvrez-le, puis désactivez et réactivez cette option.
+Le démarrage automatique est désactivé dans Payload Manager. Activez-le là-bas, puis désactivez et réactivez cette option.
+Payload Manager ne l’a pas acceptée. Désactivez et réactivez cette option pour réessayer.
+Pas de connexion à v0idFPS. Après le jailbreak, Payload Manager le lance tout seul.
+expérimental
+Chercher un jeu
+Aucun jeu de ce nom.
+Les FPS de ce jeu ne peuvent pas être comptés ici.
+Dans les jeux PS4, cela peut éteindre la console. Sauvegardez d’abord.
+Pas de 120 Hz : votre écran ne les accepte pas ou ils sont désactivés sur la console : Paramètres, Écran et vidéo, sortie 120 Hz sur Automatique.
+FPS maximum
+Tout ce que la console peut dessiner, entre 60 et 120. Sans VRR, l’image peut se déchirer.
+Stable
+120 si le jeu les tient, sinon 60 stables. Sans déchirure.
 bn|বাংলা
 লগ কপি করুন
 লগ কপি হয়েছে
@@ -530,7 +626,7 @@ Unity গেমে হাঁটার সময় ঝাঁকুনির জ�
 আপনার গেম
 কোনো ইনস্টল করা গেম পাওয়া যায়নি।
 120 Hz চাওয়া
-গেম শুরু হলে চাওয়া হয়। টিভি ও গেম দুটোই সমর্থন করলে তবেই কাজ করে।
+হালকা গেমের জন্য: ভারী গেম 60 থেকে 120-এর মধ্যে থাকে। আগে গেম সেভ করুন।
 30 FPS সীমা তুলে নেওয়া হয়েছে
 এটি কনসোলের কাছে সীমা চায় না: সীমা গেমের ভেতরে
 এই কপিতে পরিবর্তন করা যায়নি
@@ -595,6 +691,22 @@ GitHub-এ একটি রিপোর্ট খোলে, যেখানে �
 গেম
 রিপোর্ট
 এই গেম 30 FPS-এর উপরে আটকে যেতে পারে, তাই সীমা থাকে। তবু তুলতে বন্ধ করে চালু করুন
+জেলব্রেকের পর নিজে থেকেই চালু হোক
+Payload Manager লাগবে: এই অ্যাপটি তার চালু করার তালিকায় যোগ হয়। সরাতে এটি বন্ধ করুন।
+Payload Manager চালু নেই। সেটি খুলুন, তারপর এটি বন্ধ করে আবার চালু করুন।
+Payload Manager-এ নিজে থেকে চালু হওয়া বন্ধ আছে। সেখানে চালু করুন, তারপর এটি বন্ধ করে আবার চালু করুন।
+Payload Manager এটি গ্রহণ করেনি। আবার চেষ্টা করতে এটি বন্ধ করে চালু করুন।
+v0idFPS-এর সঙ্গে সংযোগ নেই। জেলব্রেকের পর Payload Manager এটি নিজে থেকেই চালু করে।
+পরীক্ষামূলক
+গেম খুঁজুন
+এই নামের কোনো গেম নেই।
+এই গেমের FPS এখান থেকে গোনা যায় না।
+PS4 গেমে এতে কনসোল বন্ধ হয়ে যেতে পারে। আগে গেম সেভ করুন।
+120 Hz নেই: আপনার স্ক্রিন এটি নেয় না, অথবা কনসোলে বন্ধ আছে: সেটিংস, স্ক্রিন ও ভিডিও, 120 Hz আউটপুট স্বয়ংক্রিয় করুন।
+সর্বোচ্চ FPS
+কনসোল যতটা আঁকতে পারে, 60 থেকে 120-এর মধ্যে। VRR ছাড়া ছবি ছিঁড়তে পারে।
+স্থিতিশীল
+গেম ধরে রাখতে পারলে 120, না হলে স্থির 60। ছবি ছেঁড়ে না।
 pt|Português
 Copiar o registro
 Registro copiado
@@ -615,7 +727,7 @@ Procurar jogos de novo
 Seus jogos
 Nenhum jogo instalado foi encontrado.
 Pedir 120 Hz
-Pedido ao abrir o jogo. Só funciona se a TV e o jogo forem compatíveis.
+Para jogos leves: os pesados ficam entre 60 e 120. Salve o jogo antes.
 Limite de 30 FPS removido
 Não pede um limite ao console: ele está dentro do jogo
 Não foi possível alterar nesta cópia
@@ -680,6 +792,22 @@ Criar o relato
 Jogo
 Relatar
 Este jogo pode travar acima de 30 FPS, então mantém o limite. Desligue e ligue para tirá-lo mesmo assim
+Iniciar sozinho depois do jailbreak
+Precisa do Payload Manager: este app entra na lista do que ele inicia. Desligue para tirá-lo de lá.
+O Payload Manager não está aberto. Abra-o e depois desligue e ligue esta opção.
+O Payload Manager está com o início automático desligado. Ligue-o lá e depois desligue e ligue esta opção.
+O Payload Manager não aceitou. Desligue e ligue esta opção para tentar de novo.
+Sem conexão com o v0idFPS. Depois do jailbreak, o Payload Manager o inicia sozinho.
+experimental
+Procurar um jogo
+Nenhum jogo com esse nome.
+Não dá para contar os FPS deste jogo por aqui.
+Em jogos de PS4, isto pode desligar o console. Salve o jogo antes.
+Sem 120 Hz: sua tela não aceita ou está desligado no console: Configurações, Tela e vídeo, saída de 120 Hz em Automático.
+FPS máximo
+Tudo o que o console consegue desenhar, entre 60 e 120. Sem VRR a imagem pode cortar.
+Estável
+120 se o jogo mantém; senão, 60 fixos. Sem cortes na imagem.
 ru|Русский
 Скопировать журнал
 Журнал скопирован
@@ -700,7 +828,7 @@ ru|Русский
 Ваши игры
 Установленные игры не найдены.
 Запрашивать 120 Гц
-Запрашивается при запуске игры. Работает, только если телевизор и игра это поддерживают.
+Для лёгких игр: тяжёлые остаются между 60 и 120. Сначала сохранитесь.
 Ограничение 30 FPS снято
 Игра не запрашивает ограничение у консоли: оно внутри неё
 Не удалось изменить эту копию
@@ -765,6 +893,22 @@ ru|Русский
 Игра
 Сообщить
 Эта игра может зависнуть выше 30 FPS, поэтому предел сохранён. Выключите и включите, чтобы всё равно снять его
+Запускаться самому после джейлбрейка
+Нужен Payload Manager: приложение добавляется в список того, что он запускает. Выключите, чтобы убрать его оттуда.
+Payload Manager не запущен. Откройте его, затем выключите и включите этот пункт.
+В Payload Manager выключен автозапуск. Включите его там, затем выключите и включите этот пункт.
+Payload Manager не принял приложение. Выключите и включите этот пункт, чтобы повторить.
+Нет связи с v0idFPS. После джейлбрейка Payload Manager запускает его сам.
+экспериментально
+Найти игру
+Нет игры с таким названием.
+FPS этой игры отсюда посчитать нельзя.
+В играх PS4 это может выключить консоль. Сначала сохранитесь.
+Нет 120 Гц: экран их не принимает или они выключены в консоли: Настройки, Экран и видео, вывод 120 Гц: Автоматически.
+Максимум FPS
+Всё, что может консоль, от 60 до 120. Без VRR возможны разрывы кадра.
+Стабильно
+120, если игра их держит, иначе ровные 60. Без разрывов.
 ur|اردو
 لاگ کاپی کریں
 لاگ کاپی ہو گیا
@@ -785,7 +929,7 @@ Unity گیمز میں چلتے وقت جھٹکوں کے لیے۔
 آپ کی گیمز
 کوئی انسٹال شدہ گیم نہیں ملی۔
 120 Hz طلب کریں
-گیم شروع ہونے پر طلب کیا جاتا ہے۔ صرف تب کام کرتا ہے جب ٹی وی اور گیم دونوں سپورٹ کریں۔
+ہلکے گیمز کے لیے: بھاری گیمز 60 اور 120 کے درمیان رہتے ہیں۔ پہلے گیم محفوظ کریں۔
 30 FPS کی حد ہٹا دی گئی
 یہ کنسول سے حد نہیں مانگتی: حد گیم کے اندر ہے
 اس کاپی میں تبدیل نہیں ہو سکا
@@ -850,6 +994,22 @@ GitHub پر ایک رپورٹ کھلتی ہے جس میں گیم، ورژن او
 گیم
 اطلاع
 یہ گیم 30 FPS سے اوپر جم سکتی ہے، اس لیے حد برقرار ہے۔ پھر بھی ہٹانے کے لیے بند کر کے چالو کریں
+جیل بریک کے بعد خود شروع ہو
+Payload Manager درکار ہے: یہ ایپ اس کی شروع ہونے والی فہرست میں شامل ہو جاتی ہے۔ نکالنے کے لیے اسے بند کریں۔
+Payload Manager نہیں چل رہا۔ اسے کھولیں، پھر اس آپشن کو بند کر کے چالو کریں۔
+Payload Manager میں خودکار آغاز بند ہے۔ اسے وہاں چالو کریں، پھر اس آپشن کو بند کر کے چالو کریں۔
+Payload Manager نے اسے قبول نہیں کیا۔ دوبارہ کوشش کے لیے اسے بند کر کے چالو کریں۔
+v0idFPS سے رابطہ نہیں۔ جیل بریک کے بعد Payload Manager اسے خود شروع کرتا ہے۔
+تجرباتی
+گیم تلاش کریں
+اس نام کا کوئی گیم نہیں۔
+اس گیم کے FPS یہاں سے گنے نہیں جا سکتے۔
+PS4 گیمز میں اس سے کنسول بند ہو سکتا ہے۔ پہلے گیم محفوظ کریں۔
+120 Hz نہیں: آپ کی اسکرین اسے نہیں لیتی یا یہ کنسول میں بند ہے: ترتیبات، اسکرین اور ویڈیو، 120 Hz آؤٹ پٹ خودکار کریں۔
+زیادہ سے زیادہ FPS
+کنسول جتنا بنا سکے، 60 اور 120 کے درمیان۔ VRR کے بغیر تصویر پھٹ سکتی ہے۔
+مستحکم
+جہاں گیم برقرار رکھے وہاں 120، ورنہ مستقل 60۔ تصویر نہیں پھٹتی۔
 id|Bahasa Indonesia
 Salin log
 Log disalin
@@ -870,7 +1030,7 @@ Cari game lagi
 Game Anda
 Tidak ada game terpasang yang ditemukan.
 Minta 120 Hz
-Diminta saat game dimulai. Hanya berfungsi jika TV dan game mendukungnya.
+Untuk game ringan: yang berat berada di antara 60 dan 120. Simpan game dulu.
 Batas 30 FPS dihapus
 Game tidak meminta batas ke konsol: batasnya ada di dalam game
 Tidak bisa diubah pada salinan ini
@@ -935,6 +1095,22 @@ Buat laporan
 Game
 Lapor
 Game ini bisa macet di atas 30 FPS, jadi batasnya tetap ada. Matikan lalu nyalakan untuk tetap menghapusnya
+Mulai sendiri setelah jailbreak
+Perlu Payload Manager: aplikasi ini ditambahkan ke daftar yang dijalankannya. Matikan untuk mengeluarkannya.
+Payload Manager tidak berjalan. Buka dulu, lalu matikan dan nyalakan lagi opsi ini.
+Mulai otomatis di Payload Manager dimatikan. Nyalakan di sana, lalu matikan dan nyalakan lagi opsi ini.
+Payload Manager tidak menerimanya. Matikan dan nyalakan lagi opsi ini untuk mencoba ulang.
+Tidak terhubung ke v0idFPS. Setelah jailbreak, Payload Manager menjalankannya sendiri.
+eksperimental
+Cari game
+Tidak ada game dengan nama itu.
+FPS game ini tidak bisa dihitung dari sini.
+Di game PS4 ini bisa mematikan konsol. Simpan game dulu.
+Tidak ada 120 Hz: layar tidak mendukungnya atau dimatikan di konsol: Pengaturan, Layar dan Video, output 120 Hz ke Otomatis.
+FPS maksimum
+Sebanyak yang bisa digambar konsol, antara 60 dan 120. Tanpa VRR gambar bisa robek.
+Stabil
+120 jika game sanggup, jika tidak 60 stabil. Gambar tidak robek.
 de|Deutsch
 Protokoll kopieren
 Protokoll kopiert
@@ -955,7 +1131,7 @@ Erneut nach Spielen suchen
 Deine Spiele
 Keine installierten Spiele gefunden.
 120 Hz anfordern
-Wird beim Spielstart angefordert. Geht nur, wenn Fernseher und Spiel es unterstützen.
+Für leichte Spiele: schwere liegen zwischen 60 und 120. Vorher speichern.
 30-FPS-Limit aufgehoben
 Es fragt die Konsole nach keinem Limit: Es steckt im Spiel selbst
 Konnte in dieser Kopie nicht geändert werden
@@ -1020,6 +1196,22 @@ Bericht erstellen
 Spiel
 Melden
 Dieses Spiel kann über 30 FPS einfrieren und behält seine Grenze. Aus- und einschalten, um sie trotzdem aufzuheben
+Nach dem Jailbreak von selbst starten
+Braucht Payload Manager: Diese App kommt auf die Liste dessen, was er startet. Ausschalten, um sie zu entfernen.
+Payload Manager läuft nicht. Öffne ihn und schalte dies dann aus und wieder ein.
+Der automatische Start ist in Payload Manager ausgeschaltet. Schalte ihn dort ein und dies dann aus und wieder ein.
+Payload Manager hat es nicht angenommen. Zum erneuten Versuch aus- und wieder einschalten.
+Keine Verbindung zu v0idFPS. Nach dem Jailbreak startet Payload Manager es von selbst.
+experimentell
+Spiel suchen
+Kein Spiel mit diesem Namen.
+Die FPS dieses Spiels lassen sich hier nicht zählen.
+In PS4-Spielen kann das die Konsole ausschalten. Vorher speichern.
+Keine 120 Hz: Der Bildschirm nimmt sie nicht an oder sie sind in der Konsole aus: Einstellungen, Bildschirm und Video, 120-Hz-Ausgabe auf Automatisch.
+Maximale FPS
+Alles, was die Konsole schafft, zwischen 60 und 120. Ohne VRR kann das Bild reißen.
+Stabil
+120, wo das Spiel sie hält, sonst stabile 60. Kein Tearing.
 ja|日本語
 ログをコピー
 コピーしました
@@ -1040,7 +1232,7 @@ Unityゲームで歩くときのカクつき対策です。
 あなたのゲーム
 インストール済みのゲームが見つかりません。
 120 Hzを要求
-ゲーム起動時に要求します。テレビとゲームの両方が対応している場合のみ有効です。
+軽いゲーム向けです。重いゲームは60から120の間になります。先にセーブしてください。
 30 FPS制限を解除しました
 本体に制限を要求していません：制限はゲーム内部にあります
 このコピーでは変更できませんでした
@@ -1105,6 +1297,22 @@ Frame Gen の使用中に本体の電源が切れたため、このゲームで�
 ゲーム
 報告
 このゲームは 30 FPS を超えると固まることがあるため、制限を残しています。それでも外すにはオフにしてからオンにします
+脱獄後に自動で起動する
+Payload Manager が必要です。起動リストにこのアプリが追加されます。オフにすると外れます。
+Payload Manager が動いていません。開いてから、この項目をオフにしてもう一度オンにしてください。
+Payload Manager の自動起動がオフです。そちらでオンにしてから、この項目をオフにしてもう一度オンにしてください。
+Payload Manager が受け付けませんでした。この項目をオフにしてもう一度オンにすると再試行します。
+v0idFPSに接続できません。脱獄後は Payload Manager が自動で起動します。
+実験的
+ゲームを検索
+その名前のゲームはありません。
+このゲームのFPSはここでは数えられません。
+PS4 のゲームでは本体の電源が切れることがあります。先にセーブしてください。
+120 Hzになりません。画面が非対応か、本体でオフです：設定、スクリーンとビデオ、120 Hz出力を自動に。
+最大FPS
+本体が描ける限り、60から120の間。VRRがない画面では映像がずれることがあります。
+安定
+保てるゲームは120、それ以外は60で固定。映像のずれなし。
 vi|Tiếng Việt
 Sao chép nhật ký
 Đã sao chép nhật ký
@@ -1125,7 +1333,7 @@ Tìm lại trò chơi
 Trò chơi của bạn
 Không tìm thấy trò chơi nào đã cài.
 Yêu cầu 120 Hz
-Được yêu cầu khi trò chơi khởi động. Chỉ hoạt động nếu TV và trò chơi hỗ trợ.
+Cho trò chơi nhẹ: trò chơi nặng nằm giữa 60 và 120. Hãy lưu trò chơi trước.
 Đã bỏ giới hạn 30 FPS
 Trò chơi không yêu cầu giới hạn từ máy: giới hạn nằm bên trong trò chơi
 Không thể thay đổi ở bản này
@@ -1190,6 +1398,22 @@ Tạo báo cáo
 Trò chơi
 Báo lỗi
 Trò chơi này có thể bị treo khi vượt 30 FPS nên vẫn giữ giới hạn. Tắt rồi bật để vẫn bỏ giới hạn
+Tự khởi động sau khi jailbreak
+Cần Payload Manager: ứng dụng này được thêm vào danh sách khởi động của nó. Tắt để gỡ ra.
+Payload Manager chưa chạy. Hãy mở nó, rồi tắt và bật lại mục này.
+Tự khởi động trong Payload Manager đang tắt. Hãy bật ở đó, rồi tắt và bật lại mục này.
+Payload Manager không chấp nhận. Tắt và bật lại mục này để thử lại.
+Không kết nối được với v0idFPS. Sau khi jailbreak, Payload Manager sẽ tự khởi động nó.
+thử nghiệm
+Tìm trò chơi
+Không có trò chơi nào tên như vậy.
+Không thể đếm FPS của trò chơi này từ đây.
+Với game PS4, tính năng này có thể làm tắt máy. Hãy lưu game trước.
+Không có 120 Hz: màn hình không nhận hoặc đang tắt trên máy: Cài đặt, Màn hình và Video, đầu ra 120 Hz để Tự động.
+FPS tối đa
+Tất cả những gì máy vẽ được, từ 60 đến 120. Không có VRR, hình có thể bị xé.
+Ổn định
+120 nếu trò chơi giữ được, nếu không thì 60 ổn định. Không xé hình.
 tr|Türkçe
 Günlüğü kopyala
 Günlük kopyalandı
@@ -1210,7 +1434,7 @@ Oyunları yeniden ara
 Oyunların
 Yüklü oyun bulunamadı.
 120 Hz iste
-Oyun açılırken istenir. Yalnızca TV ve oyun destekliyorsa çalışır.
+Hafif oyunlar için: ağır olanlar 60 ile 120 arasında kalır. Önce oyunu kaydet.
 30 FPS sınırı kaldırıldı
 Konsoldan sınır istemiyor: sınır oyunun içinde
 Bu kopyada değiştirilemedi
@@ -1275,6 +1499,22 @@ Bildirimi oluştur
 Oyun
 Bildir
 Bu oyun 30 FPS üstünde donabilir, bu yüzden sınırı kalır. Yine de kaldırmak için kapatıp açın
+Jailbreak sonrası kendiliğinden başlat
+Payload Manager gerekir: bu uygulama onun başlattıkları listesine eklenir. Çıkarmak için kapatın.
+Payload Manager çalışmıyor. Onu açın, sonra bunu kapatıp yeniden açın.
+Payload Manager’da otomatik başlatma kapalı. Oradan açın, sonra bunu kapatıp yeniden açın.
+Payload Manager kabul etmedi. Yeniden denemek için bunu kapatıp açın.
+v0idFPS bağlantısı yok. Jailbreak sonrası Payload Manager onu kendiliğinden başlatır.
+deneysel
+Oyun ara
+Bu adda bir oyun yok.
+Bu oyunun FPS değeri buradan sayılamıyor.
+PS4 oyunlarında bu, konsolu kapatabilir. Önce oyununuzu kaydedin.
+120 Hz yok: ekranın desteklemiyor ya da konsolda kapalı: Ayarlar, Ekran ve Video, 120 Hz çıkışı Otomatik.
+En yüksek FPS
+Konsolun çizebildiği kadar, 60 ile 120 arası. VRR yoksa görüntü yırtılabilir.
+Kararlı
+Oyun koruyorsa 120, yoksa sabit 60. Yırtılma yok.
 ko|한국어
 로그 복사
 로그를 복사했습니다
@@ -1295,7 +1535,7 @@ Unity 게임에서 걸을 때 생기는 떨림을 줄입니다.
 내 게임
 설치된 게임을 찾지 못했습니다.
 120 Hz 요청
-게임을 시작할 때 요청합니다. TV와 게임이 모두 지원해야 작동합니다.
+가벼운 게임용입니다. 무거운 게임은 60에서 120 사이입니다. 먼저 저장하세요.
 30 FPS 제한 해제됨
 본체에 제한을 요청하지 않습니다: 제한이 게임 안에 있습니다
 이 사본에서는 변경할 수 없습니다
@@ -1360,6 +1600,22 @@ Frame Gen 사용 중 본체가 꺼져 이 게임에서는 껐습니다
 게임
 신고
 이 게임은 30 FPS를 넘으면 멈출 수 있어 제한을 유지합니다. 그래도 해제하려면 껐다가 켜세요
+탈옥 후 자동으로 시작
+Payload Manager가 필요합니다. 이 앱이 시작 목록에 추가됩니다. 끄면 목록에서 빠집니다.
+Payload Manager가 실행 중이 아닙니다. 먼저 연 다음 이 항목을 껐다가 다시 켜세요.
+Payload Manager의 자동 시작이 꺼져 있습니다. 그곳에서 켠 다음 이 항목을 껐다가 다시 켜세요.
+Payload Manager가 받아들이지 않았습니다. 이 항목을 껐다가 켜서 다시 시도하세요.
+v0idFPS에 연결할 수 없습니다. 탈옥 후 Payload Manager가 자동으로 시작합니다.
+실험적
+게임 찾기
+그런 이름의 게임이 없습니다.
+이 게임의 FPS는 여기서 셀 수 없습니다.
+PS4 게임에서는 본체가 꺼질 수 있습니다. 먼저 게임을 저장하세요.
+120 Hz가 아닙니다. 화면이 지원하지 않거나 본체에서 꺼져 있습니다: 설정, 화면 및 비디오, 120 Hz 출력을 자동으로.
+최대 FPS
+본체가 그릴 수 있는 만큼, 60에서 120 사이. VRR이 없으면 화면이 찢어질 수 있습니다.
+안정
+게임이 유지하면 120, 아니면 60 고정. 화면 찢어짐 없음.
 it|Italiano
 Copia il registro
 Registro copiato
@@ -1380,7 +1636,7 @@ Cerca di nuovo i giochi
 I tuoi giochi
 Nessun gioco installato trovato.
 Richiedi 120 Hz
-Richiesto all’avvio del gioco. Funziona solo se la TV e il gioco lo supportano.
+Per giochi leggeri: quelli pesanti restano tra 60 e 120. Salva prima la partita.
 Limite di 30 FPS rimosso
 Non chiede un limite alla console: è dentro il gioco
 Impossibile modificare questa copia
@@ -1445,6 +1701,22 @@ Crea la segnalazione
 Gioco
 Segnala
 Questo gioco può bloccarsi sopra i 30 FPS, quindi mantiene il limite. Spegni e riaccendi per toglierlo comunque
+Avviarsi da sola dopo il jailbreak
+Serve Payload Manager: questa app viene aggiunta alla lista di ciò che avvia. Disattiva per toglierla.
+Payload Manager non è in esecuzione. Aprilo, poi disattiva e riattiva questa opzione.
+In Payload Manager l’avvio automatico è disattivato. Attivalo lì, poi disattiva e riattiva questa opzione.
+Payload Manager non l’ha accettata. Disattiva e riattiva questa opzione per riprovare.
+Nessuna connessione a v0idFPS. Dopo il jailbreak, Payload Manager lo avvia da solo.
+sperimentale
+Cerca un gioco
+Nessun gioco con questo nome.
+Gli FPS di questo gioco non si possono contare da qui.
+Nei giochi PS4 può spegnere la console. Salva prima la partita.
+Niente 120 Hz: lo schermo non li accetta o sono disattivati nella console: Impostazioni, Schermo e video, uscita 120 Hz su Automatico.
+FPS massimi
+Tutto ciò che la console può disegnare, tra 60 e 120. Senza VRR l’immagine può strapparsi.
+Stabile
+120 se il gioco li mantiene, altrimenti 60 fissi. Senza strappi.
 fa|فارسی
 کپی گزارش
 گزارش کپی شد
@@ -1465,7 +1737,7 @@ fa|فارسی
 بازی‌های شما
 هیچ بازی نصب‌شده‌ای پیدا نشد.
 درخواست 120 هرتز
-هنگام شروع بازی درخواست می‌شود. فقط اگر تلویزیون و بازی پشتیبانی کنند کار می‌کند.
+برای بازی‌های سبک: بازی‌های سنگین بین 60 و 120 می‌مانند. اول بازی را ذخیره کنید.
 محدودیت 30 فریم برداشته شد
 از کنسول محدودیتی نمی‌خواهد: محدودیت داخل خود بازی است
 در این نسخه قابل تغییر نبود
@@ -1530,6 +1802,22 @@ FPS را روی بازی نشان می‌دهد.
 بازی
 گزارش
 این بازی بالاتر از 30 FPS ممکن است قفل کند، پس محدودیتش می‌ماند. برای برداشتن آن خاموش و روشن کنید
+شروع خودکار پس از جیلبریک
+به Payload Manager نیاز دارد: این برنامه به فهرست اجرای آن افزوده می‌شود. برای حذف، خاموش کنید.
+برنامهٔ Payload Manager در حال اجرا نیست. آن را باز کنید، سپس این گزینه را خاموش و روشن کنید.
+شروع خودکار در Payload Manager خاموش است. آن را آنجا روشن کنید، سپس این گزینه را خاموش و روشن کنید.
+برنامهٔ Payload Manager آن را نپذیرفت. برای تلاش دوباره این گزینه را خاموش و روشن کنید.
+اتصال به v0idFPS برقرار نیست. پس از جیلبریک، Payload Manager آن را خودکار اجرا می‌کند.
+آزمایشی
+جستجوی بازی
+بازی‌ای با این نام نیست.
+فریم‌های این بازی را نمی‌توان از اینجا شمرد.
+در بازی‌های PS4 ممکن است کنسول خاموش شود. ابتدا بازی را ذخیره کنید.
+120 هرتز نیست: صفحه‌نمایش آن را نمی‌پذیرد یا در کنسول خاموش است: تنظیمات، صفحه و ویدیو، خروجی 120 هرتز روی خودکار.
+بیشترین FPS
+هر چه کنسول بتواند رسم کند، بین 60 و 120. بدون VRR ممکن است تصویر پاره شود.
+پایدار
+اگر بازی نگه دارد 120، وگرنه 60 ثابت. بدون پارگی.
 th|ไทย
 คัดลอกบันทึก
 คัดลอกบันทึกแล้ว
@@ -1550,7 +1838,7 @@ th|ไทย
 เกมของคุณ
 ไม่พบเกมที่ติดตั้งไว้
 ขอ 120 Hz
-ขอเมื่อเริ่มเกม ใช้ได้เฉพาะเมื่อทีวีและเกมรองรับ
+สำหรับเกมเบา เกมหนักจะอยู่ระหว่าง 60 ถึง 120 บันทึกเกมก่อน
 ปลดลิมิต 30 FPS แล้ว
 เกมไม่ได้ขอลิมิตจากเครื่อง: ลิมิตอยู่ในตัวเกม
 เปลี่ยนในสำเนานี้ไม่ได้
@@ -1615,6 +1903,22 @@ th|ไทย
 เกม
 แจ้งปัญหา
 เกมนี้อาจค้างเมื่อเกิน 30 FPS จึงคงขีดจำกัดไว้ ปิดแล้วเปิดใหม่เพื่อปลดอยู่ดี
+เริ่มเองหลังเจลเบรก
+ต้องมี Payload Manager: แอปนี้จะถูกเพิ่มในรายการที่มันเริ่มให้ ปิดเพื่อนำออก
+Payload Manager ไม่ได้ทำงานอยู่ เปิดมันก่อน แล้วปิดและเปิดตัวเลือกนี้ใหม่
+การเริ่มอัตโนมัติใน Payload Manager ปิดอยู่ เปิดที่นั่นก่อน แล้วปิดและเปิดตัวเลือกนี้ใหม่
+Payload Manager ไม่ยอมรับ ปิดและเปิดตัวเลือกนี้เพื่อลองอีกครั้ง
+เชื่อมต่อ v0idFPS ไม่ได้ หลังเจลเบรก Payload Manager จะเริ่มให้เอง
+ทดลอง
+ค้นหาเกม
+ไม่มีเกมชื่อนี้
+นับ FPS ของเกมนี้จากที่นี่ไม่ได้
+ในเกม PS4 อาจทำให้เครื่องดับได้ บันทึกเกมก่อน
+ไม่มี 120 Hz: จอไม่รองรับ หรือปิดอยู่ในเครื่อง: การตั้งค่า หน้าจอและวิดีโอ เอาต์พุต 120 Hz เป็นอัตโนมัติ
+FPS สูงสุด
+เท่าที่เครื่องวาดได้ ระหว่าง 60 ถึง 120 จอที่ไม่มี VRR ภาพอาจฉีก
+คงที่
+120 หากเกมรักษาไว้ได้ ไม่เช่นนั้นคงที่ 60 ภาพไม่ฉีก
 pl|Polski
 Kopiuj dziennik
 Dziennik skopiowany
@@ -1635,7 +1939,7 @@ Szukaj gier ponownie
 Twoje gry
 Nie znaleziono zainstalowanych gier.
 Żądaj 120 Hz
-Żądane przy starcie gry. Działa tylko, gdy telewizor i gra to obsługują.
+Dla lekkich gier: cięższe są między 60 a 120. Najpierw zapisz grę.
 Limit 30 FPS zdjęty
 Nie prosi konsoli o limit: ma go w sobie
 Nie udało się zmienić w tej kopii
@@ -1700,3 +2004,19 @@ Utwórz zgłoszenie
 Gra
 Zgłoś
 Ta gra może się zawiesić powyżej 30 FPS, więc zachowuje limit. Wyłącz i włącz, aby mimo to go zdjąć
+Uruchamiaj się sama po jailbreaku
+Wymaga Payload Managera: aplikacja trafia na listę tego, co on uruchamia. Wyłącz, aby ją usunąć.
+Payload Manager nie działa. Otwórz go, a potem wyłącz i włącz tę opcję.
+W Payload Managerze automatyczny start jest wyłączony. Włącz go tam, a potem wyłącz i włącz tę opcję.
+Payload Manager tego nie przyjął. Wyłącz i włącz tę opcję, aby spróbować ponownie.
+Brak połączenia z v0idFPS. Po jailbreaku Payload Manager uruchamia go sam.
+eksperymentalne
+Znajdź grę
+Brak gry o tej nazwie.
+FPS tej gry nie da się stąd policzyć.
+W grach PS4 może to wyłączyć konsolę. Najpierw zapisz grę.
+Brak 120 Hz: ekran ich nie przyjmuje albo są wyłączone w konsoli: Ustawienia, Ekran i wideo, wyjście 120 Hz na Automatycznie.
+Maksimum FPS
+Tyle, ile konsola narysuje, od 60 do 120. Bez VRR obraz może się rwać.
+Stabilnie
+120, jeśli gra je utrzyma, inaczej stałe 60. Bez rwania obrazu.

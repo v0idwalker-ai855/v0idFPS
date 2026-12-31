@@ -19,7 +19,7 @@ __asm__(".section .text.entry,\"ax\",@progbits\n jmp flip\n .p2align 4\n jmp sta
 #define PKT(op, n) (0xc0000000u | (((n) - 1) & 0x3fff) << 16 | (op) << 8)
 #define CS 2u                              /* this packet is about compute */
 #define WORDS 7                            /* of the game's note about its list that are looked at, 8 bytes each */
-#define LIST 320                           /* words our list may have at most; it has 226 and a filler */
+#define LIST 320                           /* words our list may have at most; it has 226, 16 more with the clock, and a filler */
 typedef u64 (*setflip_t)(u64 *, u32, int, u32, int64_t);
 typedef int (*status_t)(int, u64 *);
 typedef int (*rate_t)(int, int);
@@ -38,6 +38,8 @@ static u32 *settle(u32 *p) {
 static u32 *release(u32 *p, u32 event, u64 label, u32 v) {
   p = put(p, PKT(0x49, 7)); p = put(p, 0x0620e500u | event); p = put(p, 0x23010000u); p = put(p, (u32)label); p = put(p, (u32)(label >> 32)); p = put(p, v); p = put(p, 0); return put(p, 0);
 }
+/* the same, but what is written is the chip's own clock */
+static u32 *tick(u32 *p, u64 at) { u32 *q = release(p, 0x28, at, 0); *(volatile u32 *)(p + 2) = 0x63010000u; return q; }
 static u32 *run(u32 *p, u64 code, u32 rsrc1, u64 table, u32 arg, u32 x, u32 y) {
   p = put(p, PKT(0x76, 3) | CS); p = put(p, 0x20c); p = put(p, (u32)(code >> 8)); p = put(p, (u32)(code >> 40));
   p = put(p, PKT(0x76, 3) | CS); p = put(p, 0x212); p = put(p, rsrc1); p = put(p, 3u << 1 | 1u << 7 | 1u << 8 | 1u << 11);
@@ -53,20 +55,29 @@ static void picture(volatile u32 *t, const state5_t *s, u64 at) {
 /* The list, from p on. At most LIST words. */
 static u32 *between(u32 *p, const state5_t *s, u32 k, u32 v, u32 idx) {
   u64 tab = s->tail + k * 256, code = s->tail + G5_PROG, label = s->tail + G5_LABEL + k * 64; volatile u32 *t = (volatile u32 *)tab;
-  u32 w = s->attr.width, h = s->attr.height, cw = ((w >> s->half) + 7) / 8, ch = ((h >> s->half) + 7) / 8, gx = (cw + 7) / 8, gy = (ch + 7) / 8; u64 room = s->tail + G5_ROOM;
+  u32 l = s->level < LEVELS5 ? s->level : LEVELS5 - 1, half = half5(l, s->attr.width), w = s->attr.width, h = s->attr.height, cw = ((w >> half) + 7) / 8, ch = ((h >> half) + 7) / 8, gx = (cw + 7) / 8, gy = (ch + 7) / 8; u64 room = s->tail + G5_ROOM;
   picture(t, s, s->buf[s->prev - 1]); picture(t + 8, s, s->buf[idx]); picture(t + 16, s, s->own[s->turn]);
-  t[24] = (u32)room; t[25] = (u32)(room >> 32); t[26] = w; t[27] = h; t[28] = cw; t[29] = ch; t[30] = s->half; t[31] = 0;
+  t[24] = (u32)room; t[25] = (u32)(room >> 32); t[26] = w; t[27] = h; t[28] = cw; t[29] = ch; t[30] = half; t[31] = 0;
   p = done(p); p = release(p, 0x14, label, v);                    /* the game's picture is finished and out of the caches of the colour units */
   p = put(p, PKT(0x3c, 6)); p = put(p, 3u | 1u << 4); p = put(p, (u32)label); p = put(p, (u32)(label >> 32)); p = put(p, v); p = put(p, 0xffffffffu); p = put(p, 10);
   p = put(p, PKT(0x58, 7)); p = put(p, 0); p = put(p, G5_LABEL >> 8); p = put(p, 0); p = put(p, (u32)(s->tail >> 8)); p = put(p, (u32)(s->tail >> 40)); p = put(p, 10); p = put(p, 0x53a1);      /* tables and programs, as the processor wrote them */
+  if(s->stamp) p = tick(p, label + G5_TICKS);
   p = put(p, PKT(0x76, 4) | CS); p = put(p, 0x207); p = put(p, 8); p = put(p, 8); p = put(p, 1);
   p = settle(run(p, code + FG5_SHRINK, FG5_SHRINK_R, tab, 0, gx, gy));
   p = settle(run(p, code + FG5_SEARCH, FG5_SEARCH_R, tab, 0, gx, gy));
   p = settle(run(p, code + FG5_AGREE, FG5_AGREE_R, tab, 3, gx, gy));                      /* from the first room to the second */
   p = settle(run(p, code + FG5_AGREE, FG5_AGREE_R, tab, 1 | 1 << 8, gx, gy));              /* and back */
+  if(l) {                                                         /* lighter: asked around once less, made exact, then four pixels at a time */
+    p = run(p, code + FG5_CUT, FG5_CUT_R, tab, 0, 1, 1);      /* these two do not touch each other's */
+    p = settle(run(p, code + FG5_EXACT, FG5_EXACT_R, tab, 0, gx, gy));
+    p = done(run(p, code + FG5_QUAD, FG5_QUAD_R, tab, (l == 1) | 1 << 8, (w + 15) / 16, (h + 15) / 16));
+    if(s->stamp) p = tick(p, label + G5_TICKS + 8);
+    return release(p, 0x28, label + 4, v);
+  }
   p = settle(run(p, code + FG5_AGREE, FG5_AGREE_R, tab, 1, gx, gy));
   p = settle(run(p, code + FG5_CUT, FG5_CUT_R, tab, 1 << 8, 1, 1));                          /* another scene? */
   p = done(run(p, code + FG5_BETWEEN, FG5_BETWEEN_R, tab, 1 << 8, (w + 7) / 8, (h + 7) / 8));
+  if(s->stamp) p = tick(p, label + G5_TICKS + 8);
   return release(p, 0x28, label + 4, v);
 }
 
@@ -186,7 +197,7 @@ HOOK u64 flip(u64 *dcb, u32 handle, int idx, u32 mode, int64_t arg) {
     if(pad == 1) pad = 17;
     if(pad) { p = put(p, PKT(0x10, pad - 1)); for(u32 i = 1; i < pad; i++) p = put(p, 0); }
     __asm__ volatile("sfence" ::: "memory");
-    s->words = (u32)(p - from); s->stood[s->turn] = s->prev - 1;
+    s->words = (u32)(p - from); s->stood[s->turn] = s->prev - 1; u32 o = s->nled & 3; s->led[o].before = s->arg; s->led[o].arg = (u64)arg; s->led[o].idx = (u32)idx; s->led[o].turn = s->turn; __atomic_store_n(&s->nled, s->nled + 1, __ATOMIC_RELEASE);
     dcb[c] = (u64)p;
     real(dcb, handle, FIRST5 + (int)s->turn, as, s->arg); mode = as;
     int moved = 0; for(u32 i = 0; i < WORDS; i++) moved |= ((volatile u64 *)dcb)[i] != (i == c ? (u64)p + s->flip : was[i]);
@@ -213,10 +224,19 @@ HOOK u64 flip(u64 *dcb, u32 handle, int idx, u32 mode, int64_t arg) {
 }
 
 /* In place of sceVideoOutGetFlipStatus: a game that looks which of its pictures
- * is on the TV does not know ours. It hears of the one before. */
+ * is on the TV does not know ours. While ours shows, the one before has left the
+ * TV and the one behind it waits for its place: the game hears that this one is
+ * there already. That is as early as it would be without ours. If it only heard of
+ * it once it is, a game that waits for that would lose one of the TV's pictures
+ * each time, and go at 20 instead of 30. Not clear which one that is: the one before. */
 HOOK int status(int handle, u64 *st) {
   state5_t *s = self(); int r = ((status_t)s->status)(handle, st); u32 now;
-  if(!r && st && handle == s->handle && (now = (u32)st[7] - FIRST5) < 2) st[7] = (st[7] & ~0xffffffffull) | s->stood[now];
+  if(!r && st && handle == s->handle && (now = (u32)st[7] - FIRST5) < 2) {
+    u32 n = __atomic_load_n(&s->nled, __ATOMIC_ACQUIRE), hit = 0, at = 0;
+    for(u32 i = 0; i < (s->one ? 3u : 2u) && i < n; i++) { u32 o = (n - 1 - i) & 3; if(s->led[o].turn == now && s->led[o].before == st[3]) { hit++; at = o; } }
+    if(hit == 1 && st[6] >> 32) { st[7] = (st[7] & ~0xffffffffull) | s->led[at].idx; st[3] = s->led[at].arg; st[6] -= 1ull << 32; }
+    else st[7] = (st[7] & ~0xffffffffull) | s->stood[now];
+  }
   return r;
 }
 

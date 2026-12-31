@@ -7,4 +7,5 @@ extern bar_t g_bar;
 extern int g_menu; extern uint32_t g_combo;        /* the buttons that open the page on top of a game */
 extern int g_bar_state;                          /* 1 = soon, 2 = there, 3 = could not be shown, 4 = PrefBar is open and shows its own */
 void bar_step(uint64_t now);
+void bar_again(void);                       /* its owner has switched it: from the beginning */
 void bar_quit(void);

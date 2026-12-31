@@ -11,7 +11,7 @@
 #include "unity.h"
 
 #define CHUNK (256 * 1024)
-#define SLICE (48u << 20)          /* read per turn, so that the page still answers */
+#define SLICE (2u << 20)           /* read per turn, and then a rest as long as that took: a running game loses pictures otherwise, see icall.c */
 #define MAX_CAND 8192
 typedef struct { double now, before; float step, smooth, weight, per; } hold_t;
 _Static_assert(sizeof(hold_t) == 32, "layout");
@@ -157,7 +157,9 @@ static void measure(unity_t *u, int pid, uint64_t now) {
     if(p > real * 0.9 && p < real * 1.1) {       /* not in slow motion, nor over a pause */
       float was = u->hz; u->hz = (float)(n / real);
       if(was < 1 || fabsf(u->hz - was) > 5) plat_log("measured: bodies move %.1f times a second, pictures %.1f", (double)u->hz, 1.0 / (double)u->pic);
-      float want = u->pic > 0.006f && u->pic < 0.0115f ? UNITY_STEP / 2 : u->pic > 0.0135f ? UNITY_STEP : u->want;       /* at 120 Hz, 120; more than that is only a loading screen */
+      /* where the output runs at 120 Hz each picture is there for one 120th of a second or for some of them: with steps of that length there are always whole
+       * ones in it, also at 90 a second. More pictures than the output shows are only a loading screen */
+      float want = !u->full || u->pic > 0.0145f ? UNITY_STEP : u->pic > 0.006f && u->pic < 0.0128f ? UNITY_STEP / 2 : u->want;
       if(want != u->want && c[0].step == u->want && !lay(pid, u->at, c[0].step, want)) { u->want = want; plat_log("movement clock: %.1f a second, as the pictures", 1.0 / (double)want); }
     }
   }
@@ -225,8 +227,24 @@ static void look(int pid, uint64_t at, const char *when) {
 
 void unity_reset(unity_t *u) { memset(u, 0, sizeof(*u)); }
 
+void unity_said(unity_t *u, int pid, uint64_t base, uint64_t now, float step) {
+  int fine = step > 0.004f && step < 0.0501f;
+  u->way_at = now;
+  if(u->way == WAY_READ) {
+    if(!fine) { plat_log("the engine says %f for its step: not used", (double)step); u->way = WAY_NO; return; }
+    if(u->was == 0) plat_log("the engine itself says: %.1f steps a second", 1.0 / (double)step);
+    if(step > 0.0168f) { u->was = step; u->way = WAY_SET; return; }
+  } else if(u->way == WAY_SET) { u->way = WAY_CHECK; return; }
+  else if(u->way == WAY_CHECK) {
+    if(!fine || step > 0.0168f) { plat_log("the engine did not take the new step, it says %f", (double)step); u->way = WAY_NO; return; }
+    if(!u->hook.at) { plat_log("movement clock: from %.1f to %.1f a second, set by the engine itself", 1.0 / (double)u->was, 1.0 / (double)step); if(!u->laid) unity_hold(pid, base, &u->hook); u->laid = 1; }
+  } else return;
+  u->way = WAY_ON; u->state = UN_ON; if(!u->since) u->since = now;
+}
+
 void unity_off(unity_t *u, int pid) {
   unity_release(pid, &u->hook);
+  if(u->way) { unity_reset(u); return; }
   if(u->direct) { if(u->state == UN_ON) { lay(pid, u->at, u->want, u->was); plat_log("movement clock put back to %.1f", 1.0 / (double)u->was); } unity_reset(u); return; }
   if(u->state == UN_ON) { put(pid, u->at, u->was); plat_log("movement clock put back to %.1f", 1.0 / (double)u->was); }
   unity_reset(u);
@@ -237,9 +255,10 @@ int unity_step(unity_t *u, int pid, uint64_t now) {
   if(u->state == UN_ON && u->direct) {
     static const uint32_t when[] = {8000, 25000, 60000};
     if(u->burst || (u->bursts < 3 && now - u->since > when[u->bursts])) watch_closely(u, pid, now);
-    u->next = now + (u->burst ? 1 : u->hook.at ? 20 : 5);        /* without the hook, faster than the game */
+    int calm = u->hook.at && now - u->since > 70000 ? 50 : 20;       /* nothing left to measure closely */
+    u->next = now + (uint64_t)(u->burst ? 1 : u->hook.at ? calm : 5);        /* without the hook, faster than the game */
     if(now < u->maint) return u->state;
-    u->maint = now + (u->hook.at ? 20 : 5);
+    u->maint = now + (uint64_t)(u->hook.at ? calm : 5);
     float f = 0;
     if(unity_right(pid, &u->at)) { u->again = 0; if(!plat_read(pid, u->at, &f, 4)) u->was = f; }
     if(plat_read(pid, u->at, &f, 4) || !(f > 0.0001f && f < 0.51f)) { plat_log("the step reads %f, looking again", (double)f); unity_release(pid, &u->hook); unity_reset(u); u->next = now + 1000; return u->state; }
@@ -247,6 +266,12 @@ int unity_step(unity_t *u, int pid, uint64_t now) {
     else centre(u, pid, now);
     measure(u, pid, now);
     if(u->told < 1 && now - u->since > 6000) { u->told = 1; look(pid, u->at, "after 6 s"); }
+    return u->state;
+  }
+  if(u->way && u->way != WAY_NO) {              /* what it does next is up to the game's thread */
+    u->next = now + 100;
+    if(u->way != WAY_ON) { if(now > u->way_at + 15000) { plat_log("the engine was asked for its step and did not answer"); u->way = u->state == UN_ON ? WAY_ON : WAY_NO; u->way_at = now; } }
+    else if(!u->hook.at && now > u->way_at + 30000) { u->way = WAY_READ; u->way_at = now; }          /* a new scene may set it again */
     return u->state;
   }
   if(u->state == UN_ON) {                       /* a new scene may set it again */
@@ -283,12 +308,20 @@ int unity_step(unity_t *u, int pid, uint64_t now) {
         plat_log("it could not be written");
       }
     }
-    u->next = now + 1000;
+    u->next = now + (at ? 1000 : 4000);
     if(at) u->asked = 3;
+    else if(dbl < 0) u->asked++;                 /* once more is enough */
+    /* while the engine is starting its step cannot be followed yet, a few seconds later it can: only then is the engine itself asked */
+    if((!at || dbl) && (dbl > 0 || u->asked >= 3) && unity_getter() && u->way == WAY_NONE) {
+      u->get = unity_getter(); u->set = unity_setter(pid, base); u->way = u->set ? WAY_READ : WAY_NO; u->way_at = now; u->asked = 3;
+      if(u->set) { plat_log("the engine is asked to set its step itself"); return u->state; }
+    }
+    if(!at && !dbl && u->asked < 3 && unity_getter()) return u->state;          /* once more first, the memory is only searched after that */
   }
   if(u->phase == 0) {
     if(!u->pos) { u->began = now; if(!u->tries) plat_log("looking for the movement clock"); }
-    int n = plat_vmas(pid, v, 4096); uint64_t left = SLICE;
+    static int n, turns; uint64_t left = SLICE, from = plat_ms();
+    if(!u->pos || !(++turns & 31)) n = plat_vmas(pid, v, 4096);
     int i = 0;
     while(i < n && v[i].end <= u->pos) i++;
     for(; i < n && left; i++) {
@@ -307,7 +340,7 @@ int unity_step(unity_t *u, int pid, uint64_t now) {
       }
       u->pos = a < v[i].end ? a : v[i].end;
     }
-    if(i < n || !left) { u->next = now + 5; return u->state; }
+    if(i < n || !left) { uint64_t took = plat_ms() - from; u->next = now + took + (took < 5 ? 5 : took > 100 ? 100 : took); return u->state; }
     u->phase = 1; u->next = now + 700; u->pos = 0;
     return u->state;
   }
@@ -337,8 +370,11 @@ int unity_step(unity_t *u, int pid, uint64_t now) {
     plat_log("movement clock at 0x%llx: from %.1f to %.1f a second", (unsigned long long)u->at, 1.0 / (double)u->was, 1.0 / (double)UNITY_STEP);
     return u->state;
   }
+  /* paused or loading: those there are looked at some more before all of the memory is gone through again */
+  if(u->ncand && !found && ++u->again_n < 5) { u->next = now + 1000; return u->state; }
+  u->again_n = 0;
   u->ncand = 0; u->phase = 0; u->read = u->ok = 0; u->next = now + 4000;       /* paused or loading: again */
-  if(++u->tries >= 3) u->next = now + 15000;
+  if(++u->tries >= 3) u->next = now + (u->tries < 6 ? 15000 : u->tries < 10 ? 60000 : 300000);        /* less and less often: it is not likely to turn up any more */
   if(u->tries == 8) { u->state = UN_FAIL; plat_log("movement clock not found so far, still trying"); }
   return u->state;
 }

@@ -18,8 +18,11 @@ void plat_notify(const char *f, ...) { va_list a; va_start(a, f); say("[notifica
 void plat_banner(const char *t) { fprintf(stderr, "[banner] %s\n", t); }
 void plat_start(void) {}
 uint64_t plat_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (uint64_t)t.tv_sec * 1000 + (uint64_t)t.tv_nsec / 1000000; }
+int plat_other_hz(void) { char p[256]; int t = 0; snprintf(p, sizeof(p), "%s/f120", plat_root()); FILE *f = fopen(p, "r"); if(f) { if(fscanf(f, "%d", &t) != 1) t = 0; fclose(f); } return t; }
+int plat_allow_120(int pid, const char *tid) { plat_log("%s: allowed to have 120 Hz, process %d", tid, pid); return 1; }
+int plat_app_words(int pid, uint32_t *o, int n) { for(int i = 0; i < n; i++) o[i] = (uint32_t)(i ? i : pid); return n; }
 int plat_alive(int pid) { return !kill(pid, 0); }
-void plat_freeze(int pid, int on) { kill(pid, on ? SIGSTOP : SIGCONT); usleep(2000); }
+int plat_held(int pid) { char p[64], s = 0; int r = -1; snprintf(p, sizeof(p), "/proc/%d/stat", pid); FILE *f = fopen(p, "r"); if(f) { if(fscanf(f, "%*d (%*[^)]) %c", &s) == 1) r = s == 'Z' || s == 'X' ? -1 : s == 'T' || s == 't'; fclose(f); } return r; }
 const char *plat_root(void) { const char *r = getenv("VF_ROOT"); return r ? r : "/nonexistent"; }
 /* a game is a process whose file in $VF_ROOT/run is <pid>, with lines "tid X", "mod NAME ADDR", "sym NAME ADDR" */
 static uint64_t ask(int pid, const char *kind, const char *name, char *tid) {

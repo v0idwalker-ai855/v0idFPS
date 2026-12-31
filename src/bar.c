@@ -98,26 +98,33 @@ static void listen_menu(uint64_t now) {
   last = now; int r = plat_open_page(); plat_log("menu: opened with the buttons (0x%x)", (unsigned)r);
 }
 
+static uint64_t there;                       /* since when the counter is in it */
+static int ends, rest;                       /* how often the system's screen went away with the counter in it; left alone since */
+void bar_again(void) { ends = rest = 0; }
 void bar_step(uint64_t now) {
-  int want = g_bar.on || g_menu;
+  int want = (g_bar.on || g_menu) && !rest;
   listen_menu(now);
   if(now < next) return;
   next = now + (getenv("VF_GOOD") ? 300 : 1000);
   const game_t *g = NULL;
   for(int i = 0; i < ngames && !g; i++) if(games[i].running) g = &games[i];
-  if(!g || !want) { since = 0; if(!want) { g_bar_state = 0; tries = 0; again = 0; } }
+  if(!g || !want) { since = 0; if(!want) { g_bar_state = rest ? 3 : 0; tries = 0; again = 0; } }
   else if(!since) since = now;
   if(home && !lives_in("v0idfps_bar2.pid") && want) since = now;       /* also seen without a game */
   if(!since) { if(shown) { put(NULL); shown--; } return; }                /* more than once: one may get lost */
   if(prefbar_open()) { if(g_bar_state != 4) plat_log("counter: PrefBar is open and shows its own"); g_bar_state = 4; return; }
   int pid = lives_in("v0idfps_bar2.pid");
   if(home && pid != home) {                    /* the system's screen was started again: perhaps because of this */
-    home = 0; g_bar.on = g_menu = 0; shown = 0; config_save();
-    plat_log("counter: the system's screen was started again, so the counter is off now"); tell("/system_tmp/v0idfps_bar2.log");
+    /* that is also how the console goes to sleep, or off: what its owner has chosen stays chosen. Once more, and if it happens again not until the next start */
+    if(now - there > 300000) ends = 0;         /* it was there for long: not because of this */
+    home = 0; shown = 0; tries = 0; since = again = now; rest = ++ends > 1;
+    plat_log("counter: the system's screen was started again%s", rest ? ", for the second time: no counter until it is switched on again" : ""); tell("/system_tmp/v0idfps_bar2.log");
+    if(rest) g_bar_state = 3;
     return;
   }
   if(pid) {
     if(g_bar_state != 2) { plat_log("counter: shown on top of the game"); tell("/data/VoidFPS/bar.log"); tell("/system_tmp/v0idfps_bar2.log"); }
+    if(!home) there = now;
     home = pid; g_bar_state = 2; tries = 0; put(g); shown = 4; return;
   }
   if(g_bar_state != 3) g_bar_state = 1;
@@ -125,6 +132,7 @@ void bar_step(uint64_t now) {
   if(tries++) { g_bar_state = 3; plat_log("counter: could not be shown"); tell("/data/VoidFPS/bar.log"); tell("/system_tmp/v0idfps_bar2.log"); return; }
   again = now + (getenv("VF_GOOD") ? 2000 : 90000);
   { char p[160]; snprintf(p, sizeof(p), "%s/system_tmp/v0idfps_bar2.log", plat_root()); unlink(p); }
+  plat_log("counter: next: its drawing part goes into the system's screen"); plat_log_sync();
   plat_log("counter: %s", loader_send(bar_elf, bar_elf_len) ? "no loader on port 9021" : "its drawing part is started");
 }
 

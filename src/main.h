@@ -2,10 +2,10 @@
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
-#define VERSION "0.58"
+#define VERSION "1.0.0"
 #ifdef LAB
 #undef VERSION
-#define VERSION "0.58-lab"
+#define VERSION "1.0.0-lab"
 #endif
 /* The icon among the games. Up to 0.44 it was under Media, as VFPS00014, and a try of 0.44 had VFPS00090: these are taken away */
 #define TILE_ID "VFPS00015"

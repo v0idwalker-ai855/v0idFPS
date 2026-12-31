@@ -11,12 +11,16 @@
 #include "game.h"
 #include "bar.h"
 #include "lang.h"
+#include "boot.h"
+#include "unreal.h"
 
 game_t games[MAX_GAMES];
 int g_all = 1;                       /* the big switch as it was left: the next start of the app goes by it */
+int g_loose = 1;
 int ngames, g_active, g_hz, g_open, g_autostart, g_notices;
 static pthread_mutex_t mtx = PTHREAD_MUTEX_INITIALIZER;
 void app_lock(void) { pthread_mutex_lock(&mtx); }
+int app_trylock(void) { return !pthread_mutex_trylock(&mtx); }
 void app_unlock(void) { pthread_mutex_unlock(&mtx); }
 
 /* Titles that already manage their own frame rate: homebrew ports. */
@@ -115,6 +119,7 @@ static int read_json(const char *path, game_t *g) {
   size_t n; char *b = slurp(path, &n), v[24], lang[16];
   if(!b) return 0;
   if(json_str(b, "contentVersion", v, sizeof(v))) snprintf(g->ver, sizeof(g->ver), "%s", v);
+  const char *may = strstr(b, "\"attribute3\""); if(may && (may = strchr(may, ':'))) g->hz_may = strtoul(may + 1, NULL, 0) & 0x40 ? 1 : 2;
   char key[24] = "en-US"; const char *at = NULL;
   if(json_str(b, "defaultLanguage", lang, sizeof(lang))) snprintf(key, sizeof(key), "\"%s\"", lang), at = strstr(b, key);
   /* the first match may be the value of defaultLanguage itself */
@@ -186,6 +191,18 @@ void games_scan(void) {
   plat_log("%d games installed", ngames);
 }
 
+/* The sharper picture of other engines than Unreal (which has its own), and pictures in between in PS4 games: both put our own code into the running
+ * game, and for that the system's list of the game's memory is changed from outside while the system uses it. A console went off right there. So up
+ * to 0.59 a choice was made without knowing that: it is taken back once, for all. Who wants them switches them on again, game by game */
+static int careful = 1;
+int own_code(const game_t *g) { return g->tid[0] == 'C' && (g->fg || ((g->gfx & GFX_SHARP) && g->engine != ENG_UNREAL)); }
+void own_code_off(game_t *g) { g->fg = 0; if(g->engine != ENG_UNREAL) g->gfx &= ~GFX_SHARP; }
+void careful_once(void) {
+  if(careful) return;
+  careful = 1; for(int i = 0; i < ngames; i++) if(own_code(&games[i])) { plat_log("%s: %s%s%s switched off by this version: they can make the console go off. They can be switched on again in the app", games[i].tid, games[i].fg ? "pictures in between" : "", games[i].fg && games[i].gfx & GFX_SHARP ? " and " : "", games[i].gfx & GFX_SHARP ? "the sharper picture" : ""); own_code_off(&games[i]); }
+  config_save();
+}
+
 static void cfg_path(char *p, size_t n) { snprintf(p, n, "%s/data/VoidFPS/config.txt", plat_root()); }
 
 void config_save(void) {
@@ -193,9 +210,11 @@ void config_save(void) {
   cfg_path(p, sizeof(p)); snprintf(t, sizeof(t), "%s.new", p);
   FILE *f = fopen(t, "w");
   if(!f) return;
-  fprintf(f, "autostart %d\nnotices %d\nhz %d\nall %d\n", g_autostart, g_notices, g_hz, g_all);
+  fprintf(f, "autostart %d\nnotices %d\nhz %d\nall %d\nloose %d\n", g_autostart, g_notices, g_hz, g_all, g_loose);
   fprintf(f, "counter %d %d %d %d %d %d %d %d %d\n", g_bar.on, g_bar.temp, g_bar.pos, g_bar.color, g_bar.size, g_bar.back, g_bar.fps, g_bar.fcolor, g_bar.fsize);
   fprintf(f, "menu %d %u\n", g_menu, g_combo);
+  fprintf(f, "boot %d\n", g_boot);
+  if(careful) fprintf(f, "careful 1\n");
   if(g_lang[0]) fprintf(f, "lang %s\n", g_lang);
   for(int i = 0; i < ngames; i++) {
     game_t *g = &games[i];
@@ -210,9 +229,12 @@ void config_save(void) {
     }
     if(g->frost.vt) fprintf(f, "frost4 %s %llx %llx %d %llx %llx %llx %llx %d %d %d %d %d\n", g->tid, (unsigned long long)g->frost.vt, (unsigned long long)g->frost.maker, g->frost.n, (unsigned long long)g->frost.slot[0], (unsigned long long)g->frost.slot[1], (unsigned long long)g->frost.slot[2], (unsigned long long)g->frost.slot[3], g->frost.max, g->frost.force, g->frost.whole, g->frost.var, g->frost.tick);
     if(g->sixty.vt) { fprintf(f, "sixty %s %llx %llx", g->tid, (unsigned long long)g->sixty.vt, (unsigned long long)g->sixty.slot); for(int k = 0; k < 5; k++) fprintf(f, " %llx", (unsigned long long)g->sixty.at[k]); fprintf(f, "\n"); }
+    if(g->tempo) fprintf(f, "tempo %s %d\n", g->tid, g->tempo_st);
+    if(g->keep.n) { fprintf(f, "keep %s %d", g->tid, g->keep.n); for(int k = 0; k < g->keep.n; k++) fprintf(f, " %d:%x:%x", g->keep.v[k].kind, g->keep.v[k].slot, g->keep.v[k].off); fputc('\n', f); }
     if(g->base) fprintf(f, "base %s %d\n", g->tid, g->base);
     if(g->ran) fprintf(f, "ran %s\n", g->tid);
     if(g->slow) fprintf(f, "slow %s\n", g->tid);
+    if(g->stuck) fprintf(f, "stuck %s\n", g->tid);
     if(g->gfx) fprintf(f, "gfx %s %d\n", g->tid, g->gfx);
     if(g->res) fprintf(f, "res %s %d\n", g->tid, g->res);
     if(g->mode || g->hz120 || g->bad || g->engine || g->smooth)
@@ -227,11 +249,15 @@ void config_load(void) {
   cfg_path(p, sizeof(p));
   FILE *f = fopen(p, "r");
   if(!f) return;
+  careful = 0;
   while(fgets(l, sizeof(l), f)) {
     if(sscanf(l, "autostart %d", &a) == 1) g_autostart = !!a;
+    else if(!strncmp(l, "careful 1", 9)) careful = 1;
+    else if(sscanf(l, "boot %d", &a) == 1) g_boot = !!a;
     else if(sscanf(l, "all %d", &a) == 1) g_all = !!a;
     else if(sscanf(l, "notices %d", &a) == 1) g_notices = !!a;
     else if(sscanf(l, "hz %d", &a) == 1) g_hz = !!a;
+    else if(sscanf(l, "loose %d", &a) == 1) g_loose = !!a;
     else if(sscanf(l, "counter %d %d %d %d %d %d %d %d %d", &a, &b, &c, &d, &e, &h, &i, &j, &k) == 9) { g_bar.fps = !!i; g_bar.fcolor = j >= 0 && j < 6 ? j : 0; g_bar.fsize = k & 3; g_bar.on = !!a; g_bar.temp = b & 3; g_bar.pos = c & 3; g_bar.color = d >= 0 && d < 6 ? d : 0; g_bar.size = e & 3; g_bar.back = !!h; }
     else if(sscanf(l, "menu %d %d", &a, &b) == 2) { g_menu = !!a; uint32_t w = (uint32_t)b & BUTTONS; if(__builtin_popcount(w) >= 2) g_combo = w; }
     else if(sscanf(l, "met %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g) g->met = 1; }
@@ -258,8 +284,15 @@ void config_load(void) {
       for(int k = 0; ok && k < 7; k++) ok = q[k] < 1ull << 30;
       if(ok && (g = game_get(tid, 1))) { g->sixty.vt = q[0]; g->sixty.slot = q[1]; for(int k = 0; k < 5; k++) g->sixty.at[k] = q[k + 2]; }
     }
+    else if(sscanf(l, "tempo %9s %d", tid, &a) == 2) { game_t *g = game_get(tid, 1); if(g) { g->tempo = 1; g->tempo_st = a == PS_TRY ? PS_CLOSED : a > PS_NONE && a <= PS_HELD ? a : PS_NONE; } }       /* nobody saw how a trial ended: not done again */
+    else if(!strncmp(l, "keep ", 5)) {
+      keep_t h; int at = 0, u; memset(&h, 0, sizeof(h)); if(sscanf(l, "keep %9s %d%n", tid, &h.n, &at) != 2 || h.n < 1 || h.n > 2 * TEMPO_NUM) continue;
+      int k = 0; for(; k < h.n && sscanf(l + at, " %d:%x:%x%n", &h.v[k].kind, &h.v[k].slot, &h.v[k].off, &u) == 3; k++) { at += u; if(!tempo_kind_ok(h.v[k].kind) || (h.v[k].slot & 7) || (h.v[k].off & 3) || h.v[k].slot >= 1u << 30 || h.v[k].off >= 1u << 30) break; }
+      game_t *g = game_get(tid, 1); if(g && k == h.n) g->keep = h;
+    }
     else if(sscanf(l, "base %9s %d", tid, &a) == 2) { game_t *g = game_get(tid, 1); if(g) g->base = a == 1 || a == 2 ? a : 0; }
     else if(sscanf(l, "ran %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g) { g->ran = 1; g->slow = 0; } }
+    else if(sscanf(l, "stuck %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g) g->stuck = 1; }
     else if(sscanf(l, "slow %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g && !g->slow) g->slow = 1; }
     else if(sscanf(l, "gfx %9s %d", tid, &a) == 2) { game_t *g = game_get(tid, 1); if(g) { g->gfx = a & 13; if(a & 2) g->res = 125; } }        /* 2 = "full resolution", up to 0.19 */
     else if(sscanf(l, "res %9s %d", tid, &a) == 2) { game_t *g = game_get(tid, 1); if(g && a >= 50 && a <= 150 && a != 100) g->res = a; }

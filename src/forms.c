@@ -16,7 +16,7 @@
 enum { F_RATE, F_STEP, F_WHOLE, FORMS };
 static const char *const what[FORMS] = {"30.0 written", "1/30 written", "30 / 1 in whole numbers"};
 static vma_t v[4096]; static uint8_t b[PIECE + 32];
-static int who, nv, at, count[FORMS], said; static uint64_t pos, end, done;
+static int who, nv, at, count[FORMS], said; static uint64_t pos, end, done, var[16]; static int nvar;
 
 /* mov dword [..], number, which begins at p[k]: where does it begin itself? 0 = it is not one. rip: a variable of the game's own, *to = where from the end of it */
 static int store(const uint8_t *p, size_t k, int *off, int *rip) {
@@ -34,7 +34,7 @@ static int store(const uint8_t *p, size_t k, int *off, int *rip) {
 int forms_look(int pid, uint64_t base, const char *tid, int step) {
   static const uint8_t num[2][4] = {{0, 0, 0xf0, 0x41}, {0x89, 0x88, 0x08, 0x3d}}, whole[8] = {30, 0, 0, 0, 1, 0, 0, 0};
   if(!step || who != pid) {
-    who = pid; at = said = 0; pos = done = 0; memset(count, 0, sizeof(count)); nv = plat_vmas(pid, v, 4096); end = base; if(!base) return 2;
+    who = pid; at = said = nvar = 0; pos = done = 0; memset(count, 0, sizeof(count)); nv = plat_vmas(pid, v, 4096); end = base; if(!base) return 2;
     for(int i = 0; i < nv; i++) if(v[i].end > base) { if(v[i].start > end + 0x1000000 || v[i].start >= base + (1ull << 30)) break; end = v[i].end; }
     return 1;
   }
@@ -48,6 +48,7 @@ int forms_look(int pid, uint64_t base, const char *tid, int step) {
       if(b[k] == 0 && !memcmp(b + k, num[0], 4)) f = F_RATE; else if(b[k] == 0x89 && !memcmp(b + k, num[1], 4)) f = F_STEP; else if(b[k] == 30 && !memcmp(b + k, whole, 8) && (b[k - 2] & 0xfe) == 0x48 && (b[k - 1] & 0xf8) == 0xb8) f = F_WHOLE;
       if(f < 0 || (f != F_WHOLE && !(back = store(b, k, &off, &rip)))) continue;
       if(k >= PIECE + 7) continue;                                /* found again at the start of the next one */
+      if(f == F_RATE && rip && nvar < 16) { uint64_t to = pos + k + 4 + (uint64_t)(int64_t)off; float x; int q = 0; while(q < nvar && var[q] != to) q++; if(q == nvar && !(to & 3) && !plat_read(pid, to, &x, 4) && x == 30) var[nvar++] = to; }
       count[f]++; if(said++ >= SAID) continue;
       uint64_t here = pos + k - (uint64_t)back; char m[96] = "";
       if(f != F_WHOLE && rip) { uint64_t to = pos + k + 4 + (uint64_t)(int64_t)off; uint32_t now = 0; int r = plat_read(pid, to, &now, 4); snprintf(m, sizeof(m), ", a variable at base+0x%llx, there now: 0x%x%s", (unsigned long long)(to - base), now, r ? " (not readable)" : ""); }
@@ -59,4 +60,8 @@ int forms_look(int pid, uint64_t base, const char *tid, int step) {
   if(at < nv) return 1;
   plat_log("%s: forms of a limit in %llu MB of code: %d times %s, %d times %s, %d times %s. Nothing was changed; please send this log", tid, (unsigned long long)done >> 20, count[0], what[0], count[1], what[1], count[2], what[2]);
   return 2;
+}
+
+int forms_vars(int pid, uint64_t *out, int max) {
+  int n = who == pid && nv && at >= nv ? (nvar < max ? nvar : max) : 0; memcpy(out, var, (size_t)n * sizeof(*out)); return n;
 }

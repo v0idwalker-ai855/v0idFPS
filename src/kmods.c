@@ -98,3 +98,21 @@ uint64_t kmods_symbol(kmods_t *k, const char *lib, const char *nid, kread_t *rd)
   }
   return 0;
 }
+
+/* First the debug interface; where it does not write, straight to the piece of memory behind the address, but only if that holds just what the debug
+ * interface reads there. One page at a time, each looked at right before. */
+int kput(const kput_t *io, int pid, const void *b, uint64_t va, size_t n) {
+  static uint8_t was[4096], there[4096]; uint64_t at = 0; size_t len;
+  if(!n || !io->ok(pid) || io->get(pid, va, was, n < 8 ? n : 8)) return -1;
+  if(!io->put(pid, va, b, n)) return 0;
+  for(size_t i = 0, k; i < n; i += k) {
+    int same = 0; k = 4096 - ((va + i) & 4095); if(k > n - i) k = n - i;
+    for(int t = 0; t < 4 && !same; t++) {                     /* the game may be writing there as well */
+      if(!io->ok(pid) || io->get(pid, va + i, was, k) || io->where(pid, va + i, &at, &len) || len < k || get(io->kget, at, there, k)) return -1;
+      same = !memcmp(was, there, k);
+    }
+    if(!same) return KPUT_OTHER;
+    if(io->kput(at, (const uint8_t *)b + i, k)) return -1;
+  }
+  return 0;
+}

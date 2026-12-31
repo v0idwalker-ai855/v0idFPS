@@ -43,16 +43,17 @@ static const char *const whys[] = {"", "off", "busy", "lists of an unknown kind"
 
 /* Imports pointed at to, or back at the system's; all of them or none. */
 static int point(fg5_t *f, int pid, int i, uint64_t to) {
-  uint64_t v;
+  uint64_t v, is = f->is[i] ? f->is[i] : f->fn[i];
+  for(int k = 0; k < f->n[i]; k++) if(!plat_read(pid, f->at[i][k], &v, 8) && v != is && v != to && v != f->fn[i]) { if(!f->other) plat_log("another program stands at 0x%llx (0x%llx), left to it", (unsigned long long)f->at[i][k], (unsigned long long)v); f->other = 1; return 0; }
   for(int k = 0; k < f->n[i]; k++) if(plat_write_data(pid, f->at[i][k], &to, 8) || plat_read(pid, f->at[i][k], &v, 8) || v != to) {
-    for(; k >= 0; k--) plat_write_data(pid, f->at[i][k], &f->fn[i], 8);
-    return 0;
+    for(; k >= 0; k--) if(!plat_read(pid, f->at[i][k], &v, 8) && (v == to || v == is)) plat_write_data(pid, f->at[i][k], &f->fn[i], 8);
+    f->is[i] = 0; return 0;
   }
-  f->put[i] = to != f->fn[i]; return f->n[i] > 0;
+  f->is[i] = to; f->put[i] = to != f->fn[i]; return f->n[i] > 0;
 }
 
 #define PUT(f, pid, m, v) do { uint32_t v_ = (uint32_t)(v); plat_write_data(pid, (f)->block + offsetof(state5_t, m), &v_, 4); } while(0)
-static void set_go(fg5_t *f, int pid, int go) { if(f->ready) { PUT(f, pid, limit, f->limit); PUT(f, pid, go, go); } f->go = go; f->made = f->still = f->idle = 0; }
+static void set_go(fg5_t *f, int pid, int go) { if(f->ready) { PUT(f, pid, limit, f->limit); PUT(f, pid, go, go); } f->go = go; f->made = f->still = f->idle = f->drop = f->calm = 0; }
 
 void fg5_out(fg5_t *f, int pid) {
   static const uint8_t none[sizeof(rec5_t)]; uint32_t n = 0, first = 0, lifted = 0; int seen = 1;
@@ -167,16 +168,20 @@ static const char *fill(fg5_t *f, const fg5_game_t *g, const rec5_t *r) {
     {&s->setrate, VO, "sceVideoOutSetFlipRate"}, {&s->sleep, KERNEL, "sceKernelUsleep"}, {&s->clock, KERNEL, "sceKernelGetProcessTime"}, {&s->safe, "libSceAgcDriver.sprx", "sceAgcDriverWaitUntilSafeForRendering"}, {&s->maind, KERNEL, "sceKernelAllocateMainDirectMemory"}};
   for(size_t i = 0; i < sizeof(sys) / sizeof(*sys); i++) if(!(*sys[i].to = plat_symbol(g->pid, sys[i].lib, sys[i].sym)) && (i < 9 || (i < 12 ? f->limit : i < 13 && f->one))) return "the system lacks a function";          /* the last ones only if they are needed */
   s->magic = MAGIC5; s->gen = r->gen; s->num = r->num; s->handle = r->handle; s->category = r->category; s->attr = r->attr; memcpy(s->buf, r->buf, sizeof(s->buf));
-  s->sdr = r->attr.format >> 56 == 0x80; s->half = r->attr.width > 2560; s->shot = f->shot; s->total = f->total; s->rec = f->rec; s->setflip = f->fn[I5_FLIP]; s->reg2 = f->fn[I5_REG];
-  s->one = (uint32_t)f->one; s->spare = f->spare; s->probe = (uint32_t)f->probe; s->total2 = sizes(&r->attr, 2, &s->shot2, &s->spare2); s->total1 = sizes(&r->attr, 1, &s->shot1, &s->spare1); s->note = g->note; s->limit = (uint32_t)f->limit;
+  s->sdr = r->attr.format >> 56 == 0x80; s->shot = f->shot; s->total = f->total; s->rec = f->rec; s->setflip = f->fn[I5_FLIP]; s->reg2 = f->fn[I5_REG];
+  s->one = (uint32_t)f->one; s->spare = f->spare; s->probe = (uint32_t)f->probe; s->total2 = sizes(&r->attr, 2, &s->shot2, &s->spare2); s->total1 = sizes(&r->attr, 1, &s->shot1, &s->spare1); s->note = g->note; s->limit = (uint32_t)f->limit; s->level = (uint32_t)f->level;
+#ifdef LAB
+  s->stamp = 1;
+#endif
   memcpy(img + B5_CODE, gpu_blob5, sizeof(gpu_blob5)); memcpy(img + B5_GPU, gpu_fg5, sizeof(gpu_fg5));
   return plat_write_data(g->pid, f->block, img, sizeof(img)) || plat_read(g->pid, f->block, back, sizeof(back)) || memcmp(img, back, sizeof(img)) ? "could not be put into the game" : NULL;
 }
 
-static int code_alone(int pid, uint64_t at) {
-  static vma_t v[4096]; int n = plat_vmas(pid, v, 4096);
-  for(int i = 0; i < n; i++) if(v[i].start == at && v[i].end == at + 0x4000) return !plat_make_code(pid, at, 0x4000);
-  return 0;
+static int code_alone(int pid, uint64_t at) {             /* the system's list of its memory is changed for that: not while the game changes it too */
+  static vma_t v[4096]; plat_log("next: a page of our own becomes code"); plat_log_sync();
+  plat_freeze(pid, 1); int n = plat_vmas(pid, v, 4096), ok = 0;
+  for(int i = 0; i < n && !ok; i++) if(v[i].start == at && v[i].end == at + 0x4000) ok = !plat_make_code(pid, at, 0x4000);
+  plat_freeze(pid, 0); return ok;
 }
 
 /* The answer to the last call, and the next one. */
@@ -236,6 +241,18 @@ static int measure(fg5_t *f, uint32_t flips, uint64_t now) {
   f->flips = flips; f->when = now; return !first;
 }
 
+#ifdef LAB
+/* How long the chip was at ours: its clock before and after, and how fast that goes from how far it went in a second. */
+static void took(fg5_t *f, const fg5_game_t *g, const state5_t *s, uint64_t now) {
+  uint64_t v[RING5][8], last = 0, sum = 0; int n = 0;
+  if(plat_read(g->pid, s->tail + G5_LABEL, v, sizeof(v))) return;
+  for(int i = 0; i < RING5; i++) if(v[i][1] && v[i][2] > v[i][1]) { sum += v[i][2] - v[i][1]; n++; if(v[i][2] > last) last = v[i][2]; }
+  double rate = f->ticks[0] && last > f->ticks[0] && now > f->ticks[1] ? (double)(last - f->ticks[0]) / (double)(now - f->ticks[1]) : 0;
+  if(n && rate > 0) plat_log("%s: ours at level %d take the chip %.2f ms (%.0f steps of its clock a ms), %d of its own", g->tid, f->level, (double)sum / n / rate, rate, f->fps);
+  f->ticks[0] = last; f->ticks[1] = now;
+}
+#endif
+
 /* On, off, and whether it is worth it. */
 static void watch(fg5_t *f, const fg5_game_t *g, int may) {
   state5_t s; char m[96]; int in = f->fps >= SLOWEST && f->fps <= FASTEST;
@@ -253,7 +270,7 @@ static void watch(fg5_t *f, const fg5_game_t *g, int may) {
     f->still = in && may ? f->still + 1 : 0; f->before = f->still > 1 ? (f->before + f->fps + 1) / 2 : f->fps;
     if(f->still < 4) return;
     if(f->low && f->before * 5 >= f->low * 6) { if(++f->strikes >= 2) { snprintf(m, sizeof(m), "the game gets slower by it, %d instead of %d", f->low, f->before); fail(f, g, m); return; } } else f->strikes = 0;
-    f->low = 0; f->since = f->when; set_go(f, g->pid, 1); plat_log("%s: pictures in between on, at %d of its own, TV at %u.%u Hz", g->tid, f->before, s.hz / 10, s.hz % 10); return;
+    f->low = 0; f->since = f->when; plat_log("%s: next: pictures in between go on", g->tid); plat_log_sync(); set_go(f, g->pid, 1); plat_log("%s: pictures in between on, at %d of its own, TV at %u.%u Hz", g->tid, f->before, s.hz / 10, s.hz % 10); return;
   }
   f->made = (int)made;
   /* a game that goes faster for it hangs its time on the pictures shown */
@@ -261,6 +278,16 @@ static void watch(fg5_t *f, const fg5_game_t *g, int may) {
   if(!may || f->fps > TOO_FAST || f->fps < SLOWEST) { set_go(f, g->pid, 0); f->low = 0; plat_log("%s: pictures in between off, at %d of its own", g->tid, f->fps); return; }
   f->idle = made ? 0 : f->idle + 1;
   if(f->idle >= 20) { fail(f, g, why); return; }
+#ifdef LAB
+  if(made) took(f, g, &s, f->when);
+#endif
+  /* a little below what it was, 28 of 30, is enough to make ours lighter for the chip; only with the lightest is it given up */
+  if(f->calm > 0) f->calm--; else f->drop = made && f->fps * 15 < f->before * 14 ? f->drop + 1 : 0;
+  if(f->level < LEVELS5 - 1) {
+    if(f->drop >= 3) { f->level++; f->drop = 0; f->calm = 2; PUT(f, g->pid, level, f->level); plat_log("%s: %d of its own instead of %d, ours made lighter for the chip (%d of %d)", g->tid, f->fps, f->before, f->level, LEVELS5 - 1); }
+    return;
+  }
+  if(f->calm > 0) return;
   f->still = made && f->fps * 5 < f->before * 4 ? f->still + 1 : 0;           /* seconds in a row well below what it was */
   if(f->still >= 5) { set_go(f, g->pid, 0); f->low = f->fps; f->still = -2; plat_log("%s: %d of its own instead of %d, paused", g->tid, f->fps, f->before); }
 }
@@ -289,7 +316,7 @@ int fg5_step(fg5_t *f, const fg5_game_t *g, int want, int may, uint64_t now) {
   if(f->step == F_SEEK) {
     if(!g->code || !g->note || !g->base) { if(now - f->since > 20000) fail(f, g, "no room in the game, or its code cannot be read"); goto say; }
     look(f, g, now - f->since > 15000);
-    if(f->n[I5_REG]) { if(listen(f, g)) { f->step = F_LISTEN; f->since = now; plat_log("%s: listening for its pictures", g->tid); } }
+    if(f->n[I5_REG]) { plat_log("%s: next: code to listen for its pictures", g->tid); plat_log_sync(); if(listen(f, g)) { f->step = F_LISTEN; f->since = now; plat_log("%s: listening for its pictures", g->tid); } }
     else if(now - f->since > 20000) fail(f, g, "it does not name its pictures itself"); else if(!g->near) f->next = now + 1000;
     goto say;
   }

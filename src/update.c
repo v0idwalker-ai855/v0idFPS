@@ -17,9 +17,9 @@
 #include "update.h"
 
 int newer(const char *a, const char *b) {
-  int x = 0, y = 0, u = 0, v = 0;
-  if(sscanf(a, "%d.%d", &x, &y) != 2 || sscanf(b, "%d.%d", &u, &v) != 2) return 0;
-  return x != u ? x > u : y > v;
+  int x = 0, y = 0, z = 0, u = 0, v = 0, w = 0;          /* 0.58 or 1.0.0 */
+  if(sscanf(a, "%d.%d.%d", &x, &y, &z) < 2 || sscanf(b, "%d.%d.%d", &u, &v, &w) < 2) return 0;
+  return x != u ? x > u : y != v ? y > v : z > w;
 }
 
 static uint32_t ror(uint32_t v, int n) { return v >> n | v << (32 - n); }

@@ -28,6 +28,8 @@
 #define G5_LABEL 0x8000
 #define G5_ROOM 0x10000
 #define MAGIC5 0x35474656
+#define LEVELS5 3                          /* 0: all we can do; 1, 2: lighter and lighter for the chip */
+#define G5_TICKS 8                         /* behind each label, if wanted: the chip's clock before and after ours, 8 bytes each */
 typedef struct { uint32_t zero, tiling, aspect, width, height, pitch; uint64_t option, format, clear; uint32_t dcc, pad; uint64_t rest[3]; } attr5_t;
 typedef struct { uint64_t data, meta, rest[2]; } pic5_t;
 _Static_assert(sizeof(attr5_t) == 80 && sizeof(pic5_t) == 32, "as the system has them");
@@ -43,7 +45,7 @@ typedef struct {
   uint32_t made, left, why, hz;            /* pictures put in between, those of the game without one and why (W5_*), TV in tenths of Hz */
   uint32_t cur, flip, sure, turn;          /* which word of a list says where it goes on, plus one; bytes of a flip; times seen */
   uint32_t seq, prev, gen, num;
-  int32_t handle, category; uint32_t sdr, half;
+  int32_t handle, category; uint32_t sdr, sdr_pad;
   uint64_t arg, vb_count, vb_time; uint32_t calls, words;                 /* words: length of our list */
   uint32_t sent[RING5], stood[2];
   uint32_t one, proof;                     /* room for one picture of ours only: the chip waits until it has left the TV. PROOF_* */
@@ -53,10 +55,13 @@ typedef struct {
   uint32_t probe, best; int32_t rc, rc_pad;  /* the system would not say how much is free: found out by asking for it. MB of the biggest piece it gave, its last answer */
   uint64_t total2, shot2, spare2, total1, shot1, spare1, maind;
   uint64_t note, setrate, sleep, clock, safe, spare, since, shown;     /* note: the words of the game's last wish for a rate (watch.c); shown: pictures on the TV so far when ours was first made */
+  uint32_t level, stamp;                   /* the host: how light ours are made, LEVELS5; stamp: the chip writes down how long it takes */
+  struct { uint64_t before, arg; uint32_t idx, turn; } led[4]; uint32_t nled, led_pad;      /* the last of ours: the word it went by, and the picture of the game right behind it */
   uint64_t buf[PIC5], own[2], tail, phys, shot, total, rec;
   attr5_t attr;
   uint64_t setflip, status, vblank, dmem, avail, alloc, map, unmap, release, reg2, unreg;      /* functions of the system */
 } state5_t;
+static inline uint32_t half5(uint32_t level, uint32_t w) { return level ? (w > 2560 && level > 1 ? 2 : w > 1280) : w > 2560; }      /* how often the small pictures are halved once more */
 _Static_assert(sizeof(state5_t) <= B5_CODE && sizeof(rec5_t) <= 352, "size");
 enum { W5_NONE, W5_OFF, W5_BUSY, W5_LIST, W5_OUTPUT, W5_CHANGED, W5_FIRST, W5_CHIP, W5_ROOM, W5_LEARN, W5_HZ, W5_QUEUE, W5_REFUSED, W5_LIMIT, W5_PROOF };
 enum { PROOF_NONE, PROOF_MADE, PROOF_LOOK, PROOF_OK };     /* one was made; it must be gone by now, the host looks whether the system says so; it does */

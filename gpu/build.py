@@ -20,7 +20,7 @@ ll = open(t + '/fg.ll').read()
 ll = re.sub(r'define hidden void @main_(\w+)\(i64 noundef (%\w+), i32 noundef (%\w+), i32 noundef (%\w+), i32 noundef (%\w+), ', r'define amdgpu_cs void @fg_\1(i64 inreg \2, i32 inreg \3, i32 inreg \4, i32 inreg \5, ', ll)
 ll = ll.replace('"target-cpu"=', '"amdgpu-flat-work-group-size"="64,64" "amdgpu-waves-per-eu"="2,10" "amdgpu-num-vgpr"="128" "target-cpu"=')       # 64 at a time, up to 128 registers, nothing beside them
 open(t + '/fg.ll', 'w').write(ll); run('llc' + v, '-mcpu=bonaire', '-O2', t + '/fg.ll', '-o', t + '/fg.s'); run('llc' + v, '-mcpu=bonaire', '-O2', '-filetype=obj', t + '/fg.ll', '-o', t + '/s.o')
-FG = ('shrink', 'sweep', 'coarse', 'own', 'world', 'camera', 'share', 'closer', 'apart', 'cut', 'between'); FG5 = ('shrink', 'search', 'agree', 'cut', 'between'); text = part(t + '/s.o', '.text', t + '/s.bin'); asm = open(t + '/fg.s').read(); fg = b''; regs = ''
+FG = ('shrink', 'sweep', 'coarse', 'own', 'world', 'camera', 'share', 'closer', 'apart', 'cut', 'between'); FG5 = ('shrink', 'search', 'agree', 'cut', 'between', 'exact', 'quad'); text = part(t + '/s.o', '.text', t + '/s.bin'); asm = open(t + '/fg.s').read(); fg = b''; regs = ''
 for l in run('llvm-readelf' + v, '-s', t + '/s.o').splitlines():
     w = l.split()
     if len(w) == 8 and w[7].startswith('fg_'): sym[w[7]] = (int(w[1], 16), int(w[2], 0))
@@ -43,7 +43,7 @@ open(here + '/../src/gpu_bin.h', 'w').write(out); print('copy', len(copy), 'shar
 # games made for the PS5: the same picture in between for its chip, 64 threads at a time, and the two parts that run in the game
 run('clang' + v, '-target', 'amdgcn--amdpal', '-mcpu=gfx1013', '-mwavefrontsize64', '-mcumode', '-nogpulib', '-O2', '-ffreestanding', '-Wall', '-Wextra', '-S', '-emit-llvm', here + '/fg5.c', '-o', t + '/fg5.ll')
 ll = open(t + '/fg5.ll').read()
-ll, n = re.subn(r'define hidden void @main_(\w+)\(i64 noundef (%\w+), i32 noundef (%\w+), i32 noundef (%\w+), i32 noundef (%\w+), ', r'define amdgpu_cs void @fg5_\1(i64 inreg \2, i32 inreg \3, i32 inreg \4, i32 inreg \5, ', ll); assert n == 5
+ll, n = re.subn(r'define hidden void @main_(\w+)\(i64 noundef (%\w+), i32 noundef (%\w+), i32 noundef (%\w+), i32 noundef (%\w+), ', r'define amdgpu_cs void @fg5_\1(i64 inreg \2, i32 inreg \3, i32 inreg \4, i32 inreg \5, ', ll); assert n == len(FG5)
 ll = ll.replace('"target-cpu"=', '"amdgpu-flat-work-group-size"="64,64" "amdgpu-waves-per-eu"="4,20" "amdgpu-num-vgpr"="128" "target-cpu"=')
 open(t + '/fg5.ll', 'w').write(ll); gfx = ('llc' + v, '-mcpu=gfx1013', '-mattr=+wavefrontsize64,-wavefrontsize32,+cumode', '-O2', t + '/fg5.ll'); run(*gfx, '-o', t + '/fg5.s'); run(*gfx, '-filetype=obj', '-o', t + '/s.o')
 text = part(t + '/s.o', '.text', t + '/s.bin'); asm = open(t + '/fg5.s').read(); fg5 = b''; regs = ''

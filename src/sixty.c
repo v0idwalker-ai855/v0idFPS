@@ -43,6 +43,8 @@ static const int size[FORMS] = {20, 34, 23, 17, 35}, numb[FORMS] = {5, 18, 3, 8,
 static vma_t v[4096]; static uint8_t b[PIECE + OVER];
 static uint8_t ends[8]; static uint64_t raw[FORMS], slot; static int who, nv, at, n[FORMS], uses, pass, said, is_on, mode_at, step_at, wait_at, mode60; static uint64_t base_, end, pos, place[FORMS], obj, vt; static uint32_t mode_was;
 
+static uint32_t step_now = STEP60;           /* what stands in the three places the game goes by: 1/60, or what a picture really takes (sixty_pace) */
+static int is_step(uint32_t x) { float f; memcpy(&f, &x, 4); return x == STEP30 || x == STEP60 || (f > .0079f && f < .036f); }
 static int like(const uint8_t *p, int f) { for(int i = 0; i < size[f]; i++) if(form[f][i] != ANY && p[i] != form[f][i]) return 0; return 1; }
 static int none(const char *tid, const char *why) { plat_log("%s: %s: nothing is changed", tid, why); return 2; }
 
@@ -64,7 +66,7 @@ static int modes(int pid) {
 
 static int data_of(uint64_t q) { int a = 0, z = nv; while(a < z) { int m = (a + z) / 2; if(v[m].end <= q) a = m + 1; else z = m; } return a < nv && q >= v[a].start && (v[a].prot & (P_R | P_W | P_X)) == (P_R | P_W); }
 static int fits(int pid, uint64_t q, uint64_t *w, uint32_t *mode) {
-  uint32_t s, t; return !plat_read(pid, q, w, 8) && *w >= base_ && *w < end && !(*w & 7) && !plat_read(pid, q + (uint64_t)mode_at, mode, 4) && *mode < 5 && !plat_read(pid, q + (uint64_t)step_at, &s, 4) && (s == STEP30 || s == STEP60)
+  uint32_t s, t; return !plat_read(pid, q, w, 8) && *w >= base_ && *w < end && !(*w & 7) && !plat_read(pid, q + (uint64_t)mode_at, mode, 4) && *mode < 5 && !plat_read(pid, q + (uint64_t)step_at, &s, 4) && is_step(s)
     && !plat_read(pid, q + (uint64_t)wait_at + 4, &t, 4) && t == 30;
 }
 /* Which variable of the game points to an object like that? */
@@ -155,7 +157,7 @@ static int guard(int pid, int on) {
 }
 
 static int number(int pid, uint64_t a, uint32_t to) {
-  uint32_t x; if(plat_read(pid, a, &x, 4) || (x != STEP30 && x != STEP60)) return 0;
+  uint32_t x; if(plat_read(pid, a, &x, 4) || !is_step(x)) return 0;
   if(x == to) return 1;
   int r = plat_write_code(pid, a, &to, 4); if(r) r = plat_write_data(pid, a, &to, 4); return !r;
 }
@@ -171,5 +173,30 @@ int sixty_set(int pid, const char *tid, int on) {
   if(!on || r) for(int f = TASK; f < STEPS; f++) number(pid, place[f], STEP30);
   if(!on || r) guard(pid, 0);
   if(r) { obj = 0; return 0; }
-  is_on = on; plat_log("%s: %s", tid, on ? "its engine's own 60 FPS mode is on" : "its engine is back in the mode it had"); return 1;
+  if(!on) number(pid, place[MODES] + 5, STEP60);      /* as it was built */
+  step_now = STEP60; is_on = on; plat_log("%s: %s", tid, on ? "its engine's own 60 FPS mode is on" : "its engine is back in the mode it had"); return 1;
+}
+/* That mode takes one step of a fixed length for each picture. Above 60 the game would go too fast by that, below it goes in slow motion. So what the
+ * game goes by is given what a picture takes as measured: near 60 and near 120 exactly that, for a steady step is smoother than a measured one.
+ * The step in the object itself is another thing, read in its code and seen on a console: its limiter waits until a picture has taken that long.
+ * Given the measured one as well it holds the game at what it just had, so the frame rate could fall but never rise (54, and 40). It is set to a
+ * little less than one refresh at 120 Hz, and waits for nothing. */
+#define STEP125 0x3c03126fu
+void sixty_pace(int pid, const char *tid, float fps) {
+  static uint64_t told; uint32_t to; float was, now; int ok = 1;
+  if(who != pid || !obj || !is_on) return;
+  if(fps <= 0) {                                       /* no 120 Hz any more: as sixty_set left it */
+    if(!number(pid, place[MODES] + 5, STEP60)) ok = 0;
+    for(int f = TASK; f < STEPS; f++) ok &= number(pid, place[f], STEP60);
+    step_now = STEP60; plat_log("%s: its steps are 1/60 again%s", tid, ok ? "" : ", but not all of them"); return;
+  }
+  if(fps < 25) return;            /* it loads, or nothing is shown */
+  if(fps > 57 && fps < 63) fps = 60; else if(fps > 114) fps = 119.88f; else if(fps < 30) fps = 30;
+  ok &= number(pid, place[MODES] + 5, STEP125);
+  now = 1 / fps; memcpy(&was, &step_now, 4);
+  if(ok && now > was * .985f && now < was * 1.015f && !(fps == 60 && step_now != STEP60)) return;
+  if(fps == 60) to = STEP60; else memcpy(&to, &now, 4);
+  for(int f = TASK; f < STEPS; f++) ok &= number(pid, place[f], to);
+  if(!ok) { number(pid, place[MODES] + 5, STEP60); for(int f = TASK; f < STEPS; f++) number(pid, place[f], STEP60); step_now = STEP60; plat_log("%s: its steps cannot follow its pictures: 1/60 again", tid); obj = 0; return; }
+  step_now = to; if(plat_ms() - told > 5000) { told = plat_ms(); plat_log("%s: its steps are for %.0f pictures a second now", tid, fps); }
 }

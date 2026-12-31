@@ -42,7 +42,19 @@ FN int pack(int x, int y) { return (int)(((unsigned)x & 0xffff) | (unsigned)y <<
 /* the cell (a, b) of those around the pixel; halved, cells are 16 wide */
 #define UNPACK FN way_t way(ARGS, int a, int b) { \
   if(c_.sw) { int hi = c_.n / c_.row - 1; a += ((c_.px - 8) >> 4) - ((c_.px - 4) >> 3); b += ((c_.py - 8) >> 4) - ((c_.py - 4) >> 3); a = a < 0 ? 0 : a > c_.row - 1 ? c_.row - 1 : a; b = b < 0 ? 0 : b > hi ? hi : b; } \
-  int v = c_.mem[(2 + c_.from) * c_.n + b * c_.row + a]; way_t w = {(int)(short)v * (1 << c_.sw), (v >> 16) * (1 << c_.sw)}; return w; }
+  int v = c_.mem[(2 + c_.from) * c_.n + b * c_.row + a]; way_t w = {(int)(short)v * (1 << c_.sw), (v >> 16) * (1 << c_.sw)}; return w; } \
+  FN way_t cell(ARGS, int a, int b) { int v = c_.mem[(2 + c_.from) * c_.n + b * c_.row + a]; way_t w = {(int)(short)v, v >> 16}; return w; }
+/* for the lighter way: always at full size */
+#define LOOK(p, x, y) pix((p) ? c_.t1 : c_.t0, x, y)
+#define FW c_.px
+#define FH c_.py
+#define SIDE (3 + c_.sp)
+#define CELL(a, b) cell(c_, a, b)
+#ifdef HOST
+#define LOOP
+#else
+#define LOOP _Pragma("clang loop unroll(disable)")
+#endif
 #include "fg5_core.h"
 #define MAIN(n) void main_##n(unsigned long long tab, int arg, int gx, int gy, int tx, int ty)
 #define OPEN const CONST table_t *t = (const CONST table_t *)tab; int x = gx * 8 + tx, y = gy * 8 + ty; \
@@ -54,3 +66,11 @@ MAIN(search) { CELLS; way_t w = search(PASS, x, y); AT(2) = pack(w.x, w.y); }
 MAIN(agree) { CELLS; way_t w = agree(PASS, x, y, arg & 255); AT(3 - c_.from) = pack(w.x, w.y); }
 MAIN(cut) { OPEN; if(x | y) return; c_.mem[4 * c_.n] = another(PASS); }
 MAIN(between) { OPEN; c_.sw = c_.sp; c_.sp = 0; W = t->w; H = t->h; CW <<= c_.sw; CH <<= c_.sw; if(x >= W || y >= H) return; rgb_t c = c_.mem[4 * c_.n] ? pix(t->new_, x, y) : between(PASS, x, y); set(t->out, x, y, c); }
+/* the lighter way. FW, FH: what is the pixel asked for above is the size of the picture here */
+#define FULL c_.px = t->w; c_.py = t->h
+MAIN(exact) { CELLS; FULL; way_t w = CELL(x, y); w.x *= 1 << c_.sp; w.y *= 1 << c_.sp; w = exact(PASS, x, y, w, 1 << c_.sp >> 1); AT(3 - c_.from) = pack(w.x, w.y); }
+MAIN(quad) {
+  OPEN; FULL; x *= 2; y *= 2; if(x >= FW || y >= FH) return; rgb_t c[4];
+  if(c_.mem[4 * c_.n]) for(int k = 0; k < 4; k++) c[k] = pix(t->new_, clampi(x + (k & 1), FW - 1), clampi(y + (k >> 1), FH - 1)); else between4(PASS, x, y, arg & 1, c);
+  for(int k = 0; k < 4; k++) { int i = x + (k & 1), j = y + (k >> 1); if(i < FW && j < FH) set(t->out, i, j, c[k]); }
+}

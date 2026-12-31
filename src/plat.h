@@ -23,7 +23,16 @@ uint64_t plat_ms(void);
 int      plat_lang(void);                            /* language of the system, its own number, -1 = unknown */
 int      plat_procs(proc_t *out, int max);          /* processes of games */
 int      plat_alive(int pid);
-void     plat_freeze(int pid, int on);
+int      plat_other_hz(void);                        /* 1 = ps5-force-120hz is running, 2 = ps-patch-system, 3 = one of the two or something like them, 0 = none. Only looks at the list of processes */
+int      plat_allow_120(int pid, const char *tid);          /* the system's own note about a running game gets the word that says it may have 120 Hz. 1 = it has it, 0 = left as it was, the log says why */
+int      plat_app_words(int pid, uint32_t *out, int n);     /* what the system knows about a game, as it is, for the log. 0 = nothing */
+int      plat_held(int pid);                         /* 1 = stopped, by us or by somebody else, 0 = not, -1 = unknown */
+void     plat_freeze(int pid, int on);               /* safe.c, like all of these: */
+long long booted(void);                              /* when the console was started */
+enum { NOTE_FG, NOTE_START, NOTE_RUN, NOTES };
+void     note_set(int k, const char *tid);           /* on the disk while it lasts, "" = over */
+int      note_lost(int k, char tid[10]);             /* 1 = still there from before the console was started; it is gone then */
+int      log_keep(char *last, size_t n);             /* before anything is logged */
 uint64_t plat_module(int pid, const char *name);     /* base address, 0 = not loaded */
 int      plat_in_module(int pid, uint64_t base, uint64_t va);   /* is this address part of the module loaded there */
 uint64_t plat_top(int pid, uint64_t base);           /* where the module loaded there ends, 0 = not known */

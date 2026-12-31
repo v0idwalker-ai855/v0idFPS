@@ -25,8 +25,26 @@ static void build(void) {
   uint32_t s = 5; memcpy(mem[5] + 0x818, &s, 4); q(5, 0x820, 0x1230); memcpy(mem[5] + 0x905, "abcdefghijk#A", 14);
 }
 static int bad; static void check(const char *n, int ok) { bad += !ok; printf("%s    %s\n", ok ? "ok  " : "FAIL", n); }
+/* writing: a pretend process with two pages, whose memory the "kernel" has somewhere else */
+static uint8_t phys[4][4096], proc_sees[2]; static int alive, puts_ok, wrote, asked; 
+static int f_ok(int p) { (void)p; asked++; return alive; }
+static int f_get(int p, uint64_t va, void *to, size_t n) { (void)p; for(size_t i = 0; i < n; i++) { uint64_t a = va + i - 0x10000; if(a >= 8192) return -1; ((uint8_t *)to)[i] = phys[a >> 12][a & 4095]; } return 0; }
+static int f_put(int p, uint64_t va, const void *b, size_t n) { (void)p; (void)va; (void)b; (void)n; return puts_ok ? 0 : -1; }
+static int f_where(int p, uint64_t va, uint64_t *at, size_t *len) { (void)p; uint64_t a = va - 0x10000; *at = K + ((uint64_t)proc_sees[a >> 12] << 12) + (a & 4095); *len = 4096 - (a & 4095); return 0; }
+static int f_kget(uint64_t at, void *to, size_t n) { memcpy(to, phys[0] + (at - K), n); return 0; }
+static int f_kput(uint64_t at, const void *b, size_t n) { wrote++; memcpy(phys[0] + (at - K), b, n); return 0; }
+static void writing(void) {
+  static const kput_t io = {f_ok, f_get, f_put, f_where, f_kget, f_kput}; uint8_t b[16]; memset(b, 0x77, sizeof(b));
+  for(int i = 0; i < 4; i++) memset(phys[i], i + 1, 4096);
+  proc_sees[0] = 0; proc_sees[1] = 1; alive = puts_ok = 1;
+  check("writing: the debug interface does it, nothing else is touched", !kput(&io, 5, b, 0x10ff8, 16) && !wrote);
+  puts_ok = 0; check("... it does not: straight to the memory, over the end of a page", !kput(&io, 5, b, 0x10ff8, 16) && wrote == 2 && !memcmp(phys[0] + 0xff8, b, 16) && phys[1][8] == 2);
+  proc_sees[1] = 3; wrote = 0; check("... the memory behind it is somebody else's: not written", kput(&io, 5, b, 0x11100, 8) == KPUT_OTHER && !wrote && phys[3][0x100] == 4);
+  alive = 0; proc_sees[1] = 1; check("... the game is ending: not written", kput(&io, 5, b, 0x11100, 8) == -1 && !wrote);
+  alive = 1; check("... not its memory: not written", kput(&io, 5, b, 0x12000, 8) == -1 && !wrote);
+}
 int main(void) {
-  static kmods_t k; build();
+  static kmods_t k; writing(); build();
   int r = kmods_walk(&k, K + 0x1000, rd);
   check("the libraries of a game: all found, nothing read that is not there", !r && !dead && k.n == 4 && kmods_find(&k, "late.prx") && kmods_find(&k, "eboot.bin")->base == 0x800000000ull);
   check("... a function", kmods_symbol(&k, "libSceVideoOut.sprx", "abcdefghijk", rd) == 0x802001230ull && !dead); r = reads;

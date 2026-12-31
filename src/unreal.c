@@ -106,7 +106,8 @@ static int take(unreal_t *u, int pid, uint64_t at, const vma_t *m) {
 }
 
 /* What a setting should be, given what the game wants. */
-static float target(int i, float a, int res) {
+static float target(int i, float a, int res, int full) {
+  if(full && !i && a > 0 && a < 121) return 120;     /* t.MaxFPS */
   if(want[i].rule == SCALE) {                     /* 0 stands for "as the engine thinks", which is 100 */
     float b = (a > 0 ? a : 100) * (float)res / 100;
     return res > 100 ? (b < 100 ? 100 : b > 200 ? 200 : b) : b < 40 ? 40 : b;
@@ -126,12 +127,12 @@ static void hold(unreal_t *u, int pid, int on) {
     uint32_t x[2], y[2]; int w = !!(on & want[i].group);
     if((!w && !u->v[i].on) || plat_read(pid, u->v[i].at, x, 8)) continue;
     if(!w) { x[0] = x[1] = u->v[i].was; plat_write_data(pid, u->v[i].at, x, 8); u->v[i].on = 0; plat_log("  %s back at %g", want[i].name, (double)value(u->v[i].was, want[i].isf)); continue; }
-    uint32_t held = bits_of(target(i, value(u->v[i].was, want[i].isf), res), want[i].isf);
+    uint32_t held = bits_of(target(i, value(u->v[i].was, want[i].isf), res, on & UE_120), want[i].isf);
     if(u->v[i].on && x[0] == held && x[1] == held) continue;
     if(x[0] != x[1]) continue;                   /* on its way from one thread to the other */
     float a = value(x[0], want[i].isf); if(!(a >= want[i].lo && a <= want[i].hi)) { u->v[i].at = 0; continue; }     /* gone */
     if(!u->v[i].on || x[0] != u->v[i].put) u->v[i].was = x[0];       /* the game has set it since */
-    y[0] = y[1] = bits_of(target(i, value(u->v[i].was, want[i].isf), res), want[i].isf);
+    y[0] = y[1] = bits_of(target(i, value(u->v[i].was, want[i].isf), res, on & UE_120), want[i].isf);
     if(y[0] != x[0] && plat_write_data(pid, u->v[i].at, y, 8)) continue;
     if(!u->v[i].on || y[0] != u->v[i].put) plat_log("  %s: %g, now %g", want[i].name, (double)a, (double)value(y[0], want[i].isf));
     u->v[i].put = y[0]; u->v[i].on = 1;

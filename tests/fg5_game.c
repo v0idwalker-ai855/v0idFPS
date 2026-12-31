@@ -4,7 +4,7 @@
  * programs (gpu/fg5.c, for the processor); the TV shows one picture every 60th
  * of a second and writes down which. What it cannot tell: whether the real chip
  * takes these packets, how pictures are laid out in tiles, how long it takes.
- * argv: root tid flags, or "pictures": how good they are, in dB.
+ * argv: root tid flags, or "pictures", full, half or quarter, how light: how good they are, in dB.
  * D compressed  L in lines  M, O little memory of either kind  R the system takes no more pictures
  * N it does not take a flip of ours  F lists nearly full  U other lists  T TV at 120 Hz  S 60 a second
  * B the chip never reports  E goes by flip events  W ... and lets the chip wait  H 3840 x 2160
@@ -12,6 +12,7 @@
  * Y nearly no memory of either kind  I one place in memory never says that a picture has left the TV  G asks how big the TV is, 4 times the memory
  * p takes a block of 6236 MB, a number that stands five times in its code, of 4 more  q the same and closes if it is less  h the same and hangs  m another such number  c among its constants too
  * s asks how much there is and leaves 4 MB of it  e the system does not say how much is free
+ * v gets slower by it unless ours are made the lightest way  J starts its next picture when it hears that the last one shows, and needs most of its time for it
  * A for the whole program: asks for 30 like any game  Q has the function for its lists, never calls it */
 #define _GNU_SOURCE
 #include <math.h>
@@ -61,7 +62,7 @@ static void all_groups(prog_t *f, u64 tab, int arg, int gx, int gy) { for(int j 
 
 /* ---- the chip ---- */
 static double secs(void); static volatile u64 label14; static int stuck;
-static struct { u32 n; int width; float vx, vy, zoom; } truth; static int runs, lists, quick, mute, hdr, slower; static double best_db = 99, mix_db; static u32 *want_pic;
+static struct { u32 n; int width; float vx, vy, zoom; } truth; static int runs, lists, quick, mute, hdr, slower, light, level_now; static double best_db = 99, mix_db; static u32 *want_pic;
 static int torn, words, cur = -1; static u64 own[2];
 static int queue[64], shown[4096], nshown; static int64_t queue_arg[64], shown_arg[4096]; static unsigned qw, qr; static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static void on_tv(int idx, int64_t arg) { pthread_mutex_lock(&lock); queue[qw % 64] = idx; if(idx == 14) label14 = 1; queue_arg[qw++ % 64] = arg; pthread_mutex_unlock(&lock); }
@@ -71,8 +72,10 @@ static void check_made(const table_t *t) {
   double d = db(out, want_pic, (int)n, hdr); if(d < best_db) { best_db = d; mix_db = db(mix, want_pic, (int)n, hdr); } free(mix);
 }
 static int chip(const u32 *p, const u32 *end) {
-  const u32 *begin = NULL; u32 sh[0x300] = {0}; int disp = 0, clean = 1, flushed = 0; static const struct { u32 at, r; prog_t *f; int cells; } prog[] = {{FG5_SHRINK, FG5_SHRINK_R, main_shrink, 1}, {FG5_SEARCH, FG5_SEARCH_R, main_search, 1}, {FG5_AGREE, FG5_AGREE_R, main_agree, 1}, {FG5_CUT, FG5_CUT_R, main_cut, 2}, {FG5_BETWEEN, FG5_BETWEEN_R, main_between, 0}};
-  static const int order[] = {0, 1, 2, 2, 2, 3, 4}, args[] = {0, 0, 3, 1 | 1 << 8, 1, 1 << 8, 1 << 8};
+  const u32 *begin = NULL; u32 sh[0x300] = {0}; int disp = 0, clean = 1, flushed = 0; static const struct { u32 at, r; prog_t *f; int cells; } prog[] = {{FG5_SHRINK, FG5_SHRINK_R, main_shrink, 1}, {FG5_SEARCH, FG5_SEARCH_R, main_search, 1}, {FG5_AGREE, FG5_AGREE_R, main_agree, 1}, {FG5_CUT, FG5_CUT_R, main_cut, 2}, {FG5_BETWEEN, FG5_BETWEEN_R, main_between, 0}, {FG5_EXACT, FG5_EXACT_R, main_exact, 1}, {FG5_QUAD, FG5_QUAD_R, main_quad, 3}};
+  /* which programs, by how light ours are made; and the word each gets */
+  static const int orders[LEVELS5][7] = {{0, 1, 2, 2, 2, 3, 4}, {0, 1, 2, 2, 3, 5, 6}, {0, 1, 2, 2, 3, 5, 6}}, argss[LEVELS5][7] = {{0, 0, 3, 1 | 1 << 8, 1, 1 << 8, 1 << 8}, {0, 0, 3, 1 | 1 << 8, 0, 0, 1 | 1 << 8}, {0, 0, 3, 1 | 1 << 8, 0, 0, 1 << 8}}; enum { ALL = 7 };
+  int may = (1 << LEVELS5) - 1, lv = 0; const int *order = orders[0], *args = argss[0];
   while(p < end) {
     u32 h = p[0], op = h >> 8 & 255, n = (h >> 16 & 0x3fff) + 1; u64 a;
     if(h >> 30 != 3 || p + 1 + n > end) { WRONG("no packet: %08x", h); break; }
@@ -80,27 +83,30 @@ static int chip(const u32 *p, const u32 *end) {
     case 0x10: if(p[1] == 0xf11b) on_tv((int)p[3], (int64_t)((u64)p[6] << 32 | p[5])); break;
     case 0x93: { a = (u64)p[3] << 32 | p[2]; if(n != 8 || p[1] != 0x113 || a != (u64)&label14) WRONG("wait"); double s = secs(); while(label14 && secs() - s < 2) usleep(200); if(label14) WRONG("the chip waits for ever for ours"); begin = p; break; }
     case 0x46: if(!begin) begin = p; if(p[1] != 0x407) WRONG("event %x", p[1]); flushed = 1; break;
-    case 0x49: a = (u64)p[4] << 32 | p[3]; if(n != 7 || (p[1] != 0x0620e514 && p[1] != 0x0620e528) || p[2] != 0x23010000) WRONG("release"); if(begin && p[1] == 0x0620e528) words = (int)(p + 8 - begin); if(!mute || p[1] == 0x0620e514) *(volatile u32 *)a = p[5]; if(disp && disp != 7) WRONG("label after %d", disp); break;
+    case 0x49: a = (u64)p[4] << 32 | p[3]; if(n != 7 || (p[1] != 0x0620e514 && p[1] != 0x0620e528) || p[2] != 0x23010000) WRONG("release"); if(begin && p[1] == 0x0620e528) words = (int)(p + 8 - begin); if(!mute || p[1] == 0x0620e514) *(volatile u32 *)a = p[5]; if(disp && disp != ALL) WRONG("label after %d", disp); break;
     case 0x3c: a = (u64)p[3] << 32 | p[2]; if(p[1] != 0x13 || p[5] != ~0u || *(volatile u32 *)a != p[4]) WRONG("the chip waits for ever"); break;
     case 0x58: if(n != 7 || !flushed || (p[7] != 0x3a0 && p[7] != 0x53a1)) WRONG("acquire"); clean = 1; break;
     case 0x76: if(!(h & 2)) WRONG("not compute"); for(u32 i = 1; i < n; i++) sh[p[1] + i - 1] = p[1 + i]; break;
     case 0x15: {
-      u64 code = (u64)sh[0x20d] << 40 | (u64)sh[0x20c] << 8, tab = (u64)sh[0x241] << 32 | sh[0x240]; const table_t *t = (const table_t *)tab; int k = disp < 7 ? order[disp] : 0, w, h_;
-      if(disp >= 7 || !(h & 2) || n != 4) { WRONG("dispatch %d", disp); break; }
-      if(!clean) WRONG("no barrier before %d", disp);
+      u64 code = (u64)sh[0x20d] << 40 | (u64)sh[0x20c] << 8, tab = (u64)sh[0x241] << 32 | sh[0x240]; const table_t *t = (const table_t *)tab; int k = 0, w, h_;
+      for(int l = 0; l < LEVELS5; l++) if(disp >= ALL || (code - prog[orders[l][disp]].at) & 0xfff || memcmp((const void *)code, gpu_fg5 + prog[orders[l][disp]].at, 64) || (int)sh[0x242] != argss[l][disp] || t->half != (int)half5((u32)l, (u32)t->w)) may &= ~(1 << l);
+      if(!may) { WRONG("program %d fits no level", disp); disp++; break; }
+      lv = __builtin_ctz((unsigned)may); order = orders[lv]; args = argss[lv]; k = order[disp];
+      if(!(h & 2) || n != 4) { WRONG("dispatch %d", disp); break; }
+      if(!clean && k != 5) WRONG("no barrier before %d", disp);
       const uint8_t *c = (const uint8_t *)code; if((code - prog[k].at) & 0xfff || memcmp(c, gpu_fg5 + prog[k].at, 64) || sh[0x212] != prog[k].r || sh[0x213] != 0x986 || sh[0x207] != 8 || sh[0x208] != 8 || sh[0x209] != 1 || (int)sh[0x242] != args[disp]) WRONG("program %d", disp);
       size_of(&t->out, &w, &h_); int cw = ((w >> t->half) + 7) / 8, ch = ((h_ >> t->half) + 7) / 8;
-      if(t->w != w || t->h != h_ || t->cw != cw || t->ch != ch || t->half != (w > 2560) || w != truth.width || (tab & 255)) WRONG("table");
-      int c8 = prog[k].cells; if((int)p[1] != (c8 == 2 ? 1 : c8 ? (cw + 7) / 8 : (w + 7) / 8) || (int)p[2] != (c8 == 2 ? 1 : c8 ? (ch + 7) / 8 : (h_ + 7) / 8) || p[3] != 1 || p[4] != 5) WRONG("size of %d", disp);
+      if(t->w != w || t->h != h_ || t->cw != cw || t->ch != ch || w != truth.width || (tab & 255)) WRONG("table");
+      int c8 = prog[k].cells; if((int)p[1] != (c8 == 3 ? (w + 15) / 16 : c8 == 2 ? 1 : c8 ? (cw + 7) / 8 : (w + 7) / 8) || (int)p[2] != (c8 == 3 ? (h_ + 15) / 16 : c8 == 2 ? 1 : c8 ? (ch + 7) / 8 : (h_ + 7) / 8) || p[3] != 1 || p[4] != 5) WRONG("size of %d", disp);
       if(!disp) { u64 at = (u64)(t->out.w[1] & 0xff) << 40 | (u64)t->out.w[0] << 8; int own_ = at == own[0] ? 14 : at == own[1] ? 15 : -1; pthread_mutex_lock(&lock); torn += own_ < 0 || cur == own_; for(unsigned q = qr; q != qw; q++) torn += queue[q % 64] == own_; pthread_mutex_unlock(&lock); }       /* never into one that shows or is about to */
       if(lists < quick) all_groups(prog[k].f, tab, args[disp], (int)p[1], (int)p[2]);
-      if(++disp == 7 && lists < quick) { runs++; check_made(t); }
+      if(++disp == ALL && __builtin_popcount((unsigned)may) == 1 && lists < quick) { runs++; check_made(t); }
       clean = flushed = 0; break; }
     default: WRONG("packet %x", op);
     }
     p += n + 1;
   }
-  if(disp) { lists++; if(disp != 7) WRONG("%d programs", disp); if(slower) usleep(45000); }
+  if(disp) { lists++; if(disp != ALL || __builtin_popcount((unsigned)may) != 1) WRONG("%d programs", disp); level_now = lv; if(slower || (light && lv < LEVELS5 - 1)) usleep(45000); }
   return disp;
 }
 
@@ -146,22 +152,22 @@ static u32 *SetFlip(dcb_t *d, u32 h, int idx, u32 mode, int64_t arg) {
   if(d->up + 24 > d->down) return NULL;
   memset(p, 0, 96); p[0] = 0xc0161000; p[1] = 0xf11b; p[2] = h; p[3] = (u32)idx; p[4] = mode; p[5] = (u32)arg; p[6] = (u32)((u64)arg >> 32); d->up += 24; if(other) d->kept++; return p; }
 
-static int number(const char *w) {
-  int hh = 720, ww = 1280; float z = !strcmp(w, "half") ? 2 : 1; int half = z > 1; hdr = 1; size_t n = (size_t)ww * (size_t)hh; u64 v[4]; for(int i = 0; i < 4; i++) v[i] = (u64)mmap(NULL, n * 4, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+static int number(const char *w, int level) {
+  int hh = 720, ww = 1280, half = !strcmp(w, "half") ? 1 : !strcmp(w, "quarter") ? 2 : 0; float z = half ? 2 : 1; hdr = 1; size_t n = (size_t)ww * (size_t)hh; u64 v[4]; for(int i = 0; i < 4; i++) v[i] = (u64)mmap(NULL, n * 4, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
   static const float way[][2] = {{0, 0}, {10, -4}, {24, 6}, {56, 14}, {90, 20}, {9000, 0}};         /* the last: another place */
   for(int k = 0; k < 6; k++) {
     static table_t t; draw((u32 *)v[0], ww, hh, 0, way[k][0], way[k][1], z, 1); draw((u32 *)v[1], ww, hh, 1, way[k][0], way[k][1], z, 1); want_pic = (u32 *)v[3];
     if(k == 5) for(size_t i = 0; i < n; i++) { rgb_t q = unpack3(((u32 *)v[0])[i], 1); ((u32 *)v[0])[i] = pack3((rgb_t){q.x * .5f, q.y * .5f, q.z * .5f}, 1); }
     for(int i = 0; i < 3; i++) { v8i *d = i == 0 ? &t.old : i == 1 ? &t.new_ : &t.out; u32 q[8] = {(u32)(v[i] >> 8), (u32)(v[i] >> 40) | 50u << 20 | (u32)((ww - 1) & 3) << 30, (u32)(ww - 1) >> 2 | (u32)(hh - 1) << 14, 0x91b00fac, 0, 0x700000, 0, 0}; memcpy(d, q, 32); }
     t.w = ww; t.h = hh; t.half = half; t.cw = ((ww >> half) + 7) / 8; t.ch = ((hh >> half) + 7) / 8; free((void *)t.mem); t.mem = (u64)malloc((size_t)(t.cw * t.ch) * 16 + 16); int gx = (t.cw + 7) / 8, gy = (t.ch + 7) / 8; u64 a = (u64)&t;
-    all_groups(main_shrink, a, 0, gx, gy); all_groups(main_search, a, 0, gx, gy); all_groups(main_agree, a, 3, gx, gy); all_groups(main_agree, a, 1 | 1 << 8, gx, gy); all_groups(main_agree, a, 1, gx, gy); all_groups(main_cut, a, 1 << 8, 1, 1); int cut = ((int *)t.mem)[4 * t.cw * t.ch]; wrong += cut != (k == 5); all_groups(main_between, a, 1 << 8, (ww + 7) / 8, (hh + 7) / 8);
+    all_groups(main_shrink, a, 0, gx, gy); all_groups(main_search, a, 0, gx, gy); all_groups(main_agree, a, 3, gx, gy); all_groups(main_agree, a, 1 | 1 << 8, gx, gy); if(!level) all_groups(main_agree, a, 1, gx, gy); all_groups(main_cut, a, !level << 8, 1, 1); int cut = ((int *)t.mem)[4 * t.cw * t.ch]; wrong += cut != (k == 5); if(!level) all_groups(main_between, a, 1 << 8, (ww + 7) / 8, (hh + 7) / 8); else { all_groups(main_exact, a, 0, gx, gy); all_groups(main_quad, a, (level == 1) | 1 << 8, (ww + 15) / 16, (hh + 15) / 16); }
     truth.n = 1; truth.zoom = z; truth.vx = way[k][0]; truth.vy = way[k][1]; best_db = 1e9; check_made(&t); printf("%.0f %.0f %.1f %.1f %d\n", (double)way[k][0], (double)way[k][1], best_db, mix_db, wrong + (cut && memcmp((u32 *)v[2], (u32 *)v[1], n * 4)));
   }
   return wrong;
 }
 
 int main(int c, char **v) {
-  if(c > 2 && !strcmp(v[1], "pictures")) return number(v[2]);
+  if(c > 2 && !strcmp(v[1], "pictures")) return number(v[2], c > 3 ? atoi(v[3]) : 0);
   if(c < 4) return 2;
   const char *f = v[3]; u64 base = 0x100000000ull; size_t text = 0x8000; pthread_t th; char path[256], tmp[256];
 #define IS(ch) (!!strchr(f, ch))
@@ -171,7 +177,7 @@ int main(int c, char **v) {
   if(IS('x')) { t[0x1c00] = 0xbf; int pages = (int)(stock >> 14); memcpy(t + 0x1c01, &pages, 4); }              /* and its number of pages */
   { const u64 two[] = {0x23f000000ull, 0x23f800000ull, 0x13f800000ull}; for(int i = 0; block && i < 18; i++) { uint8_t *z = t + 0x1800 + i * 31; z[0] = 0x48; z[1] = 0xb8; memcpy(z + 2, &two[i % 3], 8); } }      /* two numbers side by side, as one big game has them */
   mprotect(t, text, PROT_READ | PROT_EXEC); if(IS('c')) { u64 *k = mmap(t + text + 0x8000, 0x4000, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0); k[9] = stock; mprotect(k, 0x4000, PROT_READ); } mum = IS('e');
-  hz = IS('T') ? 120 : 60; hdr = IS('K'); mute = IS('B'); slower = IS('V'); refuse = IS('N'); take = !IS('R'); other = IS('U'); if(IS('M')) room = IS('H') ? 76 : 60; if(IS('G')) room = 18; if(IS('Y')) room = 9; if(IS('O') || IS('Y')) flex = 1; stuck = IS('I'); single = IS('M') || IS('G');
+  hz = IS('T') ? 120 : 60; hdr = IS('K'); mute = IS('B'); slower = IS('V'); light = IS('v'); refuse = IS('N'); take = !IS('R'); other = IS('U'); if(IS('M')) room = IS('H') ? 76 : 60; if(IS('G')) room = 18; if(IS('Y')) room = 9; if(IS('O') || IS('Y')) flex = 1; stuck = IS('I'); single = IS('M') || IS('G');
   int n = IS('C') ? 3 : 2, w = IS('H') || IS('G') ? 3840 : 640, h = IS('H') || IS('G') ? 2160 : 360; quick = IS('H') || IS('G') || IS('S') ? 0 : 4;         /* drawing takes time that a game at 60 does not have */ truth.width = w; truth.zoom = 1; truth.vx = 12; truth.vy = -4; want_pic = malloc((size_t)w * (size_t)h * 4);
   got[5] = IS('P') ? 0 : (u64)&SetFlip; if(IS('Z')) got[5] = 0;
   got[6] = (u64)&Reg; got[7] = (u64)&FlipStat; if(IS('E')) got[8] = (u64)&Event; if(IS('W')) got[9] = (u64)&DmemSize;
@@ -209,6 +215,7 @@ int main(int c, char **v) {
     u64 fl = IS('Q') ? 0 : ((volatile u64 *)got)[5]; int64_t arg = 0x500000000ll + k;
     if(fl) { u32 *ret = ((u32 *(*)(dcb_t *, u32, int, u32, int64_t))fl)(&d, HANDLE, i, 1, arg); badargs += ret != d.up - 24; int dis = chip(d.bottom, d.up); changed += dis != 0; if(!dis) { orig++; badargs += d.up - d.bottom != 28; } }
     u64 st[16]; badargs += ((int (*)(int, u64 *))((volatile u64 *)got)[7])(HANDLE, st); if((int)st[7] >= n) odd_cur++;
+    if(IS('J')) { double from = secs(); for(;;) { ((int (*)(int, u64 *))((volatile u64 *)got)[7])(HANDLE, st); if(((int)st[7] == i && (int64_t)st[3] == arg) || secs() - from > .2) break; usleep(300); } usleep(24000); next = secs(); }
     if(++frames % 8 == 0) {
       struct timeval none = {0, 0}; fd_set r; FD_ZERO(&r); FD_SET(0, &r);
       if(select(1, &r, NULL, NULL, &none) > 0) {
@@ -223,8 +230,8 @@ int main(int c, char **v) {
             else { int b = shown[q - 1] >= 14 ? q - 2 : q - 1; if(b >= 0) g += shown_arg[q] != shown_arg[b] + 1; }
           }
           pthread_mutex_unlock(&lock);
-          printf("{\"made\":%d,\"order\":%d,\"twice\":%d,\"lost\":%d,\"wrong\":%d,\"badargs\":%d,\"odd_cur\":%d,\"lists\":%d,\"untouched\":%d,\"runs\":%d,\"db\":%.1f,\"mix\":%.1f,\"allocs\":%d,\"maps\":%d,\"unmaps\":%d,\"releases\":%d,\"ours\":%d,\"unregs\":%d,\"imports\":%d,\"queue\":%d,\"torn\":%d,\"rate\":%d,\"words\":%d,\"first\":\"%s\"}\n", made, order, twice, g, wrong, badargs, odd_cur, changed, orig, runs, best_db, mix_db, allocs, maps, unmaps, releases, ours, unregs,
-            got[5] == (IS('P') ? 0 : (u64)&SetFlip) && got[6] == (u64)&Reg && got[7] == (u64)&FlipStat, (int)(qw - qr), torn, rate, words, first); fflush(stdout);
+          printf("{\"made\":%d,\"order\":%d,\"twice\":%d,\"lost\":%d,\"wrong\":%d,\"badargs\":%d,\"odd_cur\":%d,\"lists\":%d,\"untouched\":%d,\"runs\":%d,\"db\":%.1f,\"mix\":%.1f,\"allocs\":%d,\"maps\":%d,\"unmaps\":%d,\"releases\":%d,\"ours\":%d,\"unregs\":%d,\"imports\":%d,\"queue\":%d,\"torn\":%d,\"rate\":%d,\"words\":%d,\"level\":%d,\"first\":\"%s\"}\n", made, order, twice, g, wrong, badargs, odd_cur, changed, orig, runs, best_db, mix_db, allocs, maps, unmaps, releases, ours, unregs,
+            got[5] == (IS('P') ? 0 : (u64)&SetFlip) && got[6] == (u64)&Reg && got[7] == (u64)&FlipStat, (int)(qw - qr), torn, rate, words, level_now, first); fflush(stdout);
         }
       }
     }

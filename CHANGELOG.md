@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.0.0
+
+- **Up to 120 FPS** for PS4 and PS5 games, without another payload. The system is told that a game may use 120 Hz at the moment it starts, in memory only, and that is gone when the game closes. Off by default. It needs
+  a screen with 120 Hz. Seen on one console with 14.23: light games at 120, heavier ones between 60 and 120
+- **Maximum FPS or Stable.** Maximum shows each picture as soon as it is ready while a game is below 120, so it no longer falls from 120 to 60 at once; without VRR the picture may tear then. Stable waits for the TV, and
+  goes to a steady 60 where 120 is not held
+- 60 FPS and 120 FPS have their switches on the first page. The app says when the screen or the settings of the console do not give 120, and when a game has to be opened again
+- The engine with a 60 FPS mode of its own goes above 60: its own limiter no longer waits, and its steps follow its pictures
+- **Starts by itself after the jailbreak**, with [Payload Manager](https://github.com/itsPLK/ps5-payload-manager): v0idFPS keeps a copy of itself and is added at the end of the list of what that starts. On by default,
+  with a switch. If you take it out of the list over there it stays out
+- The counter on the TV stays on once it was chosen. Before, it turned itself off and saved that
+- A game that is closed while it is still starting is no longer read at that moment. That may have been what switched a console off
+- PS4 games that can freeze above 30: their work for the graphics chip is put in order first, and only then the limit goes, by itself
+- Unity games whose list of functions is one for all classes: their movement clock is found now
+- More places for the small code of v0idFPS, so more games can be counted and changed
+- Known: Frostbite games stay at 60. One test build of this version took the console down as it was sent, and the cause is not known. Not all tests with simulated games pass yet
+
 ## 0.58
 
 - **Frame Gen turns itself off in games that reach 60 by themselves.** 60 of their own always comes first now. After about two minutes at 60 nothing is prepared for Frame Gen in that game any more, also at
