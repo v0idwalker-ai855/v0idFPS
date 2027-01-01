@@ -105,8 +105,9 @@ static int good_tid(const char *s) {
   return !s[9];
 }
 
+static void mods_drop(int pid);
 int plat_procs(proc_t *out, int max) {
-  static struct { int pid, tries; char tid[10]; } seen[1024];      /* do not ask twice about each process */
+  static struct { int pid, tries; char tid[10]; uint32_t run; } seen[1024];      /* do not ask twice about each process */
   static int nseen;
   int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PROC, 0}, n = 0, me = getpid();
   size_t sz = 0; uint8_t *b, *p;
@@ -134,7 +135,11 @@ int plat_procs(proc_t *out, int max) {
         if(good_tid(t)) memcpy(seen[i].tid, t, 10);
       }
     }
-    if(!strncmp(seen[i].tid, "CUSA", 4) || !strncmp(seen[i].tid, "PPSA", 4)) { out[n].pid = pid; memcpy(out[n++].tid, seen[i].tid, 10); }
+    if(!strncmp(seen[i].tid, "CUSA", 4) || !strncmp(seen[i].tid, "PPSA", 4)) {
+      uint32_t h = 5381; for(size_t c = 0; c < sizeof(k->ki_comm) && k->ki_comm[c]; c++) h = h * 33 + (uint8_t)k->ki_comm[c];
+      if(seen[i].run && seen[i].run != h) { plat_log("process %d is %s now", pid, k->ki_comm); mods_drop(pid); }
+      seen[i].run = h; out[n].pid = pid; out[n].run = h; memcpy(out[n++].tid, seen[i].tid, 10);
+    }
   }
   /* forget the processes that ended, their numbers are used again */
   for(int i = 0; i < nseen;) if(!plat_alive(seen[i].pid)) seen[i] = seen[--nseen]; else i++;
@@ -188,6 +193,7 @@ static kmods_t mods[4];
  * So it is asked before each piece whether the game is still there. */
 static int look_pid;
 static int look_alive(uint64_t at, void *to, size_t n) { return status(look_pid) == 1 || status(look_pid) < 0 ? -1 : look(at, to, n); }
+static void mods_drop(int pid) { pthread_mutex_lock(&one); for(int i = 0; i < 4; i++) if(mods[i].pid == pid) kmods_forget(&mods[i]); pthread_mutex_unlock(&one); }      /* another program runs in that process now */
 /* What is known about its libraries, and if this one is not among them, looked up again, but not too often. Called with the lock. */
 static kmods_t *mods_of(int pid, const char *want) {
   kmods_t *k = NULL, *old = &mods[0]; uint64_t now = plat_ms(), head; intptr_t p; int32_t is = 0; static uint64_t said;
@@ -354,19 +360,21 @@ static int put(const char *path, const void *b, size_t n) {
   return fclose(f) || w != n ? -1 : 0;
 }
 
+static const char *tile_id(void) { return g_media ? TILE_MEDIA : TILE_GAMES; }
 int tile_install(int port, const uint8_t *icon, size_t icon_len) {
-  char json[512], old[512], jp[96], ip[96]; struct stat st;
-  int n = snprintf(json, sizeof(json), "{\n  \"applicationCategoryType\": 0,\n  \"titleId\": \"%s\",\n  \"deeplinkUri\": \"http://127.0.0.1:%d/?tile\",\n"
-    "  \"localizedParameters\": {\n    \"defaultLanguage\": \"en-US\",\n    \"en-US\": {\n      \"titleName\": \"v0idFPS " VERSION "\"\n    }\n  }\n}\n", TILE_ID, port);
-  snprintf(jp, sizeof(jp), "/user/app/%s/sce_sys/param.json", TILE_ID);
-  snprintf(ip, sizeof(ip), "/user/app/%s/sce_sys/icon0.png", TILE_ID);
+  char json[512], old[512], jp[96], ip[96], bp[64], dp[80]; struct stat st; const char *const id = tile_id(); int media = g_media;
+  snprintf(bp, sizeof(bp), "/user/app/%s", id); snprintf(dp, sizeof(dp), "%s/sce_sys", bp);
+  int n = snprintf(json, sizeof(json), "{\n  \"applicationCategoryType\": %d,\n  \"titleId\": \"%s\",\n  \"deeplinkUri\": \"http://127.0.0.1:%d/?tile\",\n"
+    "  \"localizedParameters\": {\n    \"defaultLanguage\": \"en-US\",\n    \"en-US\": {\n      \"titleName\": \"v0idFPS " VERSION "\"\n    }\n  }\n}\n", media ? 65536 : 0, id, port);
+  snprintf(jp, sizeof(jp), "/user/app/%s/sce_sys/param.json", id);
+  snprintf(ip, sizeof(ip), "/user/app/%s/sce_sys/icon0.png", id);
   FILE *f = fopen(jp, "rb"); int was = f != NULL;          /* an earlier version */
   if(f) {
     size_t r = fread(old, 1, sizeof(old), f); fclose(f);
-    char meta[96]; snprintf(meta, sizeof(meta), "/user/appmeta/%s", TILE_ID);
+    char meta[96]; snprintf(meta, sizeof(meta), "/user/appmeta/%s", id);
     if(r == (size_t)n && !memcmp(old, json, r) && !stat(ip, &st) && (size_t)st.st_size == icon_len && !stat(meta, &st)) return 0;
   }
-  mkdir("/user/app", 0755); mkdir("/user/app/" TILE_ID, 0755); mkdir("/user/app/" TILE_ID "/sce_sys", 0755);
+  mkdir("/user/app", 0755); mkdir(bp, 0755); mkdir(dp, 0755);
   if(put(jp, json, (size_t)n) || put(ip, icon, icon_len)) { plat_log("tile: the files could not be written"); return -1; }
 
 
@@ -378,7 +386,7 @@ int tile_install(int port, const uint8_t *icon, size_t icon_len) {
   if(!init || (!dir && !all)) { plat_log("tile: the installer lacks a function"); return -1; }
   int rc = init();
   plat_log("tile: installer ready (0x%08x)", rc);
-  if(!rc) rc = dir ? dir(TILE_ID, "/user/app/", NULL) : all(NULL);
+  if(!rc) rc = dir ? dir(id, "/user/app/", NULL) : all(NULL);
   plat_log("tile: installed (0x%08x)", rc);
   return rc ? -1 : was ? 2 : 1;
 }
@@ -392,11 +400,12 @@ static int is_tile(const char *id) {
   return strstr(b, id) && strstr(b, "\"titleName\": \"v0idFPS ") && strstr(b, "/?tile\"");
 }
 int tile_clean(void) {
+  const char *const id = tile_id(); char ap[64]; snprintf(ap, sizeof(ap), "/user/appmeta/%s", id);
   static const char *const old[] = TILES_OLD; int n = 0, (*gone)(const char *) = NULL; struct stat st;
-  int have = is_tile(TILE_ID), meta = !stat("/user/appmeta/" TILE_ID, &st), left = 0; for(size_t i = 0; i < sizeof(old) / sizeof(*old); i++) left += is_tile(old[i]);
+  int have = is_tile(id), meta = !stat(ap, &st), left = 0; for(size_t i = 0; i < sizeof(old) / sizeof(*old); i++) left += strcmp(old[i], id) && is_tile(old[i]);
   plat_log("tile: %d icons of earlier versions%s", left, left && (!have || !meta) ? ", they stay: the new one is not there yet" : "");
   if(!have || !meta) return 0;          /* the new one is not there: the old one is all there is */
-  for(size_t i = 0; i < sizeof(old) / sizeof(*old); i++) if(strcmp(old[i], TILE_ID) && is_tile(old[i])) {
+  for(size_t i = 0; i < sizeof(old) / sizeof(*old); i++) if(strcmp(old[i], id) && is_tile(old[i])) {
     if(!gone) {
       void *h = lib("libSceAppInstUtil.sprx"); int (*init)(void) = h ? (int (*)(void))sym(h, "sceAppInstUtilInitialize") : NULL;
       gone = h ? (int (*)(const char *))sym(h, "sceAppInstUtilAppUnInstall") : NULL;

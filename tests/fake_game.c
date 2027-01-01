@@ -128,7 +128,9 @@ static void *two_steps(void *p) {
   }
   return NULL;
 }
-static int swift; static void *handing_over(void *p) { (void)p; dcb[1000 - 64] = 0xc03e1000; for(uint32_t n = 0;; n++) { usleep(six && !swift ? tired && fg_pairs != tired - 1 ? 45000 : 33000 : 16000); if(tired) tired = fg_pairs + 1; uint32_t *d = dcb, s = 4000;
+/* one that draws 45 by itself, or what its engine's own number says if that is less */
+static int hard; static unsigned heavy_one(void);
+static int swift; static void *handing_over(void *p) { (void)p; dcb[1000 - 64] = 0xc03e1000; for(uint32_t n = 0;; n++) { usleep(hard ? heavy_one() : six && !swift ? tired && fg_pairs != tired - 1 ? 45000 : 33000 : 16000); if(tired) tired = fg_pairs + 1; uint32_t *d = dcb, s = 4000;
     badargs += ((int (*)(uint32_t, uint32_t **, uint32_t *, void *, void *, uint32_t, uint32_t, uint32_t, long))*(volatile uint64_t *)flip_slot)(1, &d, &s, NULL, NULL, 0x1234567, n & 1, 3, 0x123456789al) != 0 && !refused; } }
 static uint64_t *brake_got, *pad_got; static int brake_kind;
 static void *own_engine(void *p) {
@@ -200,6 +202,8 @@ static struct cvar { const char *n; int isf; float v; uint8_t *o; } cv[] = {{"t.
 #define NCV (int)(sizeof(cv) / sizeof(*cv))
 static void put_cv(int i, float v) { int32_t x; if(cv[i].isf) memcpy(&x, &v, 4); else x = (int32_t)v; memcpy(cv[i].o + 0x40, &x, 4); memcpy(cv[i].o + 0x44, &x, 4); }
 static float get_cv(int i) { int32_t x; memcpy(&x, cv[i].o + 0x44, 4); float f; if(!cv[i].isf) return (float)x; memcpy(&f, &x, 4); return f; }
+/* an engine with a fixed frame rate of its own, 40: only t.MaxFPS goes before it, and 0 there is none */
+static int fixed40; static float fixed_to(void) { if(!fixed40) return 0; float f = get_cv(0); return f > 0 ? f : 40; }
 static void unreal(void) {
   char *h = mmap(NULL, 80u << 20, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0); uint64_t *tab = (uint64_t *)(h + (70u << 20) + 0x1010); char *s = h + (20u << 20); int k = 0;
   for(int i = 0; i < 900; i++) {
@@ -235,16 +239,21 @@ static int Reg2(int h, int set, int start, const uint64_t *p, int num, const uin
 static int RegOld(int h, int start, const uint64_t *p, int num, const uint32_t *at) { badargs += h != 0x1234567 || start != 2 || p[0] != 7 || num != 3 || at[3] != 2560; named = 1; return 6; }
 static int Hush(const char *f, ...) { (void)f; return 0; } static int told; static int Tell(int a, const void *b, size_t n, int c) { (void)a; (void)b; (void)n; (void)c; return told++, 0; }
 /* one that shows as many pictures as the TV and its own speed allow. An engine with modes also waits until a picture has taken the step of its mode */
-static uint8_t *modes, *modes_code; static double secs(void);
-static int draws; static uint64_t *pad_at_;
+static uint8_t *modes, *modes_code, *lead; static double secs(void); static float fixed_to(void);
+static volatile int draws, flip_how = 1; static uint64_t *pad_at_, *hand_at;
+/* ... one that hands its pictures over with a call that says how each is to be shown: 1 = with the TV, 2 = as soon as it is ready */
+static int Hand(uint32_t n, void *a, void *b, void *c, void *d, uint32_t h, uint32_t i, uint32_t m, long arg) { badargs += n != 1 || a != (void *)11 || b != (void *)12 || c != (void *)13 || d != (void *)14 || h != 0x1234567 || i != 2 || (m != 1 && m != 2) || arg != 0x123456789al; flip_how = (int)m; return 77; }
+static unsigned heavy_one(void) { float f = lead ? *(volatile float *)(lead + 0x34) : cv[0].o ? get_cv(0) : 0; unsigned own = f > 0 ? (unsigned)(1e6f / f) : 0; return (own > 22000 ? own : 22000) - 300; }
 static void *as_fast(void *p) {
   uint64_t last = 0; (void)p; main_thread = pthread_self();
   for(;;) {
     usleep((unsigned)draws * 1000); uint64_t want = last + (uint64_t)(rate < 0 ? 0 : rate) + 1, n;
-    static double shown; if(modes_code) while(secs() - shown < (modes[8] == 2 ? (double)*(volatile float *)(modes_code + 0x58) : 1 / 30.) - .0005) usleep(300);
-    while((n = beats(us_now())) < want) usleep(300);
+    static double shown; if(fixed_to() > 0) while(secs() - shown < 1 / (double)fixed_to() - .0003) usleep(200);
+    if(lead) { while(secs() - shown < 1 / (double)*(volatile float *)(lead + 0x34) - .0003) usleep(200); } if(modes_code) while(secs() - shown < (modes[8] == 2 ? (double)*(volatile float *)(modes_code + 0x58) : 1 / 30.) - .0005) usleep(300);
+    while((n = beats(us_now())) < want && !(hand_at && flip_how == 2)) usleep(300);
     shown = secs();
     quick = tv_hz() == 120 && rate == 0 && draws < 8; last = n; flips++; badargs += ((int (*)(int, void *))*(volatile uint64_t *)pad_at_)(5, (void *)99) != 78; flips--;
+    if(hand_at) { flips++; badargs += ((int (*)(uint32_t, void *, void *, void *, void *, uint32_t, uint32_t, uint32_t, long))*(volatile uint64_t *)hand_at)(1, (void *)11, (void *)12, (void *)13, (void *)14, 0x1234567, 2, 1, 0x123456789al) != 77; flips--; }
   }
 }
 static int FlipStat(int h, uint64_t *o) { badargs += h != 0x1234567; memset(o, 0, 64); o[0] = (uint64_t)flips; return 0; }
@@ -306,6 +315,11 @@ int main(int c, char **v) {
     nag = !!strchr(f, 'N'); setter = (void (*)(float))(q + 32); pthread_create(&th, NULL, registered, NULL);
   }
   if(strchr(f, 'W')) unreal();
+  if(strchr(f, 'W') && strchr(f, 'b')) { put_cv(0, 0); fixed40 = 1; }
+  if(strchr(f, 'W') && strchr(f, '`')) {         /* the code that makes the first of them: a variable and a name */
+    static const uint8_t mk[] = {0x48, 0x8d, 0x1d, 0, 0, 0, 0, 0x48, 0x8d, 0x35, 0, 0, 0, 0, 0x48, 0x8d, 0x0d, 1, 0, 0, 0, 0x48, 0x89, 0xdf}; uint8_t *c = t + 0x5c00; int32_t d; uint16_t *w = (uint16_t *)(ro + 0x2302); for(int i = 0; i < 9; i++) w[i] = (uint8_t)"t.MaxFPS"[i];
+    memcpy(c, mk, sizeof(mk)); d = (int32_t)((uint8_t *)&got[1310] - (c + 7)); memcpy(c + 3, &d, 4); d = (int32_t)((uint8_t *)w - (c + 14)); memcpy(c + 10, &d, 4); got[1311] = (uint64_t)cv[0].o + 0x40;
+  }
   if(strchr(f, '&')) {         /* the usual forms of a limit: into an object, a variable, a step into an object far in, whole numbers; and two that are none */
     static const uint8_t code[] = {0x41, 0xc7, 0x46, 0x28, 0, 0, 0xf0, 0x41, 0xc7, 0x05, 0, 0, 0, 0, 0, 0, 0xf0, 0x41, 0xc7, 0x83, 0x44, 1, 0, 0, 0x89, 0x88, 0x08, 0x3d, 0x48, 0xb8, 30, 0, 0, 0, 1, 0, 0, 0, 0xc7, 0xc0, 0, 0, 0xf0, 0x41, 0x90, 0x90, 0, 0, 0xf0, 0x41};
     int32_t d = (int32_t)((uint8_t *)&got[1300] - (t + 0x5200 + 18)); memcpy(t + 0x5200, code, sizeof(code)); memcpy(t + 0x5200 + 10, &d, 4); *(float *)&got[1300] = 30;
@@ -321,6 +335,12 @@ int main(int c, char **v) {
     if(!strchr(f, '|')) { static const uint8_t end[] = {0x41, 0x83, 0xfc, 2, 0x7f, 0x1d, 0x48, 0x8d, 0x3d, 0, 0, 0, 0, 0x48, 0x8d, 0x35, 1, 2, 3, 4, 0xc5, 0xfa, 0x11, 0x4d, 0xd4, 0xe8, 1, 2, 3, 4, 0xc5, 0xfa, 0x10, 0x4d, 0xd4};
       memcpy(c + 0x440, end, sizeof(end)); d = 0x480 - 0x44d; memcpy(c + 0x449, &d, 4); strcpy((char *)c + 0x480, "a.cpp(3199) : Assertion Failed (nBaseSamples >= 3)"); }
     modes = calloc(1, 4096); *(uint64_t *)modes = (uint64_t)got + 64; modes[8] = 4; modes[12] = 1; *(float *)(modes + 20) = 1 / 30.f; *(int *)(modes + 0x264) = 30; got[1295] = (uint64_t)modes; modes_code = c;
+  }
+  if(strchr(f, '/')) {         /* an engine that names its settings: code that tells the names, and an object that has them */
+    static const uint8_t reg[] = {0x48, 0x8d, 0x0d, 0, 0, 0, 0, 0x48, 0x89, 8, 0xc7, 0x40, 8, 0x0c, 0, 0, 1, 0x4c, 0x89, 0x70, 0x10, 0x49, 0x8d, 0x4e, 0x3c, 0x48, 0x89, 0x48, 0x18, 0x48, 0x8b, 0x4d, 0xc4};
+    strcpy(ro + 0x2201, "mFps"); strcpy(ro + 0x2206, "mActualFps"); strcpy(ro + 0x2211, "mMaxFps"); uint8_t *c = t + 0x5400; int32_t d;
+    memcpy(c, reg, sizeof(reg)); d = (int32_t)((uint8_t *)ro + 0x2206 - (c + 7)); memcpy(c + 3, &d, 4); c += 0x80; memcpy(c, reg, sizeof(reg)); d = (int32_t)((uint8_t *)ro + 0x2211 - (c + 7)); memcpy(c + 3, &d, 4); c[24] = 0x34;
+    lead = calloc(4, 4096); *(uint64_t *)lead = (uint64_t)got + 64; *(float *)(lead + 0x30) = *(float *)(lead + 0x34) = 30; *(float *)(lead + 0x3c) = 29.9f; got[1295] = (uint64_t)lead; if(strchr(f, '=')) { memcpy(lead + 4096, lead, 64); got[1297] = (uint64_t)lead + 4096; }
   }
   if(strpbrk(f, "@$")) {
     static const char *const nm[] = {"MaxSimFps", "ForceSimRate", "MaxVariableFps", "GameTimeSettings"}; uint64_t *row = got + 1200; frost = mmap((void *)0x500000000, 8 << 20, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);          /* as the first PS4 games: at the same place every time */ frost += (3 << 20) - 16;
@@ -382,6 +402,7 @@ int main(int c, char **v) {
     pthread_t th; draws = strchr(f, '^') ? 5 : 15; pad_at_ = &got[14]; got[14] = (uint64_t)&Pad; int older = strchr(f, ',') && !strchr(f, '.'); got[older ? 10 : 9] = older ? (uint64_t)&RegOld : (uint64_t)&Reg2;
     if(strchr(f, ',')) { const struct { const char *n; void *f; } s[] = {{"sceVideoOutRegisterBuffers", RegOld}, {"memset", memset}, {"vsnprintf", vsnprintf}, {"strlen", strlen}, {"printf", Hush}, {"sceKernelSendNotificationRequest", Tell}, {"strerror", strerror}, {"strncpy", strncpy},
       {"room", mmap(NULL, 0x4000, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0)}, {"slot_open", &got[7]}, {"slot_reg", &got[10]}}; for(size_t i = 0; i < sizeof(s) / sizeof(*s); i++) fprintf(o, "sym %s %llx\n", s[i].n, (unsigned long long)s[i].f); }
+    if(strpbrk(f, ";`")) { hand_at = &got[11]; *hand_at = (uint64_t)&Hand; fprintf(o, "sym sceGnmSubmitAndFlipCommandBuffers %llx\n", (unsigned long long)&Hand); }
     fprintf(o, "sym scePadReadState %llx\nsym sceVideoOutGetFlipStatus %llx\nsym sceVideoOutRegisterBuffers2 %llx\nsym sceVideoOutGetOutputStatus %llx\nsym sceVideoOutGetResolutionStatus %llx\n", (unsigned long long)&Pad, (unsigned long long)&FlipStat, (unsigned long long)&Reg2, (unsigned long long)&OutStat, (unsigned long long)&ResStat); pthread_create(&th, NULL, as_fast, NULL);
   }
   if(strchr(f, 'F') || strchr(f, 'G')) {
@@ -390,7 +411,7 @@ int main(int c, char **v) {
     if(strpbrk(f, "A>")) { pad_got = &got[14]; *pad_got = (uint64_t)&Pad; fprintf(o, "sym scePadReadState %llx\nsym sceVideoOutGetFlipStatus %llx\n", (unsigned long long)&Pad, (unsigned long long)&FlipStat); }
     if(strchr(f, 'J')) { got[13] = (uint64_t)&Dead; fprintf(o, "sym sceGnmSubmitAndFlipCommandBuffers %llx\n", (unsigned long long)got[13]); }      /* there, never called */
     if(strchr(f, 'P')) { *flip_slot = flip_real = strchr(f, '6') ? (uint64_t)&SubmitSix : (uint64_t)&Submit9; got[12] = strchr(f, '6') ? (uint64_t)&RegSix : (uint64_t)&RegBuffers; fprintf(o, "sym sceGnmSubmitAndFlipCommandBuffers %llx\nsym sceVideoOutRegisterBuffers %llx\nsym sceKernelMapFlexibleMemory %llx\nsym sceKernelMprotect %llx\nsym sceKernelAvailableFlexibleMemorySize %llx\n", (unsigned long long)flip_real, (unsigned long long)got[12], (unsigned long long)&MapFlex, (unsigned long long)&Mprot, (unsigned long long)&Room); if(strchr(f, 'O')) room = 60;
-      if(strchr(f, '6')) { six = 1; swift = !!strchr(f, '0'); second = !!strchr(f, 'j'); tired = !!strchr(f, 'm'); late = !!strchr(f, 'z'); crowd = !!strchr(f, 'q'); balk = strchr(f, 'x') ? 44 : strchr(f, 'y') ? 4 : 0; fprintf(o, "sym sceVideoOutGetFlipStatus %llx\n", (unsigned long long)&SixStat);       /* z = the last one is always long on the TV */
+      if(strchr(f, '6')) { six = 1; hard = !!strchr(f, 'a'); swift = !!strchr(f, '0'); second = !!strchr(f, 'j'); tired = !!strchr(f, 'm'); late = !!strchr(f, 'z'); crowd = !!strchr(f, 'q'); balk = strchr(f, 'x') ? 44 : strchr(f, 'y') ? 4 : 0; fprintf(o, "sym sceVideoOutGetFlipStatus %llx\n", (unsigned long long)&SixStat);       /* z = the last one is always long on the TV */
                  /* m = gets slower for every picture in between */ nomem = strchr(f, '9') ? 2 : strchr(f, 'O') ? 1 : strchr(f, 'h') ? 3 : 0; fprintf(o, "sym sceKernelAllocateMainDirectMemory %llx\nsym sceKernelMapDirectMemory %llx\nsym sceVideoOutGetBufferLabelAddress %llx\nsym sceKernelReleaseFlexibleMemory %llx\n", (unsigned long long)&AllocMain, (unsigned long long)&MapDirect, (unsigned long long)&Labels, (unsigned long long)&Release); room = 27; }
       pthread_create(&th, NULL, handing_over, NULL); }
     else if(strpbrk(f, "12345")) { brake_kind = *strpbrk(f, "12345") - '0'; brake_got = &got[20]; brake_got[0] = (uint64_t)&USleep; brake_got[1] = (uint64_t)&NSleep; brake_got[2] = (uint64_t)&WaitVblank;
@@ -435,6 +456,10 @@ int main(int c, char **v) {
     if(ch == 'p') { printf("%d %d %d %d\n", lists1, lists3, wrong, badargs); lists1 = lists3 = 0; fflush(stdout); }
     if(ch == '!') { printf("%u %u %d %d\n", handed, early, badargs, *order_got == (uint64_t)&SubmitOne); handed = early = 0; fflush(stdout); }
     if(ch == '*' && modes) { printf("%d %g %g %g\n", modes[8], 1 / (double)*(float *)(modes_code + 0x312), 1 / (double)*(float *)(modes_code + 0x343), 1 / (double)*(float *)(modes_code + 0x400)); fflush(stdout); }
+    if(ch == ':') { printf("%d %d\n", flip_how, hand_at && *hand_at == (uint64_t)&Hand); fflush(stdout); }
+    if(ch == '<') { draws = draws == 5 ? 10 : 5; printf("%d\n", draws); fflush(stdout); }          /* a heavier place, or a lighter one again */
+    if(ch == '/' && lead) { printf("%g\n", (double)*(float *)(lead + 0x34)); fflush(stdout); }
+    if(ch == ':' && lead) { *(float *)(lead + 0x34) = 30; puts("1"); fflush(stdout); }
     if(ch == '#' && modes) { printf("%g\n", 1 / (double)*(float *)(modes_code + 0x58)); fflush(stdout); }
     if(ch == '+' && modes) { printf("%d %d\n", modes_code[0x446], modes_code[0x448]); fflush(stdout); }
     if(ch == 'j') { printf("%g %d %g %d %d %d %d %.0f\n", (double)*(float *)(frost + 0x24), *(int *)(frost + 0x30), (double)*(float *)(frost + 0x3c), frost[0x46], frost_clock, frost_t[0] ? (int)frost_t[0][1] : 0, frost_t[1] ? (int)frost_t[1][1] : 0, frost_t[1] ? 1 / (double)*(float *)&frost_t[1][5] : 0.); fflush(stdout); }

@@ -1,0 +1,18 @@
+{
+  "name": "v0idFPS",
+  "payloads": [
+    {
+      "id": "v0idfps",
+      "name": "v0idFPS",
+      "filename": "v0idFPS_v1.0.1.elf",
+      "url": "https://github.com/v0idwalker-ai855/v0idFPS/releases/download/1.0.1/v0idFPS_v1.0.1.elf",
+      "source": "https://github.com/v0idwalker-ai855/v0idFPS/releases",
+      "description": "Lifts the 30 FPS limit of PS4 and PS5 games: 60, and up to 120 FPS. Early stage: close your game first, and save before you try it.",
+      "version": "1.0.1",
+      "last_update": "2027-01-01",
+      "category": "Games",
+      "checksum": "09904277afa2dea6a7cbc286d9d07e1c762194636e9d4c359e861683562a9c13",
+      "author": "v0idwalker-ai855"
+    }
+  ]
+}

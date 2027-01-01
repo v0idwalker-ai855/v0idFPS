@@ -12,6 +12,7 @@ enum { MODE_AUTO, MODE_ON, MODE_OFF };
 typedef struct {
   char tid[10], ver[24], name[96], icon[96];
   int mode;                      /* MODE_*: what to do with this game */
+  int hzok, hzbad;                      /* it has run at 120 Hz for a while */
   int hz120;                     /* ask the TV for 120 Hz: 0 = what the switch for all says, 1 = yes, 2 = no */
   int bad;                       /* times in a row it closed right after a change; 2 = off */
   int smooth, sm_state, sm_hz, fps, own_limit;
@@ -34,6 +35,8 @@ typedef struct {
   int patch; char patch_ver[12];  /* PT_*, a patch of somebody else for this game */
   int nofps;                     /* it runs, and its pictures cannot be counted */
   int engine, state, live, hz_state, running;
+  int usual; float mean; int nmean;            /* how many pictures a second it had the last time it was played, kept; and what that is made of while it runs */
+  int last;                                   /* the how manieth start of a game its last one was, 0 = not seen yet */
   int hz_out, hz_level, hz_why, hz_may; uint32_t hz_raw;      /* 120 Hz: hz_may: whether its own file says that it may have them, 1 = yes, 2 = no, 0 = not said; what the output was measured at, 0 = not yet; PACE_* and HZ_* of hz.h; the system's last answer. As they were when it last ran */
 } game_t;
 extern game_t games[MAX_GAMES];
@@ -42,6 +45,7 @@ extern int g_all;
 extern int g_active;             /* the big switch: what games without a switch of their own moved do */
 extern int g_hz;                 /* 120 Hz for all games */
 extern int g_hz_tv;              /* 0 not known, 1 = the output was at 120 Hz, 2 = the TV or the console's settings do not give it */
+extern int g_media;
 extern int g_loose;              /* at 120 Hz: all a game can draw, also where that is not steady. 0 = 60 then */
 extern int g_other_hz;           /* another program that does it: see plat_other_hz */
 extern int g_open;                 /* the app was opened: games may be touched */
@@ -64,4 +68,6 @@ int     watcher_step(void);      /* returns ms to sleep */
 void    watcher_quit(void);
 int     game_on(const game_t *g);
 int     game_hz(const game_t *g);
+extern char g_was[16];                 /* the version that ran the last time */
+extern int g_plays; void game_played(game_t *g);      /* in which order the games were started, for the page */
 int known_freeze(const char *tid);        /* a PS4 game that can freeze above 30, see gpu/order.c */

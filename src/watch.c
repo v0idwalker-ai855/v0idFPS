@@ -23,6 +23,7 @@
 #include "fg5.h"
 #include "frostbite.h"
 #include "sixty.h"
+#include "named.h"
 #include "forms.h"
 #include "hz.h"
 #include "hz_bin.h"
@@ -38,11 +39,12 @@
 #define SPAN (1ull << 30)
 #define FIND_MS 20000            /* how long the game may take to load */
 #define CRASH_MS 12000
+#define HZ_SHUT_MS 20000
 #define VO_LIB "libSceVideoOut.sprx"
 #define VO_MODE_120 15
 
 typedef struct {
-  int pid; char tid[10];
+  int pid; uint32_t run; char tid[10];
   uint64_t born, next, changed;
   uint64_t base, fn_rate, fn_open, cave;
   uint64_t fn_conf, conf_at[MAX_SLOT], rate_at[MAX_SLOT], open_at[MAX_SLOT];
@@ -59,7 +61,9 @@ typedef struct {
   int eng, deep, hunt, hunts, bare, bare_try, checked, own_tries, asks, told, fseen, froze, may_asked, may_ok, may_late, hz_low, guard_no, patched, fast, fix, fix_round, capped;   /* bare: never asks for a rate, so there is no import to change */
   uint64_t again, fs_fn, fs_buf, fs_count, fs_when, fs_next;      /* fs: pictures as the video output counts them */
   struct { uint64_t at, fn; int kind; } cand[8]; int ncand, cur, dead, fs, by_pad, forced;          /* functions called at every picture; dead: looks at a count of 0 */
+  int named, named_n, named_on; uint64_t named_at;              /* an engine that names its settings: as sixty, and 4 = its object is not there yet */
   int frost_part, sixty, sixty_on; uint64_t sixty_at, six_at; uint32_t six_n; float six_f;      /* the engine's own 60 FPS mode: 0 to be looked for, 1 on the way, 2 no, 3 yes */
+  uint64_t hz_from;                         /* since when it may have 120 Hz, or has them */
   uint64_t flip_at, flip_ms; uint32_t flip_n; int flip_now, flip_said;      /* flip_soon */
   int still, no_fs;                                                  /* its count stood still so often in a row; the video output cannot count for it */
   int frosty, forms, frost_n, cave_said; uint64_t beat_fn, beat_buf, beat_at, beat_n, beat_us; uint64_t frost_at, frost_look, nat_at, nat_own; int nat_good, nat_bad; uint32_t frost_seen;               /* Frostbite: its own setting is held at 60; looks for it so far; see own_setting */
@@ -76,6 +80,7 @@ typedef struct {
 
 /* Pictures in between are wanted, and it is not one that runs at 60 by itself */
 static int fg_on(const game_t *g) { return g->fg && g->nat != 1; }
+static int low30(const track_t *t, const game_t *g);
 static int hz_on(const track_t *t) { return t->hz_now >= 100 && t->hz_now <= 130; }       /* measured, not what was asked for */
 /* the limit inside its engine is lifted right now */
 static int own_60(const track_t *t) { return t->sixty_on || t->frost == 3; }
@@ -89,7 +94,8 @@ static int left_alone(const game_t *g) { return g->bad > 1; }
 int g_temp = -1, g_hot, g_other_hz;
 /* 120 Hz and what the console is connected to: 0 = not known, 1 = measured, 2 = the TV, the monitor or the console's settings do not give them. Only what is certain */
 int g_hz_tv;
-static void hz_tv(int is) { if(g_hz_tv != is) plat_log("120 Hz: %s", is == 1 ? "the output was measured at them" : "the TV, the monitor or the settings of the console do not give them"); g_hz_tv = is; }
+/* Once they were measured they can be had: a game that is not given them then has another reason, such as a picture of 4K. */
+static void hz_tv(int is) { if(is == 2 && g_hz_tv == 1) return; if(g_hz_tv != is) plat_log("120 Hz: %s", is == 1 ? "the output was measured at them" : "the TV, the monitor or the settings of the console do not give them"); g_hz_tv = is; }
 static int allowed(const game_t *g) { return game_on(g) && !g_hot && (!g->slow || (g->slow == 2 && g->guard)); }
 static int between_ok(const game_t *g) { return game_on(g) && !g_hot && fg_on(g); }      /* also one that keeps its limit: pictures in between are for just those */
 static unity_t un;                      /* one game at a time is in front */
@@ -451,12 +457,13 @@ static int place_cave(track_t *t) {
 
 /* What may stand in the import table: the system's functions, as they were found, and what we put there. Everything else is another program's. */
 static int familiar(track_t *t, uint64_t v) {
-  const uint64_t is[] = {t->fn_rate, t->fn_open, t->fn_conf, t->fn_neo, t->tick_fn, t->home, t->pad_fn, t->reg_fn, t->now_home, t->order_fn[0], t->order_fn[1]};
+  const uint64_t is[] = {t->fn_rate, t->fn_open, t->fn_conf, t->fn_neo, t->tick_fn, t->home, t->pad_fn, t->reg_fn, t->now_home, t->order_fn[0], t->order_fn[1], t->name_fn[0], t->name_fn[1]};
   for(size_t i = 0; i < sizeof(is) / sizeof(*is); i++) if(v && v == is[i]) return 1;
   for(int i = 0; i < NBRAKE; i++) if(v && v == t->brake_fn[i]) return 1;
   for(int i = 0; i < t->ncand; i++) if(v && v == t->cand[i].fn) return 1;
   if(t->cave && v >= t->cave + CAVE_LEN - 0x1000 && v < t->cave + CAVE_LEN) return 1;
   if(t->block && v >= t->block && v < t->block + BLOB_SIZE) return 1;
+  if((t->hz_code && v >= t->hz_code && v < t->hz_code + HZ_CODE) || (t->order_code && v == t->order_code)) return 1;          /* these may lie further away */
   return is_ours(t->pid, v) || (v && v == plat_symbol(t->pid, "libkernel.sprx", "sceKernelIsNeoMode"));
 }
 static int point(track_t *t, uint64_t *at, int n, uint64_t to) {
@@ -565,6 +572,7 @@ static void say_fps(track_t *t, game_t *g, int f) {
   int was = g->fps; if(f > 0) t->drew = 1;
   t->fps_n++; t->rounds++;
   g->fps = f;
+  if(f >= 20 && f < 400 && plat_ms() - t->born > (getenv("VF_USUAL") ? 3000 : 40000)) { if(g->nmean < 150) g->nmean++; g->mean += ((float)f - g->mean) / (float)g->nmean; }
   if(f > was + 5 || f < was - 5) plat_log("%s: %d pictures a second", t->tid, f);
   /* it was running well and then stopped: most likely a freeze, noted once so a report can show it */
   if(f >= 45) t->fseen = 1;
@@ -845,7 +853,7 @@ static void beat_answer(track_t *t, uint32_t r) {
   if(t->beat_us && v[1] > t->beat_us + 500000 && v[0] > t->beat_n) {
     int hz = (int)((double)(v[0] - t->beat_n) * 1e6 / (double)(v[1] - t->beat_us) + .5);
     if(hz >= 90) hz_tv(1);
-    t->hz_low = hz <= 66 && t->hz_res == 3 ? t->hz_low + 1 : 0; if(t->hz_low == 2 && t->may_ok) hz_tv(2);          /* accepted, and two times in a row it is not so: not just the moment of the change */
+    t->hz_low = hz <= 66 && t->hz_res == 3 ? t->hz_low + 1 : 0; if(t->hz_low == 2 && t->may_ok) { static char who[10]; if(who[0] && strcmp(who, t->tid)) hz_tv(2); memcpy(who, t->tid, 10); }          /* in two games. Accepted, and two times in a row it is not so: not just the moment of the change */
     if(hz > 66 && hz < 100) { t->beat_at = plat_ms() + 3000; if(t->hz_beats > 2) t->hz_beats = 2; }          /* it has just changed */
     else {
       if(hz < t->hz_now - 5 || hz > t->hz_now + 5) plat_log("%s: the video output runs at %d Hz%s", t->tid, hz, hz < 90 && t->hz_res == 3 ? ": 120 were accepted, but not given" : "");
@@ -884,7 +892,7 @@ static void after_force(track_t *t, game_t *g) {
       if((int)r <= 0) { t->hz_res = 2; t->hz_why = HZ_NO_MODE; t->hz_raw = r; plat_log("%s: the TV or the system does not accept 120 Hz (0x%x)", t->tid, r); if(!r && t->may_ok) hz_tv(2); }
       else ask_video(t, HZ_SET, t->call[0].a);         /* asked for when it was opened as well, but nobody heard the answer then */
     }
-    if(t->call[0].what == HZ_SET) { t->hz_res = (int)r < 0 ? 2 : 3; t->hz_raw = r; t->hz_why = (int)r >= 0 ? 0 : r == 0x80290016 ? HZ_REFUSED : HZ_ERROR; plat_log("%s: 120 Hz in the running game: %s (0x%x)", t->tid, (int)r < 0 ? hz_error(r) : "accepted", r); }
+    if(t->call[0].what == HZ_SET) { t->hz_res = (int)r < 0 ? 2 : 3; t->hz_raw = r; if((int)r >= 0) t->hz_from = plat_ms(); t->hz_why = (int)r >= 0 ? 0 : r == 0x80290016 ? HZ_REFUSED : HZ_ERROR; plat_log("%s: 120 Hz in the running game: %s (0x%x)", t->tid, (int)r < 0 ? hz_error(r) : "accepted", r); }
     if((t->call[0].what == STEP_GET || t->call[0].what == STEP_SET) && un_pid == t->pid && un.way) { float x; memcpy(&x, &r, 4); unity_said(&un, t->pid, t->base, plat_ms(), x); }
     if(t->call[0].what == WIDTH) { if(t->rz == 1) t->rz_w = (int)r; else t->rz_got = (int)r; }
     if(t->call[0].what == HEIGHT) { if(t->rz == 1) { t->rz_h = (int)r; t->rz = 2; } else if(t->rz == 4) t->rz = 5; }
@@ -945,6 +953,7 @@ static void own_limit(track_t *t, game_t *g, uint64_t now) {
     if(t->asked) { t->asked = 0; t->ncall = t->nowcall ? 1 : 0; ask_engine(t, "UnityEngine.Application::set_targetFrameRate", 30, 0); }
     t->own_limit = t->slow = t->own_tries = t->asks = 0; t->loose_at = 0; g->own_limit = 0; return;
   }
+  if(low30(t, g)) { t->own_limit = 2; t->own_tries = 3; t->loose_at = now; t->slow = 0; g->own_limit = 0; return; }          /* at 30 because we want it */
   if(!t->own_limit && t->slow >= 4) {
     if(g->engine == ENG_UNITY && un_pid == t->pid && un.state == UN_ON && (!t->loose_at || (now - t->loose_at > 20000 && t->asks < 8))) {      /* the engine's own way first; a new scene may set it again */
       t->asks++; t->loose_at = t->changed = now; t->slow = 0; t->asked = 1;
@@ -953,7 +962,8 @@ static void own_limit(track_t *t, game_t *g, uint64_t now) {
     /* only what looks like a limit: 30 and steady. A game that is loading, just draws
      * slowly or has shown that it can do more is left alone */
     if(t->fg_go || t->capped < 4 || t->fseen || now - t->born < 12000) return;
-    if(t->sixty == 1 || (t->tid[0] == 'C' && g->engine == ENG_UNKNOWN && !t->frosty && now - t->born < 20000)) return;       /* what kind of engine it is comes first */
+    if(t->named == 3 && t->named_on) { t->own_limit = 2; t->loose_at = now; t->own_tries = 3; t->slow = 0; return; }
+    if(t->sixty == 1 || t->named == 1 || (t->tid[0] == 'C' && g->engine == ENG_UNKNOWN && !t->frosty && now - t->born < 20000)) return;       /* what kind of engine it is comes first */
     if(t->sixty == 3) { t->own_limit = 2; t->loose_at = now; t->own_tries = 3; t->slow = 0; return; }
     /* never in a Frostbite game: seen on a console, with nothing else holding it any more the shorter waits made one hang and close. Its own setting is the way there */
     if(t->frosty == 1) { t->own_limit = 2; t->loose_at = now; t->own_tries = 3; t->slow = 0; plat_log("%s: a Frostbite game, its waits are left alone", t->tid); return; }
@@ -964,6 +974,11 @@ static void own_limit(track_t *t, game_t *g, uint64_t now) {
   else if(t->own_limit == 2 && t->slow >= 4 && t->own_tries < 3 && now - t->loose_at > (t->own_tries == 1 ? 60000 : 180000)) t->own_limit = 0;       /* a film or a heavy place may have been in the way */
   g->own_limit = t->own_limit == 2;
 }
+
+/* An engine that can be told to keep to 30. Without its limit a heavy game often draws 37 to 55: too much for pictures in between, which fill up 30, and not the 60 its
+ * owner wants. So where they are wanted and 60 is not held, it is told to do an even 30, and they make 60 of that */
+static int can30(const track_t *t) { return t->named == 3 || (ue_pid == t->pid && ue.state == UE_ON && ue.v[0].at) || (un_pid == t->pid && un.state == UN_ON); }
+static int low30(const track_t *t, const game_t *g) { return g->fg && g->nat == 2 && allowed(g) && t->lifted && can30(t); }
 
 /* --- Sharpening for PS4 games of any engine -------------------------------
  * The finished picture is made sharper on the graphics chip, between the game's
@@ -1279,7 +1294,7 @@ static void between(track_t *t, game_t *g, uint64_t now) {
   if(!t->fg_go) g->gen = 0;
   if(!fg_on(g) && !t->fg_go) { g->fgs = g->fg ? 5 : 0; return; }
   g->fgs = t->tid[0] != 'C' || t->sharp == SH_FAIL || t->fgs == FG_FAIL ? 3 : t->sharp == SH_LATE ? 4 : t->fgs != FG_READY ? 1 : t->fg_go ? 2 : 5;
-  if(t->fg_next) { g->fgs = 4; return; }
+  if(t->fg_next || (hz_on(t) && fg_on(g))) { g->fgs = 4; return; }
   if(t->tid[0] != 'C' || t->sharp < SH_WAIT || t->sharp > SH_ON) return;
   if(t->fgs < FG_READY) {
     if(t->ask_rate || !free_now(t)) return;
@@ -1355,7 +1370,7 @@ static void between(track_t *t, game_t *g, uint64_t now) {
 /* Games made for the PS5 have theirs in fg5.c. It has to be there before the
  * game names its pictures, so this is asked from the very start. */
 #define ROOM5 (CAVE_LEN - 2560)          /* 1024 bytes of code, before all the others */
-static int hz_first(const track_t *t, const game_t *g) { return g->hz_state == 1 || (g->hz_state == 3 && (!t->hz_now || t->hz_now >= 90)); }       /* 120 Hz, or it is not known yet */
+static int hz_first(const track_t *t, const game_t *g) { return hz_on(t) || g->hz_state == 1 || (g->hz_state == 3 && (!t->hz_now || t->hz_now >= 90)); }       /* 120 Hz, or it is not known yet */
 static void between5(track_t *t, uint64_t now) {
   game_t *g = game_get(t->tid, 0);
   if(!g || t->tid[0] != 'P') return;
@@ -1371,7 +1386,7 @@ static void between5(track_t *t, uint64_t now) {
     else if(t->base_mode == 1 && g->base == 1) { g->base = 2; config_save(); plat_log("%s: its pictures are no smaller although it was told that the TV has 1080 lines, not done again", t->tid); }
   }
   if(t->f5.ready && t->roomed && g->room.st == ROOM_OPEN) { g->room.st = ROOM_WORKS; config_save(); plat_log("%s: with less memory of its own there is room for ours", t->tid); }
-  if(t->fg_next && fg_on(g)) g->fgs = 4;
+  if((t->fg_next || hz_on(t)) && fg_on(g)) g->fgs = 4;          /* wanted while it runs at 120 Hz: the output goes back to 60 with its next start */
   if((s == FG5_ON && was != FG5_ON) || (fg5_busy(&t->f5) && t->f5.step != at)) t->changed = now;              /* should it close now, that was why */
   if(t->fg_next) t->changed = 0;                 /* its owner is asked to start it again: closing it now says nothing */
   if(t->f5.rec && t->f5.when != t->f5_at) { t->f5_at = t->f5.when; say_fps(t, g, t->f5.fps); }          /* what the TV shows would count ours as well */
@@ -1544,6 +1559,22 @@ static void engine_mode(track_t *t, game_t *g, uint64_t now) {
   if(t->sixty == 3) { sixty_t h; sixty_keep(&h); if(memcmp(&h, &g->sixty, sizeof(h))) { g->sixty = h; config_save(); } engine_mode(t, g, now); }
 }
 
+/* An engine whose own limit is a number with a name: that is set a little above what the TV takes, so that the TV leads and not the clock of the game. Can
+ * be switched in the running game */
+static void named_mode(track_t *t, game_t *g, uint64_t now) {
+  if(t->tid[0] != 'C' || g->engine != ENG_UNKNOWN || t->named == 2 || t->sixty != 2 || !t->base) return;
+  int low = low30(t, g), want = (full_rate(g) && t->lifted) || low; if(now < t->named_at) return;
+  if(t->named == 3) {
+    if(!want && !t->named_on) return;
+    t->named_at = now + 500; if(!named_set(t->pid, t->tid, !want ? 0 : low ? 30 : t->hz_level == PACE_FULL && hz_on(t) ? 125 : 62.5f)) { if(++t->named_n > 60) t->named = 2; return; }
+    t->named_n = 0; if(want != t->named_on) { t->named_on = want; t->changed = want ? now : 0; t->slow = 0; if(want) { g->own_limit = 0; if(t->loose) tighten(t); } }
+    return;
+  }
+  if(!want) return;
+  about(t, A_ENGINE, "looks for the names of its engine's settings");
+  t->named = named_look(t->pid, t->base, t->tid, t->named); if(t->named == 4) t->named_at = now + 1000;
+}
+
 /* Pictures in between are only for games that cannot do 60 by themselves. Those that do have them switched off for good, those that do not hold it get
  * them, and an engine whose own limit was lifted goes back to 30 then: they are made between 30 of its own. Counted in seconds of play, not of loading. */
 #ifndef NAT_GOOD
@@ -1555,14 +1586,14 @@ static void engine_mode(track_t *t, game_t *g, uint64_t now) {
 static void native(track_t *t, game_t *g, uint64_t now) {
   if(!g->fg || !allowed(g) || now < t->nat_at) return;
   t->nat_at = now + 1000;
-  int own = own_60(t), ours = t->fg_go || t->f5.go, f = g->fps;
+  int own = own_60(t), able = can30(t), ours = t->fg_go || t->f5.go, f = g->fps;
   if(own && !t->nat_own) { t->nat_own = now; t->nat_good = t->nat_bad = 0; }
   if(!own) t->nat_own = 0;
   if(now - t->born < NAT_QUIET || (own && now - t->nat_own < NAT_QUIET / 3)) return;
-  if(f >= 50 && f <= (hz_on(t) ? 130 : 75) && !ours) { t->nat_good++; if(t->nat_bad) t->nat_bad--; }
-  else if(f >= 10 && f < 45) { t->nat_bad++; t->nat_good = t->nat_good > 4 ? t->nat_good - 4 : 0; }
+  if(f >= (able ? 56 : 50) && f <= (hz_on(t) ? 130 : 75) && !ours) { t->nat_good++; if(t->nat_bad) t->nat_bad--; }
+  else if(f >= 10 && f < (able ? 56 : 45) && !(able && f <= 36 && !own)) { t->nat_bad++; t->nat_good = t->nat_good > 4 ? t->nat_good - 4 : 0; }
   if(!g->nat && t->nat_good >= NAT_GOOD) { g->nat = 1; t->nat_bad = 0; config_save(); plat_log("%s: runs at 60 by itself, pictures in between are not needed and off", t->tid); }
-  else if((g->nat == 1 && t->nat_bad >= NAT_BAD) || (!g->nat && own && t->nat_bad >= NAT_ENGINE)) { g->nat = 2; config_save(); plat_log("%s: does not hold 60 by itself (%d), pictures in between are used", t->tid, f); }
+  else if((g->nat == 1 && t->nat_bad >= NAT_BAD) || (!g->nat && (own || able) && t->nat_bad >= NAT_ENGINE)) { g->nat = 2; t->nat_bad = 0; config_save(); plat_log("%s: does not hold 60 by itself (%d), pictures in between are used", t->tid, f); }
 }
 
 static int soon_there(const track_t *t, const game_t *g, uint64_t now) { return g && g->frost.vt && t->base && t->tid[0] == 'C' && !t->frost && now - t->born < 60000; }
@@ -1580,7 +1611,7 @@ static void early_setting(track_t *t, game_t *g, uint64_t now) {
 static tempo_in tempo_of(const track_t *t, const game_t *g, uint64_t now) {
   int ps4 = t->tid[0] == 'C', known = ps4 && g->engine == ENG_UNKNOWN;
   tempo_in in = {t->pid, t->tid, t->base, now, g->fps, t->rounds, t->lifted, 0, g->engine == ENG_UNREAL, ps4, g->tempo && full_rate(g) && (ps4 || g->engine != ENG_UNREAL) && !own_60(t), 0};
-  int free_ = !t->fg_go && !t->f5.go && now - t->born > 45000;
+  int free_ = !t->fg_go && !t->f5.go && !low30(t, g) && now - t->born > 45000;
   in.stuck = free_ && t->lifted && t->own_limit == 2 && t->capped >= 4 && (!known || (t->frost == 4 && t->frosty != 1 && (t->sixty == 2 ? t->forms == 2 : t->frosty == 3)));
   in.guard = free_ && (ps4 || g->tempo) && !g->ran && !own_60(t) && (t->nrate || t->loose) && (ck_pid != t->pid || !ck.speed);
   return in;
@@ -1588,6 +1619,7 @@ static tempo_in tempo_of(const track_t *t, const game_t *g, uint64_t now) {
 static int step_wanted(track_t *t, game_t *g) { tempo_in in = tempo_of(t, g, plat_ms()); return tempo_fix(&pc, &in, g->tempo_st); }
 static void any_engine(track_t *t, game_t *g, uint64_t now) {
   if(g->engine == ENG_UNITY || (g->engine == ENG_UNREAL && t->tid[0] != 'C') || !t->base || (pc.pid && pc.pid != t->pid)) return;
+  if(g->tempo_st == PS_TRY && plat_held(t->pid) < 0) return;          /* it ends while something is being tried: no more to be learned from it, and that is noted once it is gone */
   tempo_in in = tempo_of(t, g, now); if(pc.pid != t->pid) pc_fed = 0;
   tempo_step(&pc, &in, &g->keep, &g->tempo_st);
   if(pc.save) { pc.save = 0; config_save(); if(g->tempo_st == PS_HELD) { g->own_limit = 0; t->slow = t->capped = 0; } }
@@ -1631,7 +1663,7 @@ static void picture(track_t *t, uint64_t now) {
   if(t->find_done && !t->counting && !t->fs && now - t->born > 8000) use_status(t);
   ask_status(t, now); ask_beat(t, g, now);
   if(g->engine == ENG_UNREAL) {
-    int want = g->gfx | (t->lifted ? UE_LIMIT | (t->hz_level == PACE_FULL ? UE_120 : 0) : 0) | (g->res && !g_hot ? g->res << RES_SHIFT : 0);
+    int want = g->gfx | (t->lifted ? UE_LIMIT | (low30(t, g) ? UE_30 : t->hz_level == PACE_FULL ? UE_120 : 0) : 0) | (g->res && !g_hot ? g->res << RES_SHIFT : 0);
     if(want && ue_pid != t->pid) { unreal_reset(&ue); ue_pid = t->pid; }
     if(ue_pid == t->pid) {
       g->gfx_state = unreal_step(&ue, t->pid, want, now); g->gfx_can = 0;
@@ -1658,7 +1690,7 @@ static void picture(track_t *t, uint64_t now) {
   }
   any_engine(t, g, now); if(ck_pid == t->pid) right_speed(t, g);
   if(pc.pid != t->pid || !tempo_busy(&pc)) own_limit(t, g, now);
-  own_setting(t, g, now); engine_mode(t, g, now); native(t, g, now);
+  own_setting(t, g, now); engine_mode(t, g, now); named_mode(t, g, now); native(t, g, now);
   engine_step(t); next_call(t); loading(t, now);
 }
 
@@ -1748,12 +1780,12 @@ static void hz_out(track_t *t) {
 
 /* With 120 measured, and only then: how many pictures the game gets, and what its engine has to know about it. src/hz.c decides */
 #define WARM 90                          /* degrees: twice the pictures are not worth more heat than this */
-static void unity_limits(track_t *t) {
+static void unity_limits(track_t *t, const game_t *g) {
   static const char SYNC[] = "UnityEngine.QualitySettings::set_vSyncCount", RATE[] = "UnityEngine.Application::set_targetFrameRate";
-  int to = !t->lifted ? 0 : t->hz_level == PACE_FULL ? 120 : t->lim_set ? 60 : 0;
+  int to = !t->lifted ? 0 : low30(t, g) ? 30 : t->hz_level == PACE_FULL ? 120 : t->lim_set ? 60 : 0;
   if(to == t->lim_set || t->ncall || (to && (un_pid != t->pid || un.state != UN_ON))) return;
   if(!t->lim_got && !(ask_engine4(t, GET_SYNC, 0, 0, 0, 0) && ask_engine4(t, GET_RATE, 0, 0, 0, 0))) t->ncall = 0;
-  if(to) { ask_engine(t, RATE, (uint32_t)to, 0); ask_engine(t, SYNC, 1, 0); }
+  if(to) { ask_engine(t, RATE, (uint32_t)to, 0); ask_engine(t, SYNC, to != 30, 0); }          /* with the TV it does not look at its rate */
   else if(t->lim_got) { ask_engine(t, RATE, (uint32_t)t->lim_t, 0); ask_engine(t, SYNC, (uint32_t)t->lim_v, 0); }
   t->lim_set = to;
 }
@@ -1785,7 +1817,7 @@ static void hz_pace(track_t *t, uint64_t now) {
       }
     }
   }
-  if(g->engine == ENG_UNITY) unity_limits(t);
+  if(g->engine == ENG_UNITY) unity_limits(t, g);
   flip_soon(t, now);
   g->hz_out = t->hz_now; g->hz_level = level; g->hz_raw = t->hz_raw;
   g->hz_why = !wants || !t->hz_done ? HZ_FINE : t->may_late && (t->hz_res == 2 ? t->hz_why == HZ_NO_MODE || t->hz_why == HZ_REFUSED : t->hz_now && !on) ? HZ_LATE : t->hz_res == 2 ? t->hz_why : t->hz_res == 1 || (!t->hz_now && t->hz_beats >= 0 && now - t->born < 60000) ? HZ_WAITS : !t->hz_now ? HZ_UNKNOWN : !on ? HZ_NOT_GIVEN
@@ -1805,6 +1837,8 @@ static void step(track_t *t, uint64_t now) {
   if(g) { early_setting(t, g, now); if(t->frost == 3 && now - t->born < 90000 && full_rate(g)) t->frost_part = frost_hold(t->pid, t->tid, 60, 0) == 2; }
   if(!g || now < t->next) return;
   g->running = 1;
+  if(!t->hz_from && t->hz_now >= 90) t->hz_from = now;
+  if(!g->hzok && game_hz(g) && t->hz_now >= 90 && now - t->hz_from > 60000) { g->hzok = 1; g->hzbad = 0; config_save(); }
   if(g->bad == 1 && t->changed && now - t->changed > CRASH_MS) { g->bad = 0; config_save(); }     /* it was fine after all */
   if(t->changed && now - t->changed > 60000 && g->fps >= 40) g->proved = 1;
   int late = now - t->born > FIND_MS, on = allowed(g) && !ab(t);
@@ -1825,7 +1859,7 @@ static void step(track_t *t, uint64_t now) {
   if(want_hz && hz_not(t, g) && t->ordered >= 0 && !t->guard_no) want_hz = 0;          /* not yet: what keeps it from freezing comes in a moment */
   if(game_hz(g) && game_on(g) && !t->hz_done && known_freeze(t->tid) && (t->ordered < 0 || t->guard_no || g->stuck)) { g->hz_state = t->hz_res = 2; t->hz_why = HZ_LEFT_OUT; t->hz_done = 1; want_hz = 0; plat_log("%s: 120 Hz are not for it: nothing keeps it from freezing", t->tid); }
   /* first of all: once it has opened its output, or asked whether it may, it is too late, and some do that before their import table is found */
-  if(!t->may_asked && may_120(g)) { t->may_asked = 1; t->may_late = t->old || now - t->born >= MAY_SOON; if(!t->old && now - t->born < MAY_LATE) t->may_ok = plat_allow_120(t->pid, t->tid) && !t->may_late; }
+  if(!t->may_asked && may_120(g)) { t->may_asked = 1; t->may_late = t->old || now - t->born >= MAY_SOON; if(!t->old && now - t->born < MAY_LATE) t->may_ok = plat_allow_120(t->pid, t->tid) && !t->may_late; if(t->may_ok) t->hz_from = now; }
   if(want_hz && t->seen) g_other_hz = plat_other_hz() & 3;          /* it may have been loaded a moment ago */
   if(t->hz_done) { ask_hz(t, now); g->hz_state = game_hz(g) ? t->hz_res : t->hz_res == 1 || t->hz_res == 3 ? 4 : 0; }
   if(t->base && t->rate_done && !t->room_seen && g->room.kind == ROOM_FIXED) { make_room(t, g, now); if(!t->room_seen && between_ok(g) && (g->room.st == ROOM_TRY || g->room.st == ROOM_WORKS)) { t->next = now + 10; return; } }          /* its code was not there yet */
@@ -1993,9 +2027,11 @@ void watcher_quit(void) {
     }
     game_t *g = game_get(t->tid, 0); if(g && t->roomed && g->room.st == ROOM_OPEN && t->drew) { g->room.st = ROOM_TRY; config_save(); }      /* it runs, only we end */
     if(t->sixty_on) sixty_set(t->pid, t->tid, 0);
+    if(t->named_on) named_set(t->pid, t->tid, 0);
     order_off(t); fg5_out(&t->f5, t->pid); end(t); tighten(t); sharp_out(t); hz_out(t);
     if(!t->fs_buf && t->beat_fn && !t->hz_done) t->fs_buf = t->beat_buf;
     if(t->fs_buf) { static const uint8_t none[STATUS]; plat_write_data(t->pid, t->fs_buf, none, sizeof(none)); }
+    if(t->flip_at && t->flip_now) { static const uint8_t wait = 1; plat_write_code(t->pid, t->flip_at, &wait, 1); t->flip_now = 0; }          /* the game may be in there right now */
     if(t->counting) point(t, &t->tick_at, 1, t->tick_fn);
     if(pc.pid == t->pid) { tempo_out(&pc); if(g && g->tempo_st == PS_TRY) { g->tempo_st = PS_LOOK; config_save(); } }
     if(ck_pid == t->pid && t->fix) step_floor(t, t->fix - 1, 0);
@@ -2021,6 +2057,8 @@ static void heat(uint64_t now) {
   else if(g_hot && g_temp <= COOL && now - since > (getenv("VF_GOOD") ? 0 : 60000)) { g_hot = 0; plat_log("cooler, limits off again"); }
 }
 
+/* So long a game may be gone before it counts as closed: the one that comes after a menu is not there at once */
+#define NEXT_EXE (uint64_t)(getenv("VF_NEXT") ? atoi(getenv("VF_NEXT")) : 1500)
 int watcher_step(void) {
   static proc_t p[64]; static int passes, n; static uint64_t listed; int calm = 0;
   uint64_t now = plat_ms();
@@ -2038,7 +2076,12 @@ int watcher_step(void) {
   for(int i = 0; i < MAX_TRACK; i++) if(tr[i].pid) {
     int k = 0;
     while(k < n && p[k].pid != tr[i].pid) k++;
-    if(k < n && plat_alive(tr[i].pid) && !strcmp(p[k].tid, tr[i].tid)) { tr[i].missing = 0; continue; }
+    if(k < n && plat_alive(tr[i].pid) && !strcmp(p[k].tid, tr[i].tid) && p[k].run == tr[i].run) { tr[i].missing = 0; continue; }
+    /* a menu, or a start of its own, that hands over to the game itself: in the same process, or in one that comes as this one goes. It did not close because of us */
+    int next = k < n && p[k].run != tr[i].run; for(int q = 0; q < n && !next; q++) next = p[q].pid != tr[i].pid && !strcmp(p[q].tid, tr[i].tid);
+    if(!next && !tr[i].missing) tr[i].missing = now;
+    if(!next && now - tr[i].missing < NEXT_EXE && (tr[i].hz_from || (tr[i].changed && tr[i].missing - tr[i].changed < CRASH_MS))) continue;
+    if(next) plat_log("%s: another program of the same game takes over", tr[i].tid);
     if(!tr[i].missing) tr[i].missing = now;
     if(plat_alive(tr[i].pid) && k == n && now - tr[i].missing < 1000) continue;       /* not listed for a moment: still there */
     game_t *g = game_get(tr[i].tid, 0);
@@ -2054,12 +2097,22 @@ int watcher_step(void) {
         else { g->room.st = ROOM_TRY; plat_log("%s: ran %llu s with less memory, pictures in between had not started yet", tr[i].tid, (unsigned long long)ran / 1000); }
         config_save();
       }
-      if(tr[i].changed && tr[i].missing - tr[i].changed < CRASH_MS && !g->proved) {
+      /* the first time at 120 Hz, and gone at once: that is taken as the reason, as it is the one thing in which it differs from before */
+      if(next) tr[i].changed = tr[i].hz_from = 0;
+      if(g->nmean >= (getenv("VF_USUAL") ? 3 : 30) && g->usual != (int)(g->mean + .5f)) { g->usual = (int)(g->mean + .5f); config_save(); }          /* a minute of play at least */
+      g->nmean = 0; g->mean = 0;
+      if(tr[i].hz_from && tr[i].missing - tr[i].hz_from >= HZ_SHUT_MS) g->hzbad = 0;
+      if(tr[i].hz_from && !g->hzok && game_hz(g) && tr[i].missing - tr[i].hz_from < HZ_SHUT_MS) {
+        /* once may be its owner, who has seen enough. Two times in a row it is that */
+        int off_ = ++g->hzbad >= 2; plat_log("%s: closed %llu s after 120 Hz were given to it for the first time%s", tr[i].tid, (unsigned long long)(tr[i].missing - tr[i].hz_from) / 1000, off_ ? ", and before as well: without them from now on, until they are turned on in the app" : "");
+        if(off_) { g->hzbad = 0; g->hz120 = g_hz ? 2 : 0; plat_say("%s: %s", g->name, say()->hzshut); }
+        config_save();
+      } else if(tr[i].changed && tr[i].missing - tr[i].changed < CRASH_MS && !g->proved) {
         plat_log("%s: closed %llu s after the change", tr[i].tid, (unsigned long long)(tr[i].missing - tr[i].changed) / 1000);
         if(++g->bad == 2) { g->hz120 = g_hz ? 2 : 0; g->res = g->fg = 0; plat_say("%s: %s", g->name, say()->twice); }
         config_save();
       }
-      if(g->tempo_st == PS_TRY) { g->tempo_st = PS_CLOSED; config_save(); plat_log("%s: closed while it was being tried what holds it at 30: not done again", tr[i].tid); }
+      if(g->tempo_st == PS_TRY && !next) { g->tempo_st = PS_CLOSED; config_save(); plat_log("%s: closed while it was being tried what holds it at 30: not done again", tr[i].tid); }
       g->state = ST_NONE;
     }
     if(un_pid == tr[i].pid) un_pid = 0;
@@ -2073,11 +2126,11 @@ int watcher_step(void) {
     for(; k < MAX_TRACK && tr[k].pid != p[i].pid; k++) if(!tr[k].pid && room < 0) room = k;
     if(k < MAX_TRACK || room < 0 || !game_get(p[i].tid, 1)) continue;
     memset(&tr[room], 0, sizeof(tr[room]));
-    tr[room].pid = p[i].pid; memcpy(tr[room].tid, p[i].tid, 10); tr[room].born = now; tr[room].old = !passes;
-    plat_log("%s: started, process %d", p[i].tid, p[i].pid);
+    tr[room].pid = p[i].pid; tr[room].run = p[i].run; memcpy(tr[room].tid, p[i].tid, 10); tr[room].born = now; tr[room].old = !passes;
+    plat_log("%s: started, process %d", p[i].tid, p[i].pid); game_played(game_get(p[i].tid, 0));
   }
   passes = 1; note_now();
-  for(int i = 0; i < MAX_TRACK; i++) if(tr[i].pid) {
+  for(int i = 0; i < MAX_TRACK; i++) if(tr[i].pid && !(tr[i].missing && !plat_alive(tr[i].pid))) {
     if(!tr[i].rate_done && plat_held(tr[i].pid) == 1) {         /* another program is at work in it, or the system: not at the same time. Its first moments begin when it goes on */
       if(!tr[i].waits) plat_log("%s: somebody else has stopped it, waited for", tr[i].tid);
       if(tr[i].waits) tr[i].born += now - tr[i].waits;

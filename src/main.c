@@ -80,13 +80,13 @@ static void state_json(int fd, int fresh) {
     if(s.n) { reply(fd, 200, "application/json; charset=utf-8", s.p, s.n); free(s.p); return; }
     app_lock();
   }
-  add(&s, "{\"version\":\"%s\",\"fw\":\"%s\",\"active\":%d,\"autostart\":%d,\"boot\":%d,\"bootst\":%d,\"notices\":%d,\"hz\":%d,\"loose\":%d,\"hztv\":%d,\"f120\":%d,\"temp\":%d,\"hot\":%d,\"lang\":\"%s\",\"sys\":\"%s\",\"bar\":{\"on\":%d,\"temp\":%d,\"pos\":%d,\"color\":%d,\"size\":%d,\"back\":%d,\"fps\":%d,\"fcolor\":%d,\"fsize\":%d,\"st\":%d,\"menu\":%d,\"combo\":%u},\"games\":[", VERSION, fw, g_active, g_autostart, g_boot, g_boot_state, g_notices, g_hz, g_loose, g_hz_tv, g_other_hz, g_temp, g_hot, g_lang, lang_system(), g_bar.on, g_bar.temp, g_bar.pos, g_bar.color, g_bar.size, g_bar.back, g_bar.fps, g_bar.fcolor, g_bar.fsize, g_bar_state, g_menu, g_combo);
+  add(&s, "{\"version\":\"%s\",\"fw\":\"%s\",\"active\":%d,\"autostart\":%d,\"boot\":%d,\"bootst\":%d,\"notices\":%d,\"hz\":%d,\"loose\":%d,\"media\":%d,\"hztv\":%d,\"f120\":%d,\"temp\":%d,\"hot\":%d,\"lang\":\"%s\",\"sys\":\"%s\",\"bar\":{\"on\":%d,\"temp\":%d,\"pos\":%d,\"color\":%d,\"size\":%d,\"back\":%d,\"fps\":%d,\"fcolor\":%d,\"fsize\":%d,\"st\":%d,\"menu\":%d,\"combo\":%u},\"games\":[", VERSION, fw, g_active, g_autostart, g_boot, g_boot_state, g_notices, g_hz, g_loose, g_media, g_hz_tv, g_other_hz, g_temp, g_hot, g_lang, lang_system(), g_bar.on, g_bar.temp, g_bar.pos, g_bar.color, g_bar.size, g_bar.back, g_bar.fps, g_bar.fcolor, g_bar.fsize, g_bar_state, g_menu, g_combo);
   for(int i = 0; i < ngames; i++) {
     game_t *g = &games[i];
     add(&s, "%s{\"id\":\"%s\",\"name\":", i ? "," : "", g->tid); add_str(&s, g->name);
     add(&s, ",\"ver\":"); add_str(&s, g->ver);
-    add(&s, ",\"on\":%d,\"live\":%d,\"hz120\":%d,\"bad\":%d,\"engine\":%d,\"state\":%d,\"hz\":%d,\"hzo\":%d,\"hzl\":%d,\"hzw\":%d,\"hza\":\"0x%x\",\"hfr\":%d,\"smooth\":%d,\"sm\":%d,\"smhz\":%d,\"fps\":%d,\"nofps\":%d,\"own\":%d,\"met\":%d,\"gfx\":%d,\"res\":%d,\"rs\":%d,\"gcan\":%d,\"sh\":%d,\"gs\":%d,\"fg\":%d,\"fgs\":%d,\"gen\":%d,\"fgx\":%d,\"slow\":%d,\"fix\":%d,\"tempo\":%d,\"pst\":%d,\"pt\":%d,\"ptv\":\"%s\",\"running\":%d,\"icon\":%d}",
-        game_on(g), g->live, game_hz(g), g->bad, g->engine, g->state, g->hz_state, g->hz_out, g->hz_level, g->hz_why, g->hz_raw, g->hz_may, g->smooth != 2, g->sm_state, g->sm_hz, g->fps, g->nofps, g->own_limit, g->met, g->gfx, g->res ? g->res : 100, g->res_state, g->gfx_can, g->sharp, g->gfx_state, g->fg, g->fgs, g->gen, g->fgx, g->guard ? 0 : g->slow, g->fixed, g->tempo, g->tempo_st, g->patch, g->patch_ver, g->running, !!g->icon[0]);
+    add(&s, ",\"on\":%d,\"live\":%d,\"hz120\":%d,\"bad\":%d,\"engine\":%d,\"state\":%d,\"hz\":%d,\"hzo\":%d,\"hzl\":%d,\"hzw\":%d,\"hza\":\"0x%x\",\"hfr\":%d,\"smooth\":%d,\"sm\":%d,\"smhz\":%d,\"fps\":%d,\"nofps\":%d,\"own\":%d,\"met\":%d,\"gfx\":%d,\"res\":%d,\"rs\":%d,\"gcan\":%d,\"sh\":%d,\"gs\":%d,\"fg\":%d,\"fgs\":%d,\"gen\":%d,\"fgx\":%d,\"slow\":%d,\"fix\":%d,\"tempo\":%d,\"pst\":%d,\"pt\":%d,\"ptv\":\"%s\",\"running\":%d,\"last\":%d,\"usual\":%d,\"icon\":%d}",
+        game_on(g), g->live, game_hz(g), g->bad, g->engine, g->state, g->hz_state, g->hz_out, g->hz_level, g->hz_why, g->hz_raw, g->hz_may, g->smooth != 2, g->sm_state, g->sm_hz, g->fps, g->nofps, g->own_limit, g->met, g->gfx, g->res ? g->res : 100, g->res_state, g->gfx_can, g->sharp, g->gfx_state, g->fg, g->fgs, g->gen, g->fgx, g->guard ? 0 : g->slow, g->fixed, g->tempo, g->tempo_st, g->patch, g->patch_ver, g->running, g->last, g->usual, !!g->icon[0]);
   }
   add(&s, "],\"ip\":\"%s\"}", own_ip());
   app_unlock();
@@ -111,7 +111,7 @@ static void set(const char *url) {
     g_open = 1; g_all = g_active = !!n; plat_log("all games %s", n ? "on" : "off");
     for(int i = 0; i < ngames; i++) games[i].mode = MODE_AUTO;
   }
-  else if(g && !strcmp(k, "on")) { g_open = 1; g->mode = !!n == g_active ? MODE_AUTO : n ? MODE_ON : MODE_OFF; if(n) { g->ran |= g->slow; g->bad = g->slow = g->stuck = 0; } plat_log("%s: %s", g->tid, n ? "on" : "off"); }
+  else if(g && !strcmp(k, "on")) { g_open = 1; g->mode = !!n == g_active ? MODE_AUTO : n ? MODE_ON : MODE_OFF; if(n) { g->ran |= g->slow; g->bad = g->slow = g->stuck = g->hzbad = 0; } plat_log("%s: %s", g->tid, n ? "on" : "off"); }
   else if(!strcmp(k, "lang")) { snprintf(g_lang, sizeof(g_lang), "%s", v); if(strcmp(say()->code, g_lang)) g_lang[0] = 0; }          /* "auto" too */
   else if(!strcmp(k, "autostart")) g_autostart = !!n;
   else if(!strcmp(k, "boot")) { g_boot = !!n; plat_log("start by itself %s", n ? "wanted" : "not wanted"); boot_check(1); }
@@ -135,7 +135,8 @@ static void set(const char *url) {
     plat_log("%s: pictures in between %s", g->tid, n ? "wanted" : "not wanted"); }
   else if(g && !strcmp(k, "tempo")) { g_open = 1; g->tempo = !!n; g->tempo_st = PS_NONE; memset(&g->keep, 0, sizeof(g->keep)); plat_log("%s: trials of what holds it at 30 %s", g->tid, n ? "allowed" : "not allowed"); }
   else if(!strcmp(k, "rescan")) games_scan();
-  else if(g && !strcmp(k, "hz120")) { g->hz120 = !!n == g_hz ? 0 : n ? 1 : 2; plat_log("%s: 120 Hz %s", g->tid, n ? "on" : "off"); }
+  else if(g && !strcmp(k, "hz120")) { g->hz120 = !!n == g_hz ? 0 : n ? 1 : 2; if(n) { g->hzok = 1; if(g->fg) { g->fg = 0; plat_log("%s: pictures in between off, they are for 60 Hz", g->tid); } } plat_log("%s: 120 Hz %s", g->tid, n ? "on" : "off"); }
+  else if(!strcmp(k, "media")) { if(g_media != !!n) { g_media = !!n; tile_again(); } }
   else if(!strcmp(k, "loose")) { g_loose = !!n; plat_log("at 120 Hz: %s", n ? "all a game can draw" : "a steady 60 where a game does not come near 120"); }
   else if(!strcmp(k, "fps")) {                  /* the two switches on the first page: 0 = as the games are, 60, 120 */
     int was = g_all; g_open = 1; g_all = g_active = n > 0; if(n > 0) g_hz = n == 120; plat_log("all games: %s", n == 120 ? "up to 120" : n ? "60" : "off");
@@ -207,7 +208,12 @@ static void lab(int fd, const char *url, int post) {
   }
   if(pid && !strncmp(url, "/lab/peek?", 10)) {
     arg(url, "n", k, sizeof(k)); size_t n = strtoul(k, NULL, 10); uint8_t *b = n && n <= (4 << 20) ? malloc(n) : NULL; app_unlock(); done = !!b;
-    for(size_t i = 0; b && i < n; i += 65536) { size_t q = n - i < 65536 ? n - i : 65536; if(plat_read(pid, at + i, b + i, q)) { memset(b + i, 0, q); if(!i) done = 0; } }
+    /* one after the other, with a pause, and only what is the game's: many at once took a console down */
+    static pthread_mutex_t single = PTHREAD_MUTEX_INITIALIZER; pthread_mutex_lock(&single); static vma_t v[4096]; int nv = plat_vmas(pid, v, 4096), in = 0;
+    for(int i = 0; i < nv && !in; i++) in = at >= v[i].start && at < v[i].end && (v[i].prot & P_R);
+    usleep(4000); if(!in) done = 0;
+    for(size_t i = 0; b && in && i < n; i += 65536) { size_t q = n - i < 65536 ? n - i : 65536; if(plat_read(pid, at + i, b + i, q)) { memset(b + i, 0, q); if(!i) done = 0; } usleep(1000); }
+    pthread_mutex_unlock(&single);
     if(done) reply(fd, 200, "application/octet-stream", b, n); else reply(fd, 404, "text/plain", "cannot read", 11);
     free(b); return;
   }
@@ -229,7 +235,7 @@ static void serve(int fd) {
   r[n] = 0;
   if(sscanf(r, "%7s %255s", m, url) != 2) return;
   int post = !strcmp(m, "POST") && strcasestr(r, "\r\nX-VoidFPS:");     /* other web pages cannot send this */
-  if(!strcmp(m, "GET") && (!strcmp(url, "/") || !strncmp(url, "/?", 2))) reply_as(fd, 200, "text/html; charset=utf-8", ui_html, ui_html_len, "no-cache");
+  if(!strcmp(m, "GET") && (!strcmp(url, "/") || !strncmp(url, "/?", 2))) { static uint64_t last; uint64_t now = plat_ms(); if(now - last > 10000) { last = now; app_lock(); games_scan(); app_unlock(); } /* a drive may have come since */ reply_as(fd, 200, "text/html; charset=utf-8", ui_html, ui_html_len, "no-cache"); }
   else if(!strcmp(m, "GET") && !strcmp(url, "/cache.appcache")) manifest(fd);
   else if(!strcmp(m, "GET") && !strcmp(url, "/api/state")) state_json(fd, 0);
   else if(!strcmp(m, "GET") && !strcmp(url, "/icon.png")) reply_as(fd, 200, "image/png", icon_png, icon_png_len, "no-cache");
@@ -276,19 +282,30 @@ static void *web(void *p) {
     if(wrong >= 3) { if(s >= 0) close(s); s = listen_on(port); static int said; if((s < 0) != said || s >= 0) plat_log("%s", s < 0 ? "its page cannot be reached, tried again until it can" : "its page can be reached again"); said = s < 0; wrong = said ? 3 : 0; usleep(1000000); }
     else if(k) usleep(100000);
   }
-  if(s >= 0) close(s);
+  /* not closed: a copy that comes after this one takes a port where nobody answers for a program that is gone, and this one still gives a game back what it changed */
   return NULL;
 }
 
 static void *tile(void *p) {
+  static int told;
+  static pthread_mutex_t one = PTHREAD_MUTEX_INITIALIZER; pthread_mutex_lock(&one);          /* chosen twice in a row */
   int t = tile_install(*(int *)p, icon_png, icon_png_len);
-  if(t >= 0) {               /* always shown, whatever the notices are set to: it says that the file arrived */
-    char m[256]; snprintf(m, sizeof(m), "v0idFPS %s\n%s\nCreated by v0idwalker-ai855", VERSION, t == 2 ? say()->updated : say()->installed);
-    plat_banner(m); plat_log("%s", t == 2 ? "updated" : t ? "installed, its icon is among the games now" : "installed already");
+  if(t >= 0 && told) plat_log("its icon is %s now", g_media ? "under Media" : "among the games");
+  else if(t >= 0) {               /* always shown, whatever the notices are set to: it says that the file arrived */
+    /* another version than the last time, newer or older: updated. The same one: only loaded. Up to 1.0.0 it was not written down which one it was */
+    app_lock(); int new_ = !g_was[0] ? t : strcmp(g_was, VERSION) ? 2 : 0; if(strcmp(g_was, VERSION)) { snprintf(g_was, sizeof(g_was), "%s", VERSION); config_save(); } app_unlock(); told = 1;
+    char m[256]; snprintf(m, sizeof(m), "v0idFPS %s\n%s\nCreated by v0idwalker-ai855", VERSION, new_ == 2 ? say()->updated : new_ ? say()->installed : say()->loaded);
+    plat_banner(m); plat_log("%s", new_ == 2 ? "updated" : !new_ ? "loaded, the same version as the last time" : t ? g_media ? "installed, its icon is under Media now" : "installed, its icon is among the games now" : "installed already");
   }
   if(t < 0) plat_notify("no icon. Open http://127.0.0.1:%d in the browser", *(int *)p);
   else tile_clean();              /* last: whatever happens there, the new one is in its place */
+  pthread_mutex_unlock(&one);
   return NULL;
+}
+
+void tile_again(void) {
+  static int port; pthread_t th; port = getenv("VF_PORT") ? atoi(getenv("VF_PORT")) : PORT; plat_log("icon: wanted %s", g_media ? "under Media" : "among the games");
+  if(!pthread_create(&th, NULL, tile, &port)) pthread_detach(th);
 }
 
 static int listen_on(int port) {
@@ -319,7 +336,7 @@ static int stop_old(int port) {               /* 1 = there was one, and it has b
  * other, until nobody answers. 0 = somebody stays */
 static int alone(int port) {
   int n = 0; while(n < 40 && stop_old(port)) { n++; usleep(300000); }
-  if(n) { plat_log("%s", n < 40 ? "earlier copies were running and have been ended" : "an earlier copy does not end"); usleep(700000); }        /* they give running games back what they changed */
+  if(n) { plat_log("%s", n < 40 ? "earlier copies were running and have been ended" : "an earlier copy does not end"); usleep(getenv("VF_GOOD") ? 700000 : 2000000); }        /* up to 0.59 they stopped listening first. They give running games back what they changed */
   return n < 40;
 }
 

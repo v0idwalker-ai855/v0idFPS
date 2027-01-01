@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.0.1
+
+Tried for a short time on one console with 14.23: the new app and the new engine. What came after that was only tried with simulated games: Unreal Engine, the counter, menus, USB drives and the rule for games that close.
+
+- **New app.** Your games as covers, the ones played last on top, a search field, and everything about one game on its own page. Off, 60 and 120 are one control
+- **One more engine, used by many PS4 games: 60 and 120 by its own limit.** It is recognized by the names it gives to its settings, so not by a list of games or versions. Those games go by the time a picture really took, so they
+  should keep their speed. Seen with one game on one console: 30 to 120, by itself
+- When the file is sent again and it is the same version, the notice says "Loaded". "Updated" only for another version
+- **A game that closes right after it got 120 Hz, two times in a row,** runs without them from then on, and a notice says so. They can be turned on again in the app
+- Games that start with a menu and then hand over to another program are followed into that one
+- **Frame Gen in more games.** It fills up 30, and a heavy game without its limit often draws 37 to 55, so it never began there. Where it is wanted and 60 is not held, three engines are now told to keep an even 30, and it makes 60 of
+  that: Unity, Unreal Engine on the PS4, and the new one. The page of a game says when it may be worth a try. Only tried with simulated games
+- **Frame Gen with 120 FPS on:** it never started, because it is made for a TV at 60 Hz. A game with Frame Gen on now goes out at 60 Hz. The two exclude each other for each game
+- **Unreal Engine games of the PS4:** two more limits inside the engine give way, and the one that matters is found by the code of the game alone. Before, all of its memory was gone through, which took half a minute
+- The counter on the TV no longer goes away and comes back while v0idFPS is busy with a game
+- The page of a game says how many FPS it had the last time
+- The icon can be among the games or under Media
+- "Stable" is the choice for 120 FPS to begin with
+- Games on an external USB drive are looked for as well
+- The app says that the screen does not give 120 Hz only after two games did not get them
+- The app says that the internal resolution does not work in most games yet
+
 ## 1.0.0
 
 - **Up to 120 FPS** for PS4 and PS5 games, without another payload. The system is told that a game may use 120 Hz at the moment it starts, in memory only, and that is gone when the game closes. Off by default. It needs

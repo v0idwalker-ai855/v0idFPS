@@ -8,7 +8,7 @@
 #define P_W 2
 #define P_X 4
 typedef struct { uint64_t start, end; int prot; } vma_t;
-typedef struct { int pid; char tid[10]; } proc_t;
+typedef struct { int pid; char tid[10]; uint32_t run; } proc_t;             /* run: which program of it */
 void     plat_log(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 void     plat_log_sync(void);                        /* what was logged is on the disk, even if the console goes off */
 void     plat_notify(const char *fmt, ...) __attribute__((format(printf, 1, 2)));

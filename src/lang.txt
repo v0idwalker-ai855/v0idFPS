@@ -1,5 +1,5 @@
 # One language each: code|its own name, then the texts in the order of KEYS
-KEYS log logok sm smnote mv mea go ot more hint1 hint0 l2 l3 fw auto scan games none hz hznote s_lift s_nolim s_fail s_off s_wait r_none r_bad fast by lost lang pic sharp res tex noblur nopic heavy notices still credits thanks inst upd u_chk u_none u_get u_busy u_fail hot perf bal qual noen bar barn btemp bpos bcol bsize bback menu menun pt1 pt2 pt3 fgwhat fgcost fgps5 fgrun fgidle fgno slow fix fgoff fg60 bug bugn bugw bugq bugb bugg bugt frz boot bootn boot2 boot3 boot4 lost2 exp find nofind nofps risk hztv loose loosen steady steadyn
+KEYS log logok sm smnote mv mea go ot more hint1 hint0 l2 l3 fw auto scan games none hz hznote s_lift s_nolim s_fail s_off s_wait r_none r_bad fast by lost lang pic sharp res tex noblur nopic heavy notices still credits thanks inst upd u_chk u_none u_get u_busy u_fail hot perf bal qual noen bar barn btemp bpos bcol bsize bback menu menun pt1 pt2 pt3 fgwhat fgcost fgps5 fgrun fgidle fgno slow fix fgoff fg60 bug bugn bugw bugq bugb bugg bugt frz boot bootn boot2 boot3 boot4 lost2 exp find nofind nofps risk hztv loose loosen steady steadyn icon media hzshut resno fghz loaded recent back off what lastfps fgtry
 en|English
 Copy the log
 Log copied
@@ -101,6 +101,18 @@ Maximum FPS
 All the console can draw, between 60 and 120. Without VRR the picture may tear.
 Stable
 120 where the game holds it, otherwise a steady 60. No tearing.
+Icon
+Media
+Closed right after going to 120 Hz: it runs without that now. You can turn it on again in the app.
+Does not work in most games yet.
+While it is on, this game goes to the TV at 60 Hz, not 120.
+Loaded
+Recent
+Back
+Off
+What it does
+Last time: {n} FPS
+It had {n} FPS the last time and did not hold 60. Frame Gen may make it look smoother.
 zh|简体中文
 复制日志
 日志已复制
@@ -202,6 +214,18 @@ Payload Manager 没有接受。请把此项关闭后重新开启再试。
 主机能画多少就多少，60 到 120 之间。没有 VRR 的屏幕可能出现画面撕裂。
 稳定
 游戏能保持时为 120，否则固定 60。无撕裂。
+图标
+媒体
+切换到 120 Hz 后立即关闭：现在不再使用。可以在应用中重新开启。
+目前在大多数游戏中不起作用。
+开启时，此游戏以 60 Hz 而非 120 Hz 输出到电视。
+已加载
+最近
+返回
+关
+它的作用
+上次：{n} FPS
+上次为 {n} FPS，未能保持 60。Frame Gen 可能会让画面更流畅。
 hi|हिन्दी
 लॉग कॉपी करें
 लॉग कॉपी हो गया
@@ -303,6 +327,18 @@ PS4 गेम में इससे कंसोल बंद हो सकत�
 कंसोल जितना बना सके, 60 और 120 के बीच। VRR के बिना तस्वीर फट सकती है।
 स्थिर
 जहाँ गेम टिके वहाँ 120, नहीं तो स्थिर 60। तस्वीर नहीं फटती।
+आइकन
+मीडिया
+120 Hz पर जाते ही बंद हुआ: अब इसके बिना चलेगा। ऐप में फिर चालू कर सकते हैं।
+अभी ज़्यादातर गेम में काम नहीं करता।
+इसके चालू रहने पर यह गेम टीवी पर 120 नहीं, 60 Hz में जाता है।
+लोड हो गया
+हाल के
+वापस
+बंद
+यह क्या करता है
+पिछली बार: {n} FPS
+पिछली बार {n} FPS थे और 60 नहीं टिका। Frame Gen से यह ज़्यादा स्मूद दिख सकता है।
 es|Español
 Copiar el registro
 Registro copiado
@@ -404,6 +440,18 @@ Máximos FPS
 Todo lo que la consola pueda dibujar, entre 60 y 120. Sin VRR la imagen puede cortarse.
 Estable
 120 si el juego los mantiene; si no, 60 fijos. Sin cortes en la imagen.
+Icono
+Multimedia
+Se cerró justo al pasar a 120 Hz: ahora va sin ellos. Puedes encenderlos otra vez en la app.
+Todavía no funciona en la mayoría de juegos.
+Mientras está encendido, este juego sale a la TV a 60 Hz, no a 120.
+Cargado
+Recientes
+Volver
+Apagado
+Qué hace
+La última vez: {n} FPS
+La última vez dio {n} FPS y no aguantó 60. Frame Gen puede hacer que se vea más fluido.
 ar|العربية
 نسخ السجل
 تم نسخ السجل
@@ -505,6 +553,18 @@ ar|العربية
 كل ما يستطيع الجهاز رسمه، بين 60 و120. بدون VRR قد تتمزق الصورة.
 مستقر
 120 إذا حافظت عليها اللعبة، وإلا 60 ثابتة. بلا تمزق.
+الأيقونة
+الوسائط
+أُغلقت فور الانتقال إلى 120 هرتز: تعمل الآن بدونها. يمكنك تشغيلها مجدداً في التطبيق.
+لا يعمل في معظم الألعاب بعد.
+عند تشغيله تُعرض هذه اللعبة على التلفاز بتردد 60 هرتز لا 120.
+تم التحميل
+الأخيرة
+رجوع
+إيقاف
+ماذا يفعل
+آخر مرة: {n} FPS
+حقق {n} FPS في آخر مرة ولم يثبت على 60. قد يجعله Frame Gen أكثر سلاسة.
 fr|Français
 Copier le journal
 Journal copié
@@ -606,6 +666,18 @@ FPS maximum
 Tout ce que la console peut dessiner, entre 60 et 120. Sans VRR, l’image peut se déchirer.
 Stable
 120 si le jeu les tient, sinon 60 stables. Sans déchirure.
+Icône
+Multimédia
+Fermé juste après le passage à 120 Hz : il tourne sans, maintenant. Vous pouvez les réactiver dans l’app.
+Ne fonctionne pas encore dans la plupart des jeux.
+Quand c’est activé, ce jeu sort sur la TV à 60 Hz, pas à 120.
+Chargé
+Récents
+Retour
+Désactivé
+Ce que ça fait
+La dernière fois : {n} FPS
+La dernière fois, il était à {n} FPS sans tenir 60. Frame Gen peut le rendre plus fluide.
 bn|বাংলা
 লগ কপি করুন
 লগ কপি হয়েছে
@@ -707,6 +779,18 @@ PS4 গেমে এতে কনসোল বন্ধ হয়ে যেত�
 কনসোল যতটা আঁকতে পারে, 60 থেকে 120-এর মধ্যে। VRR ছাড়া ছবি ছিঁড়তে পারে।
 স্থিতিশীল
 গেম ধরে রাখতে পারলে 120, না হলে স্থির 60। ছবি ছেঁড়ে না।
+আইকন
+মিডিয়া
+120 Hz-এ যাওয়ার সঙ্গে সঙ্গেই বন্ধ হয়েছে: এখন এটি ছাড়াই চলে। অ্যাপে আবার চালু করতে পারেন।
+এখনও বেশিরভাগ গেমে কাজ করে না।
+এটি চালু থাকলে এই গেম টিভিতে 120 নয়, 60 Hz-এ যায়।
+লোড হয়েছে
+সাম্প্রতিক
+ফিরে যান
+বন্ধ
+এটি কী করে
+গতবার: {n} FPS
+গতবার {n} FPS ছিল, 60 ধরে রাখতে পারেনি। Frame Gen এটিকে আরও মসৃণ দেখাতে পারে।
 pt|Português
 Copiar o registro
 Registro copiado
@@ -808,6 +892,18 @@ FPS máximo
 Tudo o que o console consegue desenhar, entre 60 e 120. Sem VRR a imagem pode cortar.
 Estável
 120 se o jogo mantém; senão, 60 fixos. Sem cortes na imagem.
+Ícone
+Mídia
+Fechou logo ao passar para 120 Hz: agora roda sem isso. Você pode ligar de novo no app.
+Ainda não funciona na maioria dos jogos.
+Enquanto está ligado, este jogo sai para a TV a 60 Hz, não a 120.
+Carregado
+Recentes
+Voltar
+Desligado
+O que faz
+Da última vez: {n} FPS
+Da última vez deu {n} FPS e não segurou 60. O Frame Gen pode deixar mais fluido.
 ru|Русский
 Скопировать журнал
 Журнал скопирован
@@ -909,6 +1005,18 @@ FPS этой игры отсюда посчитать нельзя.
 Всё, что может консоль, от 60 до 120. Без VRR возможны разрывы кадра.
 Стабильно
 120, если игра их держит, иначе ровные 60. Без разрывов.
+Значок
+Медиа
+Закрылась сразу после перехода на 120 Гц: теперь работает без них. Можно снова включить в приложении.
+Пока не работает в большинстве игр.
+Пока включено, эта игра выводится на ТВ в 60 Гц, а не в 120.
+Загружено
+Недавние
+Назад
+Выкл.
+Что это делает
+В прошлый раз: {n} FPS
+В прошлый раз было {n} FPS, 60 не держалось. Frame Gen может сделать картинку плавнее.
 ur|اردو
 لاگ کاپی کریں
 لاگ کاپی ہو گیا
@@ -1010,6 +1118,18 @@ PS4 گیمز میں اس سے کنسول بند ہو سکتا ہے۔ پہلے گ
 کنسول جتنا بنا سکے، 60 اور 120 کے درمیان۔ VRR کے بغیر تصویر پھٹ سکتی ہے۔
 مستحکم
 جہاں گیم برقرار رکھے وہاں 120، ورنہ مستقل 60۔ تصویر نہیں پھٹتی۔
+آئیکن
+میڈیا
+120 Hz پر جاتے ہی بند ہو گیا: اب اس کے بغیر چلتا ہے۔ ایپ میں دوبارہ چالو کر سکتے ہیں۔
+ابھی زیادہ تر گیمز میں کام نہیں کرتا۔
+اس کے چالو رہنے پر یہ گیم ٹی وی پر 120 نہیں بلکہ 60 Hz پر جاتی ہے۔
+لوڈ ہو گیا
+حالیہ
+واپس
+بند
+یہ کیا کرتا ہے
+پچھلی بار: {n} FPS
+پچھلی بار {n} FPS تھے اور 60 برقرار نہیں رہا۔ Frame Gen اسے زیادہ ہموار دکھا سکتا ہے۔
 id|Bahasa Indonesia
 Salin log
 Log disalin
@@ -1111,6 +1231,18 @@ FPS maksimum
 Sebanyak yang bisa digambar konsol, antara 60 dan 120. Tanpa VRR gambar bisa robek.
 Stabil
 120 jika game sanggup, jika tidak 60 stabil. Gambar tidak robek.
+Ikon
+Media
+Tertutup tepat setelah beralih ke 120 Hz: sekarang berjalan tanpanya. Bisa dinyalakan lagi di aplikasi.
+Belum berfungsi di kebanyakan game.
+Selama aktif, game ini tampil di TV pada 60 Hz, bukan 120.
+Dimuat
+Terbaru
+Kembali
+Mati
+Apa fungsinya
+Terakhir kali: {n} FPS
+Terakhir kali {n} FPS dan tidak bertahan di 60. Frame Gen mungkin membuatnya lebih mulus.
 de|Deutsch
 Protokoll kopieren
 Protokoll kopiert
@@ -1212,6 +1344,18 @@ Maximale FPS
 Alles, was die Konsole schafft, zwischen 60 und 120. Ohne VRR kann das Bild reißen.
 Stabil
 120, wo das Spiel sie hält, sonst stabile 60. Kein Tearing.
+Symbol
+Medien
+Gleich nach dem Wechsel auf 120 Hz beendet: läuft jetzt ohne. In der App lässt es sich wieder einschalten.
+Funktioniert in den meisten Spielen noch nicht.
+Solange es an ist, läuft dieses Spiel am Fernseher mit 60 Hz, nicht mit 120.
+Geladen
+Zuletzt gespielt
+Zurück
+Aus
+Was es macht
+Beim letzten Mal: {n} FPS
+Beim letzten Mal waren es {n} FPS, 60 wurden nicht gehalten. Frame Gen kann es flüssiger aussehen lassen.
 ja|日本語
 ログをコピー
 コピーしました
@@ -1313,6 +1457,18 @@ PS4 のゲームでは本体の電源が切れることがあります。先に�
 本体が描ける限り、60から120の間。VRRがない画面では映像がずれることがあります。
 安定
 保てるゲームは120、それ以外は60で固定。映像のずれなし。
+アイコン
+メディア
+120 Hzに切り替わった直後に終了しました。今は120 Hzなしで動作します。アプリで再びオンにできます。
+まだほとんどのゲームでは効きません。
+オンの間、このゲームは120 Hzではなく60 Hzでテレビに出力されます。
+読み込み完了
+最近
+戻る
+オフ
+機能の説明
+前回：{n} FPS
+前回は{n} FPSで、60を維持できませんでした。Frame Genでより滑らかに見えるかもしれません。
 vi|Tiếng Việt
 Sao chép nhật ký
 Đã sao chép nhật ký
@@ -1414,6 +1570,18 @@ FPS tối đa
 Tất cả những gì máy vẽ được, từ 60 đến 120. Không có VRR, hình có thể bị xé.
 Ổn định
 120 nếu trò chơi giữ được, nếu không thì 60 ổn định. Không xé hình.
+Biểu tượng
+Phương tiện
+Đóng ngay sau khi chuyển sang 120 Hz: giờ chạy không có nó. Có thể bật lại trong ứng dụng.
+Chưa hoạt động trong hầu hết trò chơi.
+Khi bật, trò chơi này xuất ra TV ở 60 Hz, không phải 120.
+Đã tải
+Gần đây
+Quay lại
+Tắt
+Tính năng này làm gì
+Lần trước: {n} FPS
+Lần trước đạt {n} FPS và không giữ được 60. Frame Gen có thể giúp mượt hơn.
 tr|Türkçe
 Günlüğü kopyala
 Günlük kopyalandı
@@ -1515,6 +1683,18 @@ En yüksek FPS
 Konsolun çizebildiği kadar, 60 ile 120 arası. VRR yoksa görüntü yırtılabilir.
 Kararlı
 Oyun koruyorsa 120, yoksa sabit 60. Yırtılma yok.
+Simge
+Medya
+120 Hz’e geçer geçmez kapandı: artık onsuz çalışıyor. Uygulamadan yeniden açabilirsin.
+Çoğu oyunda henüz çalışmıyor.
+Açıkken bu oyun TV’ye 120 değil 60 Hz verir.
+Yüklendi
+Son oynananlar
+Geri
+Kapalı
+Ne yapar
+Geçen sefer: {n} FPS
+Geçen sefer {n} FPS verdi ve 60’ta kalamadı. Frame Gen daha akıcı gösterebilir.
 ko|한국어
 로그 복사
 로그를 복사했습니다
@@ -1616,6 +1796,18 @@ PS4 게임에서는 본체가 꺼질 수 있습니다. 먼저 게임을 저장�
 본체가 그릴 수 있는 만큼, 60에서 120 사이. VRR이 없으면 화면이 찢어질 수 있습니다.
 안정
 게임이 유지하면 120, 아니면 60 고정. 화면 찢어짐 없음.
+아이콘
+미디어
+120 Hz로 바뀐 직후 종료되었습니다. 이제 120 Hz 없이 실행됩니다. 앱에서 다시 켤 수 있습니다.
+아직 대부분의 게임에서 작동하지 않습니다.
+켜져 있는 동안 이 게임은 120 Hz가 아닌 60 Hz로 TV에 출력됩니다.
+로드됨
+최근
+뒤로
+끔
+기능 설명
+지난번: {n} FPS
+지난번에는 {n} FPS였고 60을 유지하지 못했습니다. Frame Gen으로 더 부드러워질 수 있습니다.
 it|Italiano
 Copia il registro
 Registro copiato
@@ -1717,6 +1909,18 @@ FPS massimi
 Tutto ciò che la console può disegnare, tra 60 e 120. Senza VRR l’immagine può strapparsi.
 Stabile
 120 se il gioco li mantiene, altrimenti 60 fissi. Senza strappi.
+Icona
+Media
+Chiuso subito dopo il passaggio a 120 Hz: ora gira senza. Puoi riattivarli nell’app.
+Non funziona ancora nella maggior parte dei giochi.
+Mentre è attivo, questo gioco va alla TV a 60 Hz, non a 120.
+Caricato
+Recenti
+Indietro
+Spento
+Cosa fa
+L’ultima volta: {n} FPS
+L’ultima volta ha fatto {n} FPS e non ha tenuto i 60. Frame Gen può renderlo più fluido.
 fa|فارسی
 کپی گزارش
 گزارش کپی شد
@@ -1818,6 +2022,18 @@ FPS را روی بازی نشان می‌دهد.
 هر چه کنسول بتواند رسم کند، بین 60 و 120. بدون VRR ممکن است تصویر پاره شود.
 پایدار
 اگر بازی نگه دارد 120، وگرنه 60 ثابت. بدون پارگی.
+نماد
+رسانه
+درست پس از رفتن به 120 هرتز بسته شد: اکنون بدون آن اجرا می‌شود. می‌توانید در برنامه دوباره روشنش کنید.
+هنوز در بیشتر بازی‌ها کار نمی‌کند.
+تا وقتی روشن است، این بازی با 60 هرتز به تلویزیون می‌رود، نه 120.
+بارگذاری شد
+اخیر
+بازگشت
+خاموش
+چه کاری می‌کند
+آخرین بار: {n} FPS
+آخرین بار {n} FPS داشت و روی 60 نماند. Frame Gen شاید روان‌ترش کند.
 th|ไทย
 คัดลอกบันทึก
 คัดลอกบันทึกแล้ว
@@ -1919,6 +2135,18 @@ FPS สูงสุด
 เท่าที่เครื่องวาดได้ ระหว่าง 60 ถึง 120 จอที่ไม่มี VRR ภาพอาจฉีก
 คงที่
 120 หากเกมรักษาไว้ได้ ไม่เช่นนั้นคงที่ 60 ภาพไม่ฉีก
+ไอคอน
+สื่อ
+ปิดทันทีหลังเปลี่ยนเป็น 120 Hz: ตอนนี้ทำงานโดยไม่ใช้ เปิดอีกครั้งได้ในแอป
+ยังใช้ไม่ได้ในเกมส่วนใหญ่
+ขณะเปิดอยู่ เกมนี้จะแสดงบนทีวีที่ 60 Hz ไม่ใช่ 120
+โหลดแล้ว
+ล่าสุด
+กลับ
+ปิด
+ทำอะไร
+ครั้งล่าสุด: {n} FPS
+ครั้งล่าสุดได้ {n} FPS และคงที่ 60 ไม่ได้ Frame Gen อาจทำให้ดูลื่นขึ้น
 pl|Polski
 Kopiuj dziennik
 Dziennik skopiowany
@@ -2020,3 +2248,15 @@ Maksimum FPS
 Tyle, ile konsola narysuje, od 60 do 120. Bez VRR obraz może się rwać.
 Stabilnie
 120, jeśli gra je utrzyma, inaczej stałe 60. Bez rwania obrazu.
+Ikona
+Multimedia
+Zamknięta tuż po przejściu na 120 Hz: teraz działa bez tego. Można włączyć ponownie w aplikacji.
+W większości gier jeszcze nie działa.
+Gdy jest włączone, ta gra trafia na TV w 60 Hz, nie w 120.
+Załadowano
+Ostatnie
+Wstecz
+Wył.
+Co to robi
+Ostatnio: {n} FPS
+Ostatnio było {n} FPS i nie utrzymało 60. Frame Gen może dać płynniejszy obraz.

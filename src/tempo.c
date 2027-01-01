@@ -257,7 +257,7 @@ static int hold(int pid) {
 }
 static const char *say_num(int pid, char *m, size_t n, const pnum_t *v, int k, int ints) {
   static const char *const name[KINDS] = {"1/30", "33.3", "1/30 (double)", "33.3 (double)", "33333 us", "33333333 ns", "30.0", "30.0 (double)", "30"};
-  size_t at = 0; m[0] = 0; (void)pid; for(int i = 0; i < k && at + 60 < n; i++) if(v[i].kind != K_IR || ints) at += (size_t)snprintf(m + at, n - at, "%s%s at %s0x%x%s%.0x", at ? ", " : "", name[v[i].kind], v[i].slot ? "[base+" : "base+", v[i].slot ? v[i].slot : v[i].off, v[i].slot ? "]+" : "", v[i].slot ? v[i].off : 0);
+  size_t at = 0; m[0] = 0; (void)pid; for(int i = 0; i < k && at + 60 < n; i++) if(v[i].kind != K_IR || ints) at += (size_t)snprintf(m + at, n - at, "%s%s at %s0x%x%s%.0x", at ? ", " : "", name[v[i].kind], v[i].slot ? "[base+" : "base+", v[i].slot ? v[i].slot : v[i].off, v[i].slot ? "]+0x" : "", v[i].slot ? v[i].off : 0);
   return m;
 }
 

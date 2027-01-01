@@ -5,6 +5,7 @@
 #include <arpa/inet.h>
 #include <fcntl.h>
 #include <netinet/in.h>
+#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -57,11 +58,28 @@ static int prefbar_open(void) {
   return busy;
 }
 
+/* The part that draws takes the counter away when it has heard nothing for two seconds. Reading through a game can keep everything else waiting for longer
+ * than that, and it went and came back all the time (seen on a console). So the last numbers are said again meanwhile, by a thread of their own */
+static prefbar_wire_t kept; static uint64_t kept_at, real_at; static pthread_mutex_t kept_lock = PTHREAD_MUTEX_INITIALIZER;
+static void out(const prefbar_wire_t *w) {
+  struct sockaddr_in a = {0}; a.sin_family = AF_INET; a.sin_addr.s_addr = htonl(INADDR_LOOPBACK); a.sin_port = htons((uint16_t)(getenv("VF_BAR") ? atoi(getenv("VF_BAR")) : (int)PREFBAR_WIRE_PORT));
+  sendto(udp, w, sizeof(*w), 0, (struct sockaddr *)&a, sizeof(a));
+}
+static void *again_(void *p) {
+  (void)p;
+  for(;;) {
+    usleep(300000); uint64_t now = plat_ms(); pthread_mutex_lock(&kept_lock);
+    if((kept.flags & PREFBAR_WIRE_FLAG_OVERLAY_ENABLED) && now - kept_at > 1300 && now - real_at < 20000) { kept.sequence = ++seq; kept_at = now; out(&kept); }
+    pthread_mutex_unlock(&kept_lock);
+  }
+  return NULL;
+}
+
 static void put(const game_t *g) {
-  prefbar_wire_t w; size_t n = PREFBAR_ROW_LEN; int cpu, gpu, rows = 0; struct sockaddr_in a = {0}; char c[24] = "", d[24] = "";
+  prefbar_wire_t w; size_t n = PREFBAR_ROW_LEN; int cpu, gpu, rows = 0; char c[24] = "", d[24] = "";
   const float *one = colors[g_bar.fcolor], *two = colors[g_bar.color]; uint16_t big = sizes[g_bar.fsize];
   memset(&w, 0, sizeof(w));
-  w.magic = PREFBAR_WIRE_MAGIC; w.version = PREFBAR_WIRE_VERSION; w.size = sizeof(w); w.sequence = ++seq;
+  w.magic = PREFBAR_WIRE_MAGIC; w.version = PREFBAR_WIRE_VERSION; w.size = sizeof(w); 
   w.corner = (uint8_t)g_bar.pos; w.background_enabled = (uint8_t)g_bar.back; w.background_opacity = 55; w.spacing = PREFBAR_SPACING_NORMAL;
   if(!g_bar.fps) { one = two; big = sizes[g_bar.size]; }
   w.font_size = big; w.font2 = sizes[g_bar.size]; w.margin_x = w.margin_y = 24; w.a = 1;
@@ -79,8 +97,8 @@ static void put(const game_t *g) {
   if(!rows) w.flags &= (uint8_t)~PREFBAR_WIRE_FLAG_OVERLAY_ENABLED;
   w.rows = (uint8_t)(rows ? rows : 1);
   if(udp < 0 && (udp = socket(AF_INET, SOCK_DGRAM, 0)) < 0) return;
-  a.sin_family = AF_INET; a.sin_addr.s_addr = htonl(INADDR_LOOPBACK); a.sin_port = htons((uint16_t)(getenv("VF_BAR") ? atoi(getenv("VF_BAR")) : (int)PREFBAR_WIRE_PORT));
-  sendto(udp, &w, sizeof(w), 0, (struct sockaddr *)&a, sizeof(a));
+  static int runs; if(!runs) { pthread_t th; runs = 1; if(!pthread_create(&th, NULL, again_, NULL)) pthread_detach(th); }
+  pthread_mutex_lock(&kept_lock); w.sequence = ++seq; kept = w; kept_at = real_at = plat_ms(); out(&w); pthread_mutex_unlock(&kept_lock);
 }
 
 /* The renderer says when the buttons were held. */
@@ -101,7 +119,16 @@ static void listen_menu(uint64_t now) {
 static uint64_t there;                       /* since when the counter is in it */
 static int ends, rest;                       /* how often the system's screen went away with the counter in it; left alone since */
 void bar_again(void) { ends = rest = 0; }
+/* When its drawing part was sent last, also by an earlier copy of this program: it may be on its way into the system's screen right now, and a second one
+ * must not go there next to it. The time is that of the console since its start, so a note from before a restart is of no use, and too late to be true */
+static void sent(uint64_t *at) {
+  char p[160]; unsigned long long v = 0; snprintf(p, sizeof(p), "%s/system_tmp/v0idfps_bar2.sent", plat_root());
+  FILE *f = fopen(p, *at ? "w" : "r"); if(!f) return;
+  if(*at) fprintf(f, "%llu\n", (unsigned long long)*at); else if(fscanf(f, "%llu", &v) == 1) *at = v;
+  fclose(f);
+}
 void bar_step(uint64_t now) {
+  static int asked; if(!asked) { uint64_t at = 0, most = getenv("VF_GOOD") ? 4000 : 90000; asked = 1; sent(&at); if(at && at <= now && now - at < most) again = at + most; }
   int want = (g_bar.on || g_menu) && !rest;
   listen_menu(now);
   if(now < next) return;
@@ -132,6 +159,7 @@ void bar_step(uint64_t now) {
   if(tries++) { g_bar_state = 3; plat_log("counter: could not be shown"); tell("/data/VoidFPS/bar.log"); tell("/system_tmp/v0idfps_bar2.log"); return; }
   again = now + (getenv("VF_GOOD") ? 2000 : 90000);
   { char p[160]; snprintf(p, sizeof(p), "%s/system_tmp/v0idfps_bar2.log", plat_root()); unlink(p); }
+  sent(&now);
   plat_log("counter: next: its drawing part goes into the system's screen"); plat_log_sync();
   plat_log("counter: %s", loader_send(bar_elf, bar_elf_len) ? "no loader on port 9021" : "its drawing part is started");
 }

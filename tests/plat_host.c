@@ -38,7 +38,7 @@ static uint64_t ask(int pid, const char *kind, const char *name, char *tid) {
 int plat_procs(proc_t *o, int max) {
   char p[256]; int n = 0; snprintf(p, sizeof(p), "%s/run", plat_root());
   DIR *d = opendir(p); if(!d) return 0;
-  for(struct dirent *e; (e = readdir(d)) && n < max;) { int pid = atoi(e->d_name); if(pid > 0 && plat_alive(pid) && ask(pid, "tid", "", o[n].tid)) o[n++].pid = pid; }
+  for(struct dirent *e; (e = readdir(d)) && n < max;) { int pid = atoi(e->d_name); if(pid > 0 && plat_alive(pid) && ask(pid, "tid", "", o[n].tid)) { o[n].run = (uint32_t)ask(pid, "sym", "run", NULL); o[n++].pid = pid; } }
   closedir(d); return n;
 }
 uint64_t plat_module(int pid, const char *n) { return ask(pid, "mod", n, NULL); }

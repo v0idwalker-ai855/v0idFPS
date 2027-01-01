@@ -44,6 +44,8 @@ static vma_t v[4096]; static uint8_t b[PIECE + OVER];
 static uint8_t ends[8]; static uint64_t raw[FORMS], slot; static int who, nv, at, n[FORMS], uses, pass, said, is_on, mode_at, step_at, wait_at, mode60; static uint64_t base_, end, pos, place[FORMS], obj, vt; static uint32_t mode_was;
 
 static uint32_t step_now = STEP60;           /* what stands in the three places the game goes by: 1/60, or what a picture really takes (sixty_pace) */
+/* Every mov dword [a place on the stack or in an object], 1/30: where a form above is missing these are told, so that the next version of it can be known */
+static uint64_t alike[16]; static int nalike;
 static int is_step(uint32_t x) { float f; memcpy(&f, &x, 4); return x == STEP30 || x == STEP60 || (f > .0079f && f < .036f); }
 static int like(const uint8_t *p, int f) { for(int i = 0; i < size[f]; i++) if(form[f][i] != ANY && p[i] != form[f][i]) return 0; return 1; }
 static int none(const char *tid, const char *why) { plat_log("%s: %s: nothing is changed", tid, why); return 2; }
@@ -116,7 +118,7 @@ int sixty_early(int pid, uint64_t base, const char *tid, const sixty_t *h) {
 
 int sixty_look(int pid, uint64_t base, const char *tid, int step) {
   if(!step || who != pid) {
-    who = pid; at = uses = pass = said = is_on = 0; pos = obj = 0; memset(n, 0, sizeof(n)); base_ = end = base; nv = plat_vmas(pid, v, 4096); if(!base) return 2;
+    who = pid; at = uses = pass = said = is_on = nalike = 0; pos = obj = 0; memset(n, 0, sizeof(n)); base_ = end = base; nv = plat_vmas(pid, v, 4096); if(!base) return 2;
     for(int i = 0; i < nv; i++) if(v[i].end > base) { if(v[i].start > end + 0x1000000 || v[i].start >= base + (1ull << 30)) break; end = v[i].end; }
     { uint64_t top = plat_top(pid, base); if(top > base && top < end) end = top; }
     return 1;
@@ -129,6 +131,7 @@ int sixty_look(int pid, uint64_t base, const char *tid, int step) {
     if(!plat_read(pid, pos, b, len)) for(size_t i = 0; i < stop && i + 40 <= len; i++) {
       if(pass) { int32_t d; if(!i || (b[i - 1] & 0xc7) != 5) continue;          /* [rip + d] */
         memcpy(&d, b + i, 4); uses += pos + i + 4 + (uint64_t)(int64_t)d == place[COUNT]; continue; }        /* who else reads that 1/30? */
+      if(b[i] == 0xc7 && i + 8 <= len && ((b[i + 1] & 0xf8) == 0x40 ? !memcmp(b + i + 3, "\x89\x88\x08\x3d", 4) : b[i + 1] == 0x85 && i + 10 <= len && !memcmp(b + i + 6, "\x89\x88\x08\x3d", 4)) && nalike < 16) alike[nalike++] = pos + i;
       if(b[i] == 0x41 || b[i] == 0x48 || b[i] == 0xc7 || b[i] == 0xc5) for(int f = 0; f < FORMS; f++) if(like(b + i, f)) { n[f]++; place[f] = pos + i; }
     }
     pos = a->end - pos > PIECE ? pos + PIECE : a->end;
@@ -137,7 +140,14 @@ int sixty_look(int pid, uint64_t base, const char *tid, int step) {
   if(!pass) {
     if(!n[MODES]) return 2;                             /* another engine: nothing to be said */
     plat_log("%s: an engine with a 60 FPS mode of its own? Its modes %d times, steps of 1/30 %d, %d and %d times", tid, n[MODES], n[TASK], n[WORLD], n[COUNT]);
-    for(int f = 0; f < STEPS; f++) if(n[f] != 1) return none(tid, "not all of it is there once");
+    for(int f = 0; f < STEPS; f++) if(n[f] != 1) {
+      for(int i = 0; i < nalike; i++) {
+        uint8_t c[44]; char h[100]; int k = 0; if(plat_read(pid, alike[i] - 12, c, sizeof(c))) continue;
+        for(size_t j = 0; j < sizeof(c); j++) k += snprintf(h + k, sizeof(h) - (size_t)k, "%02x", c[j]);
+        plat_log("%s: a step of 1/30 at base+0x%llx: %s", tid, (unsigned long long)(alike[i] - base), h);
+      }
+      return none(tid, "not all of it is there once");
+    }
     const char *why = numbers(pid); if(why) return none(tid, why);
     if(n[GUARD]) plat_log("%s: its blur would end it at 60: that is taken care of", tid);
     pass = 1; at = 0; pos = 0; return 1;

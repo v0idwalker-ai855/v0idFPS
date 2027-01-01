@@ -16,7 +16,7 @@
 
 game_t games[MAX_GAMES];
 int g_all = 1;                       /* the big switch as it was left: the next start of the app goes by it */
-int g_loose = 1;
+char g_was[16]; int g_plays; int g_loose, g_media;
 int ngames, g_active, g_hz, g_open, g_autostart, g_notices;
 static pthread_mutex_t mtx = PTHREAD_MUTEX_INITIALIZER;
 void app_lock(void) { pthread_mutex_lock(&mtx); }
@@ -60,7 +60,9 @@ game_t *game_get(const char *tid, int add) {
 
 /* All games follow the big switch, but for those whose own was moved and those
  * that closed twice. */
-int game_hz(const game_t *g) { return g->hz120 == 1 || (!g->hz120 && g_hz); }
+/* Pictures in between are for an output of 60 Hz: who wants them for a game does not get 120 in it */
+void game_played(game_t *g) { if(g->last && g->last == g_plays) return; g->last = ++g_plays; config_save(); }
+int game_hz(const game_t *g) { if(g->fg && g->nat != 1 && !g->fgx) return 0; return g->hz120 == 1 || (!g->hz120 && g_hz); }
 int game_on(const game_t *g) { return g->bad < 2 && (g->mode == MODE_ON || (g->mode == MODE_AUTO && g_active)); }
 
 char g_lang[4];
@@ -155,8 +157,8 @@ static int read_sfo(const char *path, game_t *g) {
 }
 
 static void read_meta(game_t *g) {
-  static const char *const at[] = {"/user/appmeta/%s", "/system_data/priv/appmeta/%s", "/mnt/ext0/user/appmeta/%s",
-    "/mnt/ext1/user/appmeta/%s", "/user/app/%s/sce_sys", "/user/app/%s"};
+  static const char *const at[] = {"/user/appmeta/%s", "/user/appmeta/external/%s", "/system_data/priv/appmeta/%s", "/mnt/ext0/user/appmeta/%s",
+    "/mnt/ext1/user/appmeta/%s", "/user/app/%s/sce_sys", "/user/app/%s", "/mnt/ext0/user/app/%s", "/mnt/ext1/user/app/%s"};
   char dir[128], p[192]; struct stat st;
   for(size_t i = 0; i < sizeof(at) / sizeof(*at); i++) {
     char rel[96];
@@ -177,9 +179,9 @@ static void read_meta(game_t *g) {
 void game_meta(game_t *g) { g->ver[0] = 0; read_meta(g); }
 
 void games_scan(void) {
-  static const char *const dirs[] = {"/user/appmeta", "/system_data/priv/appmeta", "/mnt/ext0/user/appmeta",
-    "/mnt/ext1/user/appmeta", "/user/app"};
-  char path[128];
+  static const char *const dirs[] = {"/user/appmeta", "/user/appmeta/external", "/system_data/priv/appmeta", "/mnt/ext0/user/appmeta",
+    "/mnt/ext1/user/appmeta", "/user/app", "/mnt/ext0/user/app", "/mnt/ext1/user/app"};
+  static int told = -1; char path[128];
   for(size_t i = 0; i < sizeof(dirs) / sizeof(*dirs); i++) {
     snprintf(path, sizeof(path), "%s%s", plat_root(), dirs[i]);
     DIR *d = opendir(path);
@@ -188,7 +190,7 @@ void games_scan(void) {
     closedir(d);
   }
   for(int i = 0; i < ngames; i++) { games[i].ver[0] = 0; read_meta(&games[i]); }
-  plat_log("%d games installed", ngames);
+  if(ngames != told) plat_log("%d games installed", told = ngames);
 }
 
 /* The sharper picture of other engines than Unreal (which has its own), and pictures in between in PS4 games: both put our own code into the running
@@ -210,15 +212,20 @@ void config_save(void) {
   cfg_path(p, sizeof(p)); snprintf(t, sizeof(t), "%s.new", p);
   FILE *f = fopen(t, "w");
   if(!f) return;
-  fprintf(f, "autostart %d\nnotices %d\nhz %d\nall %d\nloose %d\n", g_autostart, g_notices, g_hz, g_all, g_loose);
+  fprintf(f, "autostart %d\nnotices %d\nhz %d\nall %d\nloose %d\nmedia %d\n", g_autostart, g_notices, g_hz, g_all, g_loose, g_media);
   fprintf(f, "counter %d %d %d %d %d %d %d %d %d\n", g_bar.on, g_bar.temp, g_bar.pos, g_bar.color, g_bar.size, g_bar.back, g_bar.fps, g_bar.fcolor, g_bar.fsize);
   fprintf(f, "menu %d %u\n", g_menu, g_combo);
   fprintf(f, "boot %d\n", g_boot);
   if(careful) fprintf(f, "careful 1\n");
+  if(g_was[0]) fprintf(f, "version %s\n", g_was);
   if(g_lang[0]) fprintf(f, "lang %s\n", g_lang);
   for(int i = 0; i < ngames; i++) {
     game_t *g = &games[i];
     if(g->met) fprintf(f, "met %s\n", g->tid);
+    if(g->last) fprintf(f, "played %s %d\n", g->tid, g->last);
+    if(g->usual) fprintf(f, "usual %s %d\n", g->tid, g->usual);
+    if(g->hzok) fprintf(f, "hzok %s\n", g->tid);
+    else if(g->hzbad) fprintf(f, "hzbad %s\n", g->tid);
     if(g->fg) fprintf(f, "between %s\n", g->tid);
     if(g->fg && g->nat) fprintf(f, "native %s %d\n", g->tid, g->nat);
     if(g->fgx) fprintf(f, "went %s\n", g->tid);
@@ -258,8 +265,14 @@ void config_load(void) {
     else if(sscanf(l, "notices %d", &a) == 1) g_notices = !!a;
     else if(sscanf(l, "hz %d", &a) == 1) g_hz = !!a;
     else if(sscanf(l, "loose %d", &a) == 1) g_loose = !!a;
+    else if(sscanf(l, "media %d", &a) == 1) g_media = !!a;
+    else if(sscanf(l, "hzok %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g) g->hzok = 1; }
     else if(sscanf(l, "counter %d %d %d %d %d %d %d %d %d", &a, &b, &c, &d, &e, &h, &i, &j, &k) == 9) { g_bar.fps = !!i; g_bar.fcolor = j >= 0 && j < 6 ? j : 0; g_bar.fsize = k & 3; g_bar.on = !!a; g_bar.temp = b & 3; g_bar.pos = c & 3; g_bar.color = d >= 0 && d < 6 ? d : 0; g_bar.size = e & 3; g_bar.back = !!h; }
     else if(sscanf(l, "menu %d %d", &a, &b) == 2) { g_menu = !!a; uint32_t w = (uint32_t)b & BUTTONS; if(__builtin_popcount(w) >= 2) g_combo = w; }
+    else if(sscanf(l, "version %15s", g_was) == 1) ;
+    else if(sscanf(l, "hzbad %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g) g->hzbad = 1; }
+    else if(sscanf(l, "usual %9s %d", tid, &a) == 2) { game_t *g = game_get(tid, 1); if(g && a > 0 && a < 1000) g->usual = a; }
+    else if(sscanf(l, "played %9s %d", tid, &a) == 2) { game_t *g = game_get(tid, 1); if(g && a > 0) { g->last = a; if(a > g_plays) g_plays = a; } }
     else if(sscanf(l, "met %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g) g->met = 1; }
     else if(sscanf(l, "between %9s", tid) == 1) { game_t *g = game_get(tid, 1); if(g) g->fg = 1; }
     else if(sscanf(l, "native %9s %d", tid, &a) == 2) { game_t *g = game_get(tid, 1); if(g) g->nat = a == 1 || a == 2 ? a : 0; }
