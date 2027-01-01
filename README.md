@@ -8,14 +8,14 @@
 One patch for all games, no other payload, everything in memory.<br>
 **For PS5 consoles only.** Free and open source, needs homebrew. Runs on system software 1.00 to 14.42, made and tested on 14.23.
 
-![Version 1.0.0](https://img.shields.io/badge/version-1.0.0-5ce6a0)
+![Version 1.0.1](https://img.shields.io/badge/version-1.0.1-5ce6a0)
 ![PS5 console only](https://img.shields.io/badge/console-PS5_only-8654ff)
 ![Early stage](https://img.shields.io/badge/status-early_stage-ff9f5c)
 ![Accepts 1.00 to 14.42](https://img.shields.io/badge/accepts-1.00_to_14.42-46beff)
 ![Made on 14.23](https://img.shields.io/badge/made_on-14.23-8654ff)
 ![License GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-46beff)
 
-<img src="docs/app/fps.png" alt="The app on the TV, with switches for 60 and 120 FPS, and the choice between maximum FPS and stable" width="720">
+<img src="docs/app/fps.png" alt="The app on the TV: the game that runs with its FPS in a ring, off, 60 or 120 for all games, a search field and the games played last" width="720">
 
 </div>
 
@@ -27,17 +27,17 @@ One patch for all games, no other payload, everything in memory.<br>
 It is meant for games that the PS5 could draw faster but that are held at 30. If something goes wrong, or right, a short
 [report](https://github.com/v0idwalker-ai855/v0idFPS/issues/new/choose) helps a lot.
 
-**Contents:** [New in 1.0.0](#new-in-100) · [120 FPS](#120-fps) · [What it does](#what-it-does) · [The app](#the-app) · [Compatibility](#compatibility) · [How to help](#how-to-help) · [Installation](#installation) ·
+**Contents:** [New in 1.0.1](#new-in-101) · [120 FPS](#120-fps) · [What it does](#what-it-does) · [The app](#the-app) · [Compatibility](#compatibility) · [How to help](#how-to-help) · [Installation](#installation) ·
 [How to use it](#how-to-use-it) · [Tested games](#tested-games) · [Problems](#problems) · [How it works](#how-it-works) ·
 [Build it](#build-it-yourself) · [Credits](#credits)
 
-## New in 1.0.0
+## New in 1.0.1
 
-- **Up to 120 FPS**, in PS4 and PS5 games, without any other payload. These are pictures that the game draws itself, not generated ones
-- **Maximum FPS or Stable:** all the console can draw, or no tearing. You choose
-- **60 and 120 FPS on the first page** of the app, right under the big switch
-- **It starts by itself** after the jailbreak, if you use [Payload Manager](https://github.com/itsPLK/ps5-payload-manager)
-- **Your settings stay:** the counter on the TV no longer turns itself off
+- **A new app:** your games as covers, the ones played last on top, a search field, and everything about one game on its own page
+- **60 and 120 FPS with one more engine,** used by many PS4 games. It is recognized by itself, whatever the game or its version. Seen with one game so far
+- **Safer with 120 FPS:** a game that closes right after it got 120 Hz, two times in a row, runs without them from then on
+- **PS4 games with Unreal Engine** are looked through far less, and are ready sooner
+- Games that open a menu first, games on an external USB drive, and a counter that no longer comes and goes
 
 [Download](https://github.com/v0idwalker-ai855/v0idFPS/releases/latest) · [All changes](CHANGELOG.md)
 
@@ -91,7 +91,7 @@ It is a small file (`.elf`) that you send to your PS5. It adds an app to your **
 
 **Experimental**, which here means tested with simulated games and hardly, or not yet, with real ones:
 
-- **Frame generation**, off by default. Tried in one real PS4 game, and in no PS5 game yet. [More about it](#frame-generation-optional)
+- **Frame generation**, off by default. Tried in one real PS4 game and in one real PS5 game, where it cost more than it gave and turned itself off. [More about it](#frame-generation-optional)
 - **Right speed**, as above
 - **Unreal games:** holds the engine's own limits (`t.MaxFPS`, `rhi.SyncInterval`) in PS4 games. In PS5 games the limit is lifted and nothing else is touched
 - **Games that hold themselves back:** if a game still measures 30, its own waits are shortened. If that brings nothing, they are put back
@@ -132,11 +132,11 @@ at its next start. In PS5 games it is a first try: it has run in one game on a c
 
 ## The app
 
-| Graphics | Frame Gen, optional |
+| One game, with all that is its own | Frame Gen, optional |
 | --- | --- |
-| ![The Graphics tab, with a switch for each improvement](docs/app/graphics.png) | ![The Frame Gen tab, where one game shows 30 real and 30 generated pictures](docs/app/framegen.png) |
+| ![The page of one game: on or off, 120 FPS, Frame Gen, resolution and picture](docs/app/graphics.png) | ![A game that shows 30 real and 30 generated pictures](docs/app/framegen.png) |
 | **Options, with the counter on the TV** | **20 languages** |
-| ![The Options tab, with colour and size of the counter](docs/app/options.png) | ![The language menu](docs/app/languages.png) |
+| ![The options, with the counter on the TV and the buttons that open the app](docs/app/options.png) | ![The language menu](docs/app/languages.png) |
 
 <details>
 <summary><b>The same app on a phone</b></summary>
@@ -145,7 +145,7 @@ at its next start. In PS5 games it is a first try: it has run in one game on a c
 
 </details>
 
-*These pictures show the real app with demo entries and simulated games. The ones of the tabs are from version 0.40.*
+*These pictures show the real app with made-up games.*
 
 ## Compatibility
 
@@ -174,13 +174,13 @@ Reports are welcome in English and Spanish.
 
 ## Installation
 
-1. Download **`v0idFPS_v1.0.0.elf`** from [Releases](https://github.com/v0idwalker-ai855/v0idFPS/releases/latest). If you want the version that more people have used, take
+1. Download **`v0idFPS_v1.0.1.elf`** from [Releases](https://github.com/v0idwalker-ai855/v0idFPS/releases). If you want the version that more people have used, take
    `v0idFPS_v0.22.elf` there.
 2. Get your console ready for homebrew as you always do, with kstuff loaded.
 3. Send the file to your PS5, in one of these ways:
    - **From a PC or phone:** with any payload sender, to the IP address of your PS5 and port **9021**. On Linux or macOS:
      ```sh
-     nc <PS5 IP> 9021 < v0idFPS_v1.0.0.elf
+     nc <PS5 IP> 9021 < v0idFPS_v1.0.1.elf
      ```
    - **From the console:** put it in the payloads folder of your HEN and start it from there.
 4. A notice on the screen says that v0idFPS is installed, and its version.
@@ -194,29 +194,29 @@ PS5 home screen  ›  Games  ›  v0idFPS
 The icon stays there, but the payload does not: it has to be sent again after each restart of the console. If you use
 [Payload Manager](https://github.com/itsPLK/ps5-payload-manager), v0idFPS adds itself to the list of what that starts and comes back by itself. The app has a switch for it.
 
-**Updating:** **close your game first.** The app does not offer 1.0.0 yet, so send this file yourself. For later versions press **Check for updates** in the app. It asks this repository, over HTTPS and only when you press it. The new version is kept in
+**Updating:** **close your game first.** The app does not offer 1.0.1 yet, so send this file yourself. For later versions press **Check for updates** in the app. It asks this repository, over HTTPS and only when you press it. The new version is kept in
 `/data/VoidFPS`, so an older file that you send after a restart starts it instead; to go back, delete `update.txt` there first. Or just send the new
 file: it takes the place of the one that is running.
 
 ## How to use it
 
-1. Open **v0idFPS** among your games. Opening it turns it on, and the big switch **All games** goes green.
-2. Choose **60 FPS** or **120 FPS**.
+1. Open **v0idFPS** among your games. Opening it turns it on for all games.
+2. Under **All games**, choose **60** or **120**.
 3. Start a game. That is all.
 4. Go back to the app whenever you like: it shows the engine of the game and its FPS.
 
 | Switch | What it is for |
 | --- | --- |
-| **All games** | Turns everything on or off |
-| **60 FPS / 120 FPS** | How far games may go |
+| **All games: Off / 60 / 120** | How far all games may go |
 | **Maximum FPS / Stable** | With 120 on: all the console can draw, or no tearing |
-| The one of each game | Leaves a single game out, or in |
-| **More options › Movement at 60** | Unity games. Turn it off if movement looks wrong |
-| **Frame Gen** | Optional and experimental, one switch for each game. Turn it on **before** you start the game |
-| **Graphics › Sharper picture** | Turn it on **before** you start the game |
+| A cover | Opens that game: on or off, 120 FPS, Frame Gen, resolution and picture |
+| **Movement at 60**, in a game | Unity games. Turn it off if movement looks wrong |
+| **Frame Gen**, in a game | Optional and experimental. Turn it on **before** you start the game. That game then goes out at 60 Hz, not 120 |
+| **Sharper picture**, in a game | Turn it on **before** you start the game |
 | **Options › Turn on when the payload is sent** | No need to open the app each time |
 | **Options › Counter on the TV** | The FPS and the temperature on top of the game |
 | **Options › Open this menu with buttons** | L3 + R3 or others of your choice, held for half a second during a game. The game notices them too |
+| **Options › Icon** | Among your games, or under Media |
 | **Options › Notices on screen** | Turn the messages on or off |
 
 You can also open the app on a phone or PC in the same network, at `http://<PS5 IP>:8614`. Do not open that port to the internet.
@@ -237,6 +237,7 @@ On one PS5 with system software 14.23, PS4 versions:
 | Frostbite | 60 from the start, at its normal speed. A character can flicker |
 | Unity with 120 FPS on, PS4 and PS5 games | 120, at normal speed |
 | Engines of their own with 120 FPS on, PS4 games | From 60 to 120, depending on the scene |
+| One more engine of its own, used by many PS4 games | 60, and 120 with 120 FPS on. Since 1.0.1, one game |
 | The engine with a 60 FPS mode, with 120 FPS on | About 90 while playing |
 | A very heavy PS5 game | Stays below 60. It is too much for the console |
 
@@ -281,7 +282,7 @@ You need Linux, Python 3 and the [ps5-payload-sdk](https://github.com/ps5-payloa
 older ones do not know 14.23, 14.40 and 14.42.
 
 ```sh
-PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk make     # makes v0idFPS_v1.0.0.elf
+PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk make     # makes v0idFPS_v1.0.1.elf
 make check                                    # tests with simulated games, on the PC (needs gcc)
 ```
 
