@@ -6,7 +6,7 @@
 
 **Lifts the 30 FPS limit of PS4 and PS5 games: 60, and now up to 120 FPS.**<br>
 One patch for all games, no other payload, everything in memory.<br>
-**For PS5 consoles only.** Free and open source, needs homebrew. Runs on system software 1.00 to 14.42, made and tested on 14.23.
+**For PS5 consoles only.** Free and open source, needs homebrew. Accepts system software 1.00 to 14.42. Made on 14.23, and reported working from 11.60 to 14.42.
 
 ![Version 1.0.1](https://img.shields.io/badge/version-1.0.1-5ce6a0)
 ![PS5 console only](https://img.shields.io/badge/console-PS5_only-8654ff)
@@ -34,9 +34,9 @@ It is meant for games that the PS5 could draw faster but that are held at 30. If
 ## New in 1.0.1
 
 - **A new app:** your games as covers, the ones played last on top, a search field, and everything about one game on its own page
-- **60 and 120 FPS with one more engine,** used by many PS4 games. It is recognized by itself, whatever the game or its version. Seen with one game so far
+- **60 and 120 FPS with one more engine,** used by many PS4 games. It is recognized by itself, whatever the game or its version. From 30 to about 120 in the game it was tried with
 - **Safer with 120 FPS:** a game that closes right after it got 120 Hz, two times in a row, runs without them from then on
-- **PS4 games with Unreal Engine** are looked through far less, and are ready sooner
+- **PS4 games with Unreal Engine** go past their own limit: one that stayed at 40 now runs at 120, smooth and at its normal speed. They are also looked through far less
 - Games that open a menu first, games on an external USB drive, and a counter that no longer comes and goes
 
 [Download](https://github.com/v0idwalker-ai855/v0idFPS/releases/latest) · [All changes](CHANGELOG.md)
@@ -58,7 +58,9 @@ Good to know:
 - The screen goes black for a moment, a few seconds after a game starts: that is the TV changing to 120 Hz
 - Frostbite games stay at 60 for now
 - At 90 degrees a game goes back to 60, and at 95 all of them go back to 30 until the console is cooler
-- So far it has only been seen working on system software **14.23**, on one console. On another version please [tell us](https://github.com/v0idwalker-ai855/v0idFPS/issues/new/choose)
+- Seen working on system software **14.23** and, in reports, on **13.60** with a PS5 Pro. On another version please [tell us](https://github.com/v0idwalker-ai855/v0idFPS/issues/new/choose)
+- With the picture in 4K a game can stay at 60. The same game reached 120 in its mode with a lower resolution
+- Turn off the 120 Hz or FPS option of any other program, such as a HEN. Two at once may get in each other's way
 
 ## What it does
 
@@ -91,7 +93,7 @@ It is a small file (`.elf`) that you send to your PS5. It adds an app to your **
 
 **Experimental**, which here means tested with simulated games and hardly, or not yet, with real ones:
 
-- **Frame generation**, off by default. Tried in one real PS4 game and in one real PS5 game, where it cost more than it gave and turned itself off. [More about it](#frame-generation-optional)
+- **Frame generation**, off by default. Works in one real PS4 game. In one very heavy PS5 game it now runs with a test version, with faults in the picture that are being worked on. [More about it](#frame-generation-optional)
 - **Right speed**, as above
 - **Unreal games:** holds the engine's own limits (`t.MaxFPS`, `rhi.SyncInterval`) in PS4 games. In PS5 games the limit is lifted and nothing else is touched
 - **Games that hold themselves back:** if a game still measures 30, its own waits are shortened. If that brings nothing, they are put back
@@ -128,7 +130,10 @@ by itself if the game gets slower for it.
 little less memory, so that there is room. If the game closes within a minute of that, it gets all of it back and this is not done again. Save first.
 
 **Save first when you try it.** Twice a console switched itself off in a PS4 game: once with a test version of this, once with the sharper picture of the Graphics tab. If that happens, v0idFPS leaves frame generation off for that game
-at its next start. In PS5 games it is a first try: it has run in one game on a console, which got slower by it, so it turned itself off again.
+at its next start. 
+
+**In PS5 games** it is a first try. With the released version, one very heavy game in 4K got slower by it and it turned itself off. With a test version it stays on in that same
+game: 26 or 27 drawn, as many generated. Patches of light and edges still break in fast turns. That is what is being worked on for the next version.
 
 ## The app
 
@@ -153,9 +158,15 @@ at its next start. In PS5 games it is a first try: it has run in one game on a c
 
 | System software | Does it start? | Tested? |
 | --- | --- | --- |
-| **14.23** | Yes | **Yes**, on one console. This is the one it is made on |
-| 14.00 to 14.42, the others | Yes | One report says that it works on **14.42**, after a crash the first time. Another says that it runs on 14.40 |
-| 1.00 to 13.60 | Yes, new in 0.39. It says on screen that this version is untested | One report from a PS5 Slim with **11.60**: it works, in one of two PS4 games. Another says that it runs well on **13.60**. The others **not yet**. Save your game first |
+| **14.23** | Yes | **Yes**, a lot, on one console. This is the one it is made on |
+| **14.42** | Yes | Reported on a PS5 Pro and others: 60 works. One game ran at twice its speed there |
+| **14.40** | Yes | Reported: 60 without drops for half an hour in one game. In others nothing changed, or the game froze once |
+| **14.10** | Yes | It starts, as seen in a log. Nothing more is known |
+| **14.00** | Yes | Reported: it runs. Two games stayed at 30 with 1.0.0, 1.0.1 has a way for their engine and waits for a new test |
+| **13.60** | Yes | Reported on PS5 Slim, PS5 and PS5 Pro: 60 in two games, 120 in one |
+| **13.00** | Yes | Reported: the menu of one collection goes to 120, its games do not. Another program on that console may be the reason |
+| **11.60** | Yes | Reported on a PS5 Slim: works at normal speed in one PS4 game, another one stays at 30 |
+| All others from 1.00 | Yes. It says on screen that this version is untested | **Not yet.** Save your game first |
 | Above 14.42 | No. It says so on screen and changes nothing | |
 
 You need a PS5 where you **already run homebrew**, with **kstuff** loaded. v0idFPS does not unlock a console.
@@ -164,10 +175,11 @@ You need a PS5 where you **already run homebrew**, with **kstuff** loaded. v0idF
 
 You do not need to know how to program. The most useful things right now, in this order:
 
-1. **Try it on system software other than 14.23** and [tell us](https://github.com/v0idwalker-ai855/v0idFPS/issues/new/choose) your version and whether it
+1. **Try it on system software that is not in the table above** and [tell us](https://github.com/v0idwalker-ai855/v0idFPS/issues/new/choose) your version and whether it
    starts. "It works" is as useful as "it does not"
 2. **Say how a game runs:** its name, its number (CUSA or PPSA), the FPS before and after, and whether it goes at the right speed
-3. **Add your log** if something goes wrong: **Report › Copy the log** in the app. It is plain text, so you can read it before you send it
+3. **Add your log, always if you can:** **Report › Copy the log** in the app. It is what helps most, because it shows what happened inside. It is plain text, so you can read it before you send it.
+   You can also open the app on your phone, at `http://<PS5 IP>:8614`, and copy it there
 4. **Correct a translation:** all texts are in [`src/lang.txt`](src/lang.txt)
 
 Reports are welcome in English and Spanish.
@@ -237,11 +249,26 @@ On one PS5 with system software 14.23, PS4 versions:
 | Frostbite | 60 from the start, at its normal speed. A character can flicker |
 | Unity with 120 FPS on, PS4 and PS5 games | 120, at normal speed |
 | Engines of their own with 120 FPS on, PS4 games | From 60 to 120, depending on the scene |
-| One more engine of its own, used by many PS4 games | 60, and 120 with 120 FPS on. Since 1.0.1, one game |
+| One more engine of its own, used by many PS4 games | From 30 to between 116 and 125 with 120 FPS on. Since 1.0.1, one game |
+| Unreal Engine with 120 FPS on, a PS4 game | From 40 to 120, smooth and at its normal speed. Since 1.0.1 |
 | The engine with a 60 FPS mode, with 120 FPS on | About 90 while playing |
 | A very heavy PS5 game | Stays below 60. It is too much for the console |
 
-All without Frame Gen, except the last one, where it turned itself off. From others: works on 11.60 and 13.60, also at 60 in the quality mode of one game.
+All without Frame Gen, except the last one, where it turned itself off.
+
+**From reports,** on other consoles:
+
+| System software | Result |
+| --- | --- |
+| 13.60, PS5 Slim | An open world game: from 30 to a steady 60 |
+| 13.60 | 60 in the quality mode of a game |
+| 13.60, PS5 Pro | A PS4 game: 120 in its 1800p mode, 60 in 4K. Another one: 80 to 90, uneven on a screen without VRR |
+| 14.40 | A Frostbite game: 60 without drops for 30 minutes. A character flickers |
+| 14.42, PS5 Pro | A PS4 game: 60 at normal speed the first time, at twice its speed from then on. Being worked on |
+| 14.40 | A very heavy PS5 game: runs too fast, at 40. That was with 0.22 |
+| 11.60, PS5 Slim | A PS4 game works at its normal speed. Another one stays at 30 |
+
+**Known not to work yet:** some versions of a game have other code inside and stay at 30, and some PS5 games hold themselves at 30.
 
 Have you tried one? [Tell us how it runs](https://github.com/v0idwalker-ai855/v0idFPS/issues/new/choose), also if it does not work.
 
@@ -252,10 +279,11 @@ Have you tried one? [Tell us how it runs](https://github.com/v0idwalker-ai855/v0
 | The game stays at 30 | Its limit may be inside its own code, or the console cannot draw it faster. Send a report |
 | 120 is on and the game stays at 60 | Close it and open it again. Then look at *Settings › Screen and Video* of the console, and whether your screen takes 120 Hz. With **Stable**, a game that does not hold 120 stays at 60 |
 | The picture tears | Choose **Stable** |
-| The game runs too fast | Some games count time in pictures. The ones known for it keep their limit at first. In others v0idFPS tries to correct it or gives the limit back. If it does not, turn that game off with its own switch, and please report it |
-| A game freezes | Reported once, after some minutes at 60. The cause is not known yet. Save often, and send your log if it happens to you |
+| The game runs too fast | Some games count time in pictures. The ones known for it keep their limit at first. In others v0idFPS tries to correct it or gives the limit back. If it does not, turn that game off with its own switch, and please report it. One game at twice its speed was not noticed by 1.0.1, which is fixed for the next version |
+| A game freezes | Reported twice, once after some minutes at 60. The cause is not known yet. Save often, and send your log if it happens to you |
 | The FPS go up and down | The console draws what it can. With 120 on, **Stable** is steadier |
 | "An error has occurred in the system software" | Seen with PrefBar next to the counter of a HEN. Do not use both, and restart the console |
+| Nothing changes, and a HEN or another program has its own 120 Hz or FPS option | Turn that option off, or start v0idFPS without that program once, and send the log |
 | The app says "No connection" | The console was restarted. Send the file again |
 | A switch does nothing in a running game | The console protects the code of some games. Close the game and start it again |
 | A game closes | Turn it off. After two times v0idFPS leaves that game as it was |
