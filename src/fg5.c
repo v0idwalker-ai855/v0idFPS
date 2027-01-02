@@ -29,6 +29,10 @@
 #define SLOWEST 1
 #define FASTEST 36
 #define TOO_FAST 45
+#ifndef FINE5
+#define FINE5 30                               /* s */
+#endif
+#define LEAST_FAST 50                          /* at 120 Hz: with fewer of its own it is better off at 60 Hz */
 #define BIG 0x200000ull
 #ifndef SILENT
 #define SILENT 120000                          /* so long without one picture by way of the list */
@@ -53,7 +57,7 @@ static int point(fg5_t *f, int pid, int i, uint64_t to) {
 }
 
 #define PUT(f, pid, m, v) do { uint32_t v_ = (uint32_t)(v); plat_write_data(pid, (f)->block + offsetof(state5_t, m), &v_, 4); } while(0)
-static void set_go(fg5_t *f, int pid, int go) { if(f->ready) { PUT(f, pid, limit, f->limit); PUT(f, pid, go, go); } f->go = go; f->made = f->still = f->idle = f->drop = f->calm = 0; }
+static void set_go(fg5_t *f, int pid, int go) { if(f->ready) { PUT(f, pid, limit, f->limit); PUT(f, pid, fast, f->fast); PUT(f, pid, go, go); } f->go = go; f->made = f->still = f->idle = f->drop = f->calm = 0; }
 
 void fg5_out(fg5_t *f, int pid) {
   static const uint8_t none[sizeof(rec5_t)]; uint32_t n = 0, first = 0, lifted = 0; int seen = 1;
@@ -138,9 +142,9 @@ static int ask6(fg5_t *f, int pid, int step, uint64_t fn, uint64_t a, uint64_t b
  * ps5-vicefx) asks for no more later, so for one 32 MB have to be left, or 8 if it
  * is no more than 12 that we take. */
 static uint64_t sizes(const attr5_t *a, int n, uint64_t *shot, uint64_t *spare) {
-  uint64_t raw = (uint64_t)((a->width + 127) / 128) * ((a->height + 127) / 128) << 16; int half = a->width > 2560;
+  uint64_t raw = (uint64_t)((a->width + 127) / 128) * ((a->height + 127) / 128) << 16; uint32_t half = half5(a->width);          /* the same as in blob5.c, or there is not enough room behind them */
   *shot = n > 1 ? (raw + BIG - 1) & ~(BIG - 1) : raw;
-  uint64_t all = ((uint64_t)n * *shot + G5_ROOM + (uint64_t)(((a->width >> half) + 7) / 8) * (((a->height >> half) + 7) / 8) * 16 + 16 + BIG - 1) & ~(BIG - 1);
+  uint64_t all = ((uint64_t)n * *shot + G5_ROOM + (uint64_t)(((a->width >> half) + 7) / 8) * (((a->height >> half) + 7) / 8) * 16 + 64 + (uint64_t)(a->width >> half) * (a->height >> half) * 8 + BIG - 1) & ~(BIG - 1);
   *spare = n > 1 ? SPARE5 : all > (12ull << 20) ? 32ull << 20 : 8ull << 20; return all;
 }
 
@@ -169,7 +173,9 @@ static const char *fill(fg5_t *f, const fg5_game_t *g, const rec5_t *r) {
   for(size_t i = 0; i < sizeof(sys) / sizeof(*sys); i++) if(!(*sys[i].to = plat_symbol(g->pid, sys[i].lib, sys[i].sym)) && (i < 9 || (i < 12 ? f->limit : i < 13 && f->one))) return "the system lacks a function";          /* the last ones only if they are needed */
   s->magic = MAGIC5; s->gen = r->gen; s->num = r->num; s->handle = r->handle; s->category = r->category; s->attr = r->attr; memcpy(s->buf, r->buf, sizeof(s->buf));
   s->sdr = r->attr.format >> 56 == 0x80; s->shot = f->shot; s->total = f->total; s->rec = f->rec; s->setflip = f->fn[I5_FLIP]; s->reg2 = f->fn[I5_REG];
-  s->one = (uint32_t)f->one; s->spare = f->spare; s->probe = (uint32_t)f->probe; s->total2 = sizes(&r->attr, 2, &s->shot2, &s->spare2); s->total1 = sizes(&r->attr, 1, &s->shot1, &s->spare1); s->note = g->note; s->limit = (uint32_t)f->limit; s->level = (uint32_t)f->level;
+  s->one = (uint32_t)f->one; s->spare = f->spare; s->probe = (uint32_t)f->probe; s->total2 = sizes(&r->attr, 2, &s->shot2, &s->spare2); s->total1 = sizes(&r->attr, 1, &s->shot1, &s->spare1); s->note = g->note; s->limit = (uint32_t)f->limit;
+  if(f->level < (int)first5(r->attr.width)) f->level = (int)first5(r->attr.width);
+  s->level = (uint32_t)f->level;
 #ifdef LAB
   s->stamp = 1;
 #endif
@@ -227,6 +233,7 @@ static void prepare(fg5_t *f, const fg5_game_t *g, const rec5_t *r, uint64_t now
       if(!r->ret) { f->one = (int)s.one; f->total = s.total; f->shot = s.shot; plat_log("%s: %s of ours fit%s", g->tid, f->one ? "one picture" : "two pictures", f->one ? "s, the chip waits until it has left the TV" : ""); }
     }
     if(r->ret == S5_ROOM || r->ret == S5_ALLOC) f->small = 1;
+    if(r->ret == S5_REG) { f->refused = now - g->born < FG5_SETTLED; if(!plat_read(pid, f->block, &s, sizeof(s))) plat_log("%s: its answer to %d of ours: 0x%x", g->tid, f->one ? 1 : 2, (uint32_t)s.rc); }
     if(r->ret) { fail(f, g, r->ret < sizeof(say) / sizeof(*say) ? say[r->ret] : "unknown"); return; }
     if(!point(f, pid, I5_FLIP, f->block + B5_CODE + DO_FLIP) || (f->n[I5_STATUS] && !point(f, pid, I5_STATUS, f->block + B5_CODE + DO_STATUS))) { fail(f, g, "could not be put in its way"); return; }
     f->ready = ok = 1; f->step = F_RUN; plat_log("%s: pictures in between ready, %d of ours, %llu MB, at 0x%llx%s", g->tid, f->one ? 1 : 2, (unsigned long long)f->total >> 20, (unsigned long long)f->block, f->limit ? ", its limit is off only while they are on" : ""); break; }
@@ -244,18 +251,21 @@ static int measure(fg5_t *f, uint32_t flips, uint64_t now) {
 #ifdef LAB
 /* How long the chip was at ours: its clock before and after, and how fast that goes from how far it went in a second. */
 static void took(fg5_t *f, const fg5_game_t *g, const state5_t *s, uint64_t now) {
-  uint64_t v[RING5][8], last = 0, sum = 0; int n = 0;
+  static const int part[5] = {1, 3, 4, 5, 2}; uint64_t v[RING5][8], last = 0, sum = 0, at[4] = {0}; int n = 0;
   if(plat_read(g->pid, s->tail + G5_LABEL, v, sizeof(v))) return;
-  for(int i = 0; i < RING5; i++) if(v[i][1] && v[i][2] > v[i][1]) { sum += v[i][2] - v[i][1]; n++; if(v[i][2] > last) last = v[i][2]; }
+  for(int i = 0; i < RING5; i++) if(v[i][1] && v[i][2] > v[i][1]) {
+    sum += v[i][2] - v[i][1]; n++; if(v[i][2] > last) last = v[i][2];
+    for(int k = 0; k < 4; k++) at[k] += v[i][part[k + 1]] - v[i][part[k]];
+  }
   double rate = f->ticks[0] && last > f->ticks[0] && now > f->ticks[1] ? (double)(last - f->ticks[0]) / (double)(now - f->ticks[1]) : 0;
-  if(n && rate > 0) plat_log("%s: ours at level %d take the chip %.2f ms (%.0f steps of its clock a ms), %d of its own", g->tid, f->level, (double)sum / n / rate, rate, f->fps);
+  if(n && rate > 0) plat_log("%s: ours at level %d take the chip %.2f ms: smaller %.2f, search %.2f, ways %.2f, picture %.2f. %d of its own", g->tid, f->level, (double)sum / n / rate, (double)at[0] / n / rate, (double)at[1] / n / rate, (double)at[2] / n / rate, (double)at[3] / n / rate, f->fps);
   f->ticks[0] = last; f->ticks[1] = now;
 }
 #endif
 
 /* On, off, and whether it is worth it. */
 static void watch(fg5_t *f, const fg5_game_t *g, int may) {
-  state5_t s; char m[96]; int in = f->fps >= SLOWEST && f->fps <= FASTEST;
+  state5_t s; char m[96]; int in = f->fast ? f->fps >= LEAST_FAST : f->fps >= SLOWEST && f->fps <= FASTEST;
   if(plat_read(g->pid, f->block, &s, sizeof(s)) || s.magic != MAGIC5) { fail(f, g, "its memory is gone"); return; }
   const char *why = whys[s.why < sizeof(whys) / sizeof(*whys) ? s.why : 0];
   if(s.dead) { fail(f, g, why); return; }
@@ -267,15 +277,16 @@ static void watch(fg5_t *f, const fg5_game_t *g, int may) {
   }
   uint32_t made = s.made - f->sum; f->sum = s.made;
   if(!f->go) {
-    f->still = in && may ? f->still + 1 : 0; f->before = f->still > 1 ? (f->before + f->fps + 1) / 2 : f->fps;
-    if(f->still < 4) return;
+    f->still = in && may ? f->still + 1 : 0; f->before = f->still > 1 ? (f->before + f->fps + 1) / 2 : f->fps; if(f->fast && f->before > 60) f->before = 60;          /* between ours it gets every second refresh, no more */
+    if(f->still < (f->known && !f->low ? 2 : 4)) return;
     if(f->low && f->before * 5 >= f->low * 6) { if(++f->strikes >= 2) { snprintf(m, sizeof(m), "the game gets slower by it, %d instead of %d", f->low, f->before); fail(f, g, m); return; } } else f->strikes = 0;
     f->low = 0; f->since = f->when; plat_log("%s: next: pictures in between go on", g->tid); plat_log_sync(); set_go(f, g->pid, 1); plat_log("%s: pictures in between on, at %d of its own, TV at %u.%u Hz", g->tid, f->before, s.hz / 10, s.hz % 10); return;
   }
   f->made = (int)made;
   /* a game that goes faster for it hangs its time on the pictures shown */
-  if(may && f->fps > TOO_FAST && f->when - f->since < 8000 && ++f->rushes >= 2) { fail(f, g, "the game would go too fast"); return; }
-  if(!may || f->fps > TOO_FAST || f->fps < SLOWEST) { set_go(f, g->pid, 0); f->low = 0; plat_log("%s: pictures in between off, at %d of its own", g->tid, f->fps); return; }
+  if(may && !f->fast && f->fps > TOO_FAST && f->when - f->since < 8000 && ++f->rushes >= 2) { fail(f, g, "the game would go too fast"); return; }
+  if(!may || (f->fast ? f->fps < LEAST_FAST && ++f->few >= 3 : f->fps > TOO_FAST || f->fps < SLOWEST)) { f->few = 0; set_go(f, g->pid, 0); f->low = 0; plat_log("%s: pictures in between off, at %d of its own", g->tid, f->fps); return; }
+  if(f->fps >= LEAST_FAST) f->few = 0;
   f->idle = made ? 0 : f->idle + 1;
   if(f->idle >= 20) { fail(f, g, why); return; }
 #ifdef LAB
@@ -283,8 +294,11 @@ static void watch(fg5_t *f, const fg5_game_t *g, int may) {
 #endif
   /* a little below what it was, 28 of 30, is enough to make ours lighter for the chip; only with the lightest is it given up */
   if(f->calm > 0) f->calm--; else f->drop = made && f->fps * 15 < f->before * 14 ? f->drop + 1 : 0;
+  /* one heavy place is not all of the game: after half a minute at its full pace ours are made as well as before. Where it gets slower by that, they stay lighter */
+  f->fine = made && f->level && f->fps * 30 >= f->before * 29 ? f->fine + 1 : 0;
+  if(f->fine >= FINE5 && !f->stay && f->calm <= 0 && f->level > (int)first5(s.attr.width)) { f->level--; f->fine = f->drop = 0; f->calm = 2; f->backs++; f->back_at = f->when; PUT(f, g->pid, level, f->level); plat_log("%s: %d of its own again, ours made better (%d of %d)", g->tid, f->fps, f->level, LEVELS5 - 1); return; }
   if(f->level < LEVELS5 - 1) {
-    if(f->drop >= 3) { f->level++; f->drop = 0; f->calm = 2; PUT(f, g->pid, level, f->level); plat_log("%s: %d of its own instead of %d, ours made lighter for the chip (%d of %d)", g->tid, f->fps, f->before, f->level, LEVELS5 - 1); }
+    if(f->drop >= 3) { if(f->backs && f->when - f->back_at < 15000) f->stay = 1; f->level++; f->drop = 0; f->calm = 2; PUT(f, g->pid, level, f->level); plat_log("%s: %d of its own instead of %d, ours made lighter for the chip (%d of %d)", g->tid, f->fps, f->before, f->level, LEVELS5 - 1); }
     return;
   }
   if(f->calm > 0) return;
@@ -292,6 +306,7 @@ static void watch(fg5_t *f, const fg5_game_t *g, int may) {
   if(f->still >= 5) { set_go(f, g->pid, 0); f->low = f->fps; f->still = -2; plat_log("%s: %d of its own instead of %d, paused", g->tid, f->fps, f->before); }
 }
 
+int fg5_listens(const fg5_t *f) { return f->step >= F_LISTEN && f->step < F_FAIL; }
 const char *fg5_waits(const fg5_t *f) {
   if(f->step == F_SEEK) return f->n[I5_REG] ? "its pictures are not listened to yet" : "where it names its pictures has not been found yet";
   if(f->step == F_LISTEN) return !f->put[I5_FLIP] ? "it does not have sceAgcDcbSetFlip so far, the only way of showing a picture that is known here"
@@ -302,7 +317,8 @@ const char *fg5_waits(const fg5_t *f) {
 }
 
 int fg5_step(fg5_t *f, const fg5_game_t *g, int want, int may, uint64_t now) {
-  if(f->limit != g->limit) { f->limit = g->limit; if(f->ready) PUT(f, g->pid, limit, f->limit); }
+  f->known = g->known; if(f->limit != g->limit) { f->limit = g->limit; if(f->ready) PUT(f, g->pid, limit, f->limit); }
+  if(f->fast != g->fast) { if(f->go) { set_go(f, g->pid, 0); plat_log("%s: pictures in between off, the TV goes to %d Hz", g->tid, g->fast ? 120 : 60); } f->fast = g->fast; f->low = f->few = 0; }
   rec5_t r; const char *why; int pid = g->pid;
   if(!f->step) {
     if(!want) return FG5_OFF;
@@ -332,10 +348,10 @@ int fg5_step(fg5_t *f, const fg5_game_t *g, int want, int may, uint64_t now) {
   if(calling) prepare(f, g, &r, now);
   else if(fresh && f->step == F_RUN) watch(f, g, want && may);
   else if(fresh && f->step == F_LISTEN) {
-    f->still = f->fps >= SLOWEST && f->fps <= FASTEST && want && may ? f->still + 1 : 0;
-    if(now - g->born < FG5_SETTLED || !want) goto say;
+    f->still = (f->fast ? f->fps >= LEAST_FAST : f->fps >= SLOWEST && f->fps <= FASTEST) && want && may ? f->still + 1 : 0;
+    if(now - g->born < (g->known ? FG5_SETTLED / 4 : FG5_SETTLED) || !want) goto say;
     if(!r.num) { if(now - g->born > 90000) fail(f, g, r.seen ? "it named its pictures before anyone listened" : "it shows no pictures this way"); goto say; }
-    if(f->still < 3) goto say;
+    if(f->still < (g->known ? 1 : 3)) goto say;
     look(f, g, 1);                                                    /* what else it goes by */
     if((why = odd(&r))) { fail(f, g, why); goto say; }
     if(f->n[I5_EVENT] && !f->n[I5_SAFE]) { fail(f, g, "it goes by the TV's word for every picture"); goto say; }       /* and would draw into one that still shows */

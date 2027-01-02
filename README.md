@@ -8,36 +8,43 @@
 One patch for all games, no other payload, everything in memory.<br>
 **For PS5 consoles only.** Free and open source, needs homebrew. Accepts system software 1.00 to 14.42. Made on 14.23, and reported working from 11.60 to 14.42.
 
-![Version 1.0.1](https://img.shields.io/badge/version-1.0.1-5ce6a0)
+![Version 1.0.2](https://img.shields.io/badge/version-1.0.2-5ce6a0)
 ![PS5 console only](https://img.shields.io/badge/console-PS5_only-8654ff)
 ![Early stage](https://img.shields.io/badge/status-early_stage-ff9f5c)
 ![Accepts 1.00 to 14.42](https://img.shields.io/badge/accepts-1.00_to_14.42-46beff)
 ![Made on 14.23](https://img.shields.io/badge/made_on-14.23-8654ff)
 ![License GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-46beff)
 
-<img src="docs/app/fps.png" alt="The app on the TV: the game that runs with its FPS in a ring, off, 60 or 120 for all games, a search field and the games played last" width="720">
+<img src="docs/app/fps.png" alt="The app on the TV: a thin bar with the FPS of the game and off, 60 or 120 for all games, all games with their covers, and the options of one of them" width="720">
 
 </div>
 
 > [!WARNING]
-> **Early version, use at your own risk.** A few people have had their whole console crash, and one had to reinstall the system software. What most likely
-> caused it is gone since 0.43, but that is not proven yet. While 1.0.0 was made, one test build took the console down as it was sent, and why is not known.
-> **Close your game before you send the file**, and back up your saved games first.
+> **Early version, use at your own risk.** With versions before 0.43 a few consoles crashed, and one person had to reinstall the system software. What most likely caused it is gone since then.
+> With Frame Gen on, two people with 1.0.1 had a game or the console freeze. It is optional and off by default: save first when you try it.
+> **Close your game before you send the file**, and back up your saved games.
 
 It is meant for games that the PS5 could draw faster but that are held at 30. If something goes wrong, or right, a short
 [report](https://github.com/v0idwalker-ai855/v0idFPS/issues/new/choose) helps a lot.
 
-**Contents:** [New in 1.0.1](#new-in-101) · [120 FPS](#120-fps) · [What it does](#what-it-does) · [The app](#the-app) · [Compatibility](#compatibility) · [How to help](#how-to-help) · [Installation](#installation) ·
+**Contents:** [New in 1.0.2](#new-in-102) · [120 FPS](#120-fps) · [What it does](#what-it-does) · [The app](#the-app) · [Compatibility](#compatibility) · [How to help](#how-to-help) · [Installation](#installation) ·
 [How to use it](#how-to-use-it) · [Tested games](#tested-games) · [Problems](#problems) · [How it works](#how-it-works) ·
 [Build it](#build-it-yourself) · [Credits](#credits)
 
-## New in 1.0.1
+## New in 1.0.2
 
-- **A new app:** your games as covers, the ones played last on top, a search field, and everything about one game on its own page
-- **60 and 120 FPS with one more engine,** used by many PS4 games. It is recognized by itself, whatever the game or its version. From 30 to about 120 in the game it was tried with
-- **Safer with 120 FPS:** a game that closes right after it got 120 Hz, two times in a row, runs without them from then on
-- **PS4 games with Unreal Engine** go past their own limit: one that stayed at 40 now runs at 120, smooth and at its normal speed. They are also looked through far less
-- Games that open a menu first, games on an external USB drive, and a counter that no longer comes and goes
+- **120 FPS soon after the start of a game.** Before, it could take half a minute
+- **Games of the Frostbite engine go up to 120**, at their own speed, and whoever drives sits still
+- **"Stable" is steady now:** close to 120, or 60 without stutter
+- **60 FPS and Frame Gen together**, on a screen with 120 Hz: 60 drawn by the game and 60 in between, for games that hold 60
+- **Frame Gen in PS5 games** looks much cleaner and costs less, most of all in 4K. Still optional, off by default and experimental
+- **New look**, with a tab to arrange the app as you like
+- **Gets along with a HEN** that has a frame rate or 120 Hz option of its own
+- **A game at twice its speed** is noticed more often, and gets its limit back
+- **720p**, in games that let their resolution be changed
+- **VRR**, experimental and off by default. Not tried on a TV with VRR yet
+- **A summary at the end of the log**, so that one picture of it is enough for a report
+- Games that are chosen in the menu of a collection, and the counter on older system software
 
 [Download](https://github.com/v0idwalker-ai855/v0idFPS/releases/latest) · [All changes](CHANGELOG.md)
 
@@ -56,7 +63,6 @@ Good to know:
 
 - Turn it on **before** you start the game. If the game was open already, close it and open it again
 - The screen goes black for a moment, a few seconds after a game starts: that is the TV changing to 120 Hz
-- Frostbite games stay at 60 for now
 - At 90 degrees a game goes back to 60, and at 95 all of them go back to 30 until the console is cooler
 - Seen working on system software **14.23** and, in reports, on **13.60** with a PS5 Pro. On another version please [tell us](https://github.com/v0idwalker-ai855/v0idFPS/issues/new/choose)
 - With the picture in 4K a game can stay at 60. The same game reached 120 in its mode with a lower resolution
@@ -82,18 +88,18 @@ It is a small file (`.elf`) that you send to your PS5. It adds an app to your **
 | --- | --- |
 | **120 FPS** | New: the system is told that the game that is starting may use it, for as long as it runs. [More about it](#120-fps) |
 | **60 FPS** | Lifts the 30 FPS limit in PS4 and native PS5 games, of any engine that asks the system for it |
-| **Limits inside the engine** | Two engines of PS4 games that hold themselves at 30 are recognized by what they keep in memory, and go to 60. If anything is not exactly as expected, nothing is changed |
+| **Limits inside the engine** | Several engines of PS4 games that hold themselves at 30 are recognized by what they keep in memory, and go to 60 or more. If anything is not exactly as expected, nothing is changed |
 | **Smooth movement** | In Unity games the clock that moves things follows the pictures, so walking does not judder and the game keeps its normal speed |
 | **Switches** | A big one for all games and one for each game. They also work inside a running game, where its code can be read |
 | **Right speed** | If a game of its own engine is found to run too fast, its smallest time step is corrected. If that does not help, it gets its 30 FPS limit back. Works where the clock of the game can be found, and is new: see experimental |
 | **FPS counter** | The app shows the pictures per second that it measures, and the temperature of the console |
 | **Protection from heat** | At 90 degrees from 120 to 60, at 95 back to 30 until the console is at 87 |
 | **Updates** | Looks for a new version when you ask it to, and starts it |
-| **20 languages** | Starts in the language of your console. Native speakers have not reviewed the translations yet |
+| **Interface: arrange the app as you like, in 20 languages** | Starts in the language of your console. Native speakers have not reviewed the translations yet |
 
 **Experimental**, which here means tested with simulated games and hardly, or not yet, with real ones:
 
-- **Frame generation**, off by default. Works in one real PS4 game. In one very heavy PS5 game it now runs with a test version, with faults in the picture that are being worked on. [More about it](#frame-generation-optional)
+- **Frame generation**, off by default. Seen working in two real PS4 games and in one very heavy PS5 game, with some traces in fast turns. [More about it](#frame-generation-optional)
 - **Right speed**, as above
 - **Unreal games:** holds the engine's own limits (`t.MaxFPS`, `rhi.SyncInterval`) in PS4 games. In PS5 games the limit is lifted and nothing else is touched
 - **Games that hold themselves back:** if a game still measures 30, its own waits are shortened. If that brings nothing, they are put back
@@ -132,16 +138,18 @@ little less memory, so that there is room. If the game closes within a minute of
 **Save first when you try it.** Twice a console switched itself off in a PS4 game: once with a test version of this, once with the sharper picture of the Graphics tab. If that happens, v0idFPS leaves frame generation off for that game
 at its next start. 
 
-**In PS5 games** it is a first try. With the released version, one very heavy game in 4K got slower by it and it turned itself off. With a test version it stays on in that same
-game: 26 or 27 drawn, as many generated. Patches of light and edges still break in fast turns. That is what is being worked on for the next version.
+**In PS5 games** it was seen in one very heavy game in 4K: 30 drawn and 30 generated, taking the chip about 3.5 of the 33 milliseconds of a picture. Bars and fences can still break now and then while the camera turns.
+It does not start in PS5 games with Unreal Engine.
+
+**With 120 FPS on**, a game that holds 60 gets 60 pictures in between: 60 of its own and 60 generated. Seen in one real PS4 game. The app only offers both together where a game is not known to draw less
 
 ## The app
 
 | One game, with all that is its own | Frame Gen, optional |
 | --- | --- |
-| ![The page of one game: on or off, 120 FPS, Frame Gen, resolution and picture](docs/app/graphics.png) | ![A game that shows 30 real and 30 generated pictures](docs/app/framegen.png) |
-| **Options, with the counter on the TV** | **20 languages** |
-| ![The options, with the counter on the TV and the buttons that open the app](docs/app/options.png) | ![The language menu](docs/app/languages.png) |
+| ![The page of one game: on or off, 120 FPS, Frame Gen, resolution and picture](docs/app/graphics.png) | ![A game that shows 60 real and 60 generated pictures](docs/app/framegen.png) |
+| **Options, with the counter on the TV** | **Interface: arrange the app as you like, in 20 languages** |
+| ![The options, with the counter on the TV](docs/app/options.png) | ![The Interface tab, with five ways to arrange the app](docs/app/interface.png) |
 
 <details>
 <summary><b>The same app on a phone</b></summary>
@@ -186,13 +194,13 @@ Reports are welcome in English and Spanish.
 
 ## Installation
 
-1. Download **`v0idFPS_v1.0.1.elf`** from [Releases](https://github.com/v0idwalker-ai855/v0idFPS/releases). If you want the version that more people have used, take
+1. Download **`v0idFPS_v1.0.2.elf`** from [Releases](https://github.com/v0idwalker-ai855/v0idFPS/releases). If you want the version that more people have used, take
    `v0idFPS_v0.22.elf` there.
 2. Get your console ready for homebrew as you always do, with kstuff loaded.
 3. Send the file to your PS5, in one of these ways:
    - **From a PC or phone:** with any payload sender, to the IP address of your PS5 and port **9021**. On Linux or macOS:
      ```sh
-     nc <PS5 IP> 9021 < v0idFPS_v1.0.1.elf
+     nc <PS5 IP> 9021 < v0idFPS_v1.0.2.elf
      ```
    - **From the console:** put it in the payloads folder of your HEN and start it from there.
 4. A notice on the screen says that v0idFPS is installed, and its version.
@@ -206,7 +214,7 @@ PS5 home screen  ›  Games  ›  v0idFPS
 The icon stays there, but the payload does not: it has to be sent again after each restart of the console. If you use
 [Payload Manager](https://github.com/itsPLK/ps5-payload-manager), v0idFPS adds itself to the list of what that starts and comes back by itself. The app has a switch for it.
 
-**Updating:** **close your game first.** The app does not offer 1.0.1 yet, so send this file yourself. For later versions press **Check for updates** in the app. It asks this repository, over HTTPS and only when you press it. The new version is kept in
+**Updating:** **close your game first.** The app does not offer 1.0.2 yet, so send this file yourself. For later versions press **Check for updates** in the app. It asks this repository, over HTTPS and only when you press it. The new version is kept in
 `/data/VoidFPS`, so an older file that you send after a restart starts it instead; to go back, delete `update.txt` there first. Or just send the new
 file: it takes the place of the one that is running.
 
@@ -227,7 +235,6 @@ file: it takes the place of the one that is running.
 | **Sharper picture**, in a game | Turn it on **before** you start the game |
 | **Options › Turn on when the payload is sent** | No need to open the app each time |
 | **Options › Counter on the TV** | The FPS and the temperature on top of the game |
-| **Options › Open this menu with buttons** | L3 + R3 or others of your choice, held for half a second during a game. The game notices them too |
 | **Options › Icon** | Among your games, or under Media |
 | **Options › Notices on screen** | Turn the messages on or off |
 
@@ -310,7 +317,7 @@ You need Linux, Python 3 and the [ps5-payload-sdk](https://github.com/ps5-payloa
 older ones do not know 14.23, 14.40 and 14.42.
 
 ```sh
-PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk make     # makes v0idFPS_v1.0.1.elf
+PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk make     # makes v0idFPS_v1.0.2.elf
 make check                                    # tests with simulated games, on the PC (needs gcc)
 ```
 
@@ -319,8 +326,14 @@ make check                                    # tests with simulated games, on t
 By **[v0idwalker-ai855](https://github.com/v0idwalker-ai855)**. Thanks to:
 
 - [ViceTuner](https://github.com/HSgod/ViceTuner) by HSgod (GPL-3.0): the Media tile, and how a smallest time step of 1/30 s makes a game run too fast. Its frame generator showed how the PS5 wants such work written
-- [ps5-force-120hz](https://github.com/dsancalm/ps5-force-120hz) by dsancalm and ps-patch-system by [illusionyy](https://github.com/illusionyy): reading them showed that the system itself has to allow 120 Hz to a game
-- gasb07: that a picture shown as soon as it is ready keeps a game from falling from 120 to 60 at once was seen in a patch of theirs
+- [ps5-force-120hz](https://github.com/dsancalm/ps5-force-120hz) by dsancalm and ps-patch-system by [illusionyy](https://github.com/illusionyy): reading them showed that the system itself has to allow 120 Hz to a game. VRR (`src/vrr.c`) uses their patterns for the place in the system's shell (Apache-2.0)
+- NeoEnabler by gasb07 (GPL-3.0): that a picture shown as soon as it is ready keeps a game from falling from 120 to 60 at once was seen in a patch of theirs
+- ps5-vicefx by windystrife (GPL-3.0): how a game can be told that it has less memory, so that there is room for pictures in between
+- ps5-mvfg by Swordpdf (GPL-3.0): which memory a game may run code of its own from
+- [etaHEN](https://github.com/etaHEN/etaHEN) by LightningMods and contributors (GPL-3.0): its headers say how the chip is told what to do
+- FBTools by txt231: how the Frostbite engine describes its settings. Facts only, no code was taken
+- Lance McDonald: that a step of a fixed length has to go was known from his 60 FPS patch. No code was taken
+- [Payload Manager](https://github.com/itsPLK/ps5-payload-manager) by itsPLK: what starts v0idFPS by itself
 - The authors of **kstuff**, without which this would not run
 - [theghostonline](https://github.com/theghostonline1): why a game can freeze at 60, and that waiting for the chip's own word stops it
 - [LPZ-Framegen](https://github.com/Lilpez/LPZ-Framegen) by LPZ (GPL-3.0): how frame generation in PS5 games gets by with a single picture of its own, shows a picture twice and holds the game back

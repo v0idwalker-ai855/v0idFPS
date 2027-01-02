@@ -1,5 +1,5 @@
 # One language each: code|its own name, then the texts in the order of KEYS
-KEYS log logok sm smnote mv mea go ot more hint1 hint0 l2 l3 fw auto scan games none hz hznote s_lift s_nolim s_fail s_off s_wait r_none r_bad fast by lost lang pic sharp res tex noblur nopic heavy notices still credits thanks inst upd u_chk u_none u_get u_busy u_fail hot perf bal qual noen bar barn btemp bpos bcol bsize bback menu menun pt1 pt2 pt3 fgwhat fgcost fgps5 fgrun fgidle fgno slow fix fgoff fg60 bug bugn bugw bugq bugb bugg bugt frz boot bootn boot2 boot3 boot4 lost2 exp find nofind nofps risk hztv loose loosen steady steadyn icon media hzshut resno fghz loaded recent back off what lastfps fgtry
+KEYS log logok sm smnote mv mea go ot more hint1 hint0 l2 l3 fw auto scan games none hz hznote s_lift s_nolim s_fail s_off s_wait r_none r_bad fast by lost lang pic sharp res tex noblur nopic heavy notices still credits thanks inst upd u_chk u_none u_get u_busy u_fail hot perf bal qual noen bar barn btemp bpos bcol bsize bback pt1 pt2 pt3 fgwhat fgcost fgps5 fgrun fgidle fgno slow fix fgoff fg60 bug bugn bugw bugq bugb bugg bugt frz boot bootn boot2 boot3 boot4 lost2 exp find nofind nofps risk hztv loose loosen steady steadyn icon media hzshut resno fghz loaded recent back off what lastfps fgtry vrrn vrr2 vrr4 blink fgdis ui lay y0 y1 y2 y3 y4 covers gpos opos fpos npos ureset c_base c_60 c_120 c_fg c_app
 en|English
 Copy the log
 Log copied
@@ -62,8 +62,6 @@ Position
 Color
 Size
 Dark background
-Open this menu with buttons
-Hold them for half a second during a game. The game notices them too.
 60 FPS patch applied
 The 60 FPS patch needs version {v} of the game
 The 60 FPS patch did not fit: nothing changed
@@ -105,7 +103,7 @@ Icon
 Media
 Closed right after going to 120 Hz: it runs without that now. You can turn it on again in the app.
 Does not work in most games yet.
-While it is on, this game goes to the TV at 60 Hz, not 120.
+Goes to the TV at 60 Hz. In a game that holds 60, turn on 120 FPS too: 60 real + 60 generated.
 Loaded
 Recent
 Back
@@ -113,6 +111,29 @@ Off
 What it does
 Last time: {n} FPS
 It had {n} FPS the last time and did not hold 60. Frame Gen may make it look smoother.
+Experimental. The TV follows the game, so 60 to 120 FPS look smooth. Needs a TV with VRR, and VRR on Automatic in the console's settings. From the next start of a game on.
+Could not be switched on with this system software. Nothing was changed.
+The console went off right after it was switched on, so it is off now.
+The screen goes black for a second when it changes: that is normal.
+It can distort the picture. For the cleanest one: Stable, or Frame Gen off.
+Interface
+Layout
+Two columns
+Gallery
+List
+Strip
+Small covers
+Covers
+Games
+Options of a game
+FPS bar
+Menu
+As it was
+What it is built on
+Showed how games hold themselves at 30
+Showed how the system allows 120 Hz and VRR
+Showed how pictures in between are added
+Ideas for this page and for starting by itself
 zh|简体中文
 复制日志
 日志已复制
@@ -175,8 +196,6 @@ zh|简体中文
 颜色
 大小
 深色背景
-用按键打开此菜单
-在游戏中按住半秒。游戏也会收到这些按键。
 已应用 60 FPS 补丁
 60 FPS 补丁需要游戏版本 {v}
 60 FPS 补丁不适用:未作任何更改
@@ -218,7 +237,7 @@ Payload Manager 没有接受。请把此项关闭后重新开启再试。
 媒体
 切换到 120 Hz 后立即关闭：现在不再使用。可以在应用中重新开启。
 目前在大多数游戏中不起作用。
-开启时，此游戏以 60 Hz 而非 120 Hz 输出到电视。
+以 60 Hz 输出到电视。能稳定 60 的游戏可同时开启 120 FPS：60 真实 + 60 生成。
 已加载
 最近
 返回
@@ -226,6 +245,29 @@ Payload Manager 没有接受。请把此项关闭后重新开启再试。
 它的作用
 上次：{n} FPS
 上次为 {n} FPS，未能保持 60。Frame Gen 可能会让画面更流畅。
+实验性功能。电视跟随游戏刷新，60 到 120 FPS 看起来更流畅。需要支持 VRR 的电视，并在主机设置中将 VRR 设为自动。下次启动游戏时生效。
+此系统软件上无法开启。未做任何更改。
+开启后主机立即关机，因此现已关闭。
+切换时屏幕会黑一秒，这是正常现象。
+可能使画面变形。想要最干净的画面：选“稳定”或关闭 Frame Gen。
+界面
+布局
+双栏
+画廊
+列表
+横排
+小封面
+封面
+游戏
+游戏选项
+FPS 栏
+菜单
+恢复默认
+本应用的基础
+展示了游戏如何把自己限制在 30
+展示了系统如何允许 120 Hz 和 VRR
+展示了如何加入中间画面
+本页面与自动启动的灵感来源
 hi|हिन्दी
 लॉग कॉपी करें
 लॉग कॉपी हो गया
@@ -288,8 +330,6 @@ TV पर काउंटर
 रंग
 आकार
 गहरा बैकग्राउंड
-बटनों से यह मेनू खोलें
-गेम के दौरान उन्हें आधा सेकंड दबाए रखें। गेम को भी ये बटन मिलते हैं।
 60 FPS पैच लागू हुआ
 60 FPS पैच के लिए गेम का संस्करण {v} चाहिए
 60 FPS पैच मेल नहीं खाया: कुछ नहीं बदला
@@ -331,7 +371,7 @@ PS4 गेम में इससे कंसोल बंद हो सकत�
 मीडिया
 120 Hz पर जाते ही बंद हुआ: अब इसके बिना चलेगा। ऐप में फिर चालू कर सकते हैं।
 अभी ज़्यादातर गेम में काम नहीं करता।
-इसके चालू रहने पर यह गेम टीवी पर 120 नहीं, 60 Hz में जाता है।
+टीवी पर 60 Hz में जाता है। जो गेम 60 बनाए रखता है, उसमें 120 FPS भी चालू करें: 60 असली + 60 बनाए हुए।
 लोड हो गया
 हाल के
 वापस
@@ -339,6 +379,29 @@ PS4 गेम में इससे कंसोल बंद हो सकत�
 यह क्या करता है
 पिछली बार: {n} FPS
 पिछली बार {n} FPS थे और 60 नहीं टिका। Frame Gen से यह ज़्यादा स्मूद दिख सकता है।
+प्रायोगिक। टीवी गेम के साथ चलता है, इसलिए 60 से 120 FPS सहज दिखते हैं। VRR वाला टीवी चाहिए और कंसोल की सेटिंग में VRR ऑटोमैटिक। गेम के अगले स्टार्ट से लागू।
+इस सिस्टम सॉफ़्टवेयर पर चालू नहीं हो सका। कुछ नहीं बदला गया।
+चालू करते ही कंसोल बंद हो गया था, इसलिए अब यह बंद है।
+बदलते समय स्क्रीन एक सेकंड के लिए काली होती है: यह सामान्य है।
+यह तस्वीर बिगाड़ सकता है। सबसे साफ़ तस्वीर के लिए: स्थिर, या Frame Gen बंद।
+इंटरफ़ेस
+लेआउट
+दो कॉलम
+गैलरी
+सूची
+पट्टी
+छोटे कवर
+कवर
+गेम
+गेम के विकल्प
+FPS पट्टी
+मेनू
+पहले जैसा
+जिस नींव पर यह बना है
+दिखाया कि गेम ख़ुद को 30 पर कैसे रोकते हैं
+दिखाया कि सिस्टम 120 Hz और VRR की अनुमति कैसे देता है
+दिखाया कि बीच की तस्वीरें कैसे जोड़ी जाती हैं
+इस पेज और अपने-आप शुरू होने के विचार
 es|Español
 Copiar el registro
 Registro copiado
@@ -401,8 +464,6 @@ Posición
 Color
 Tamaño
 Fondo oscuro
-Abrir este menú con botones
-Mantenlos medio segundo durante un juego. El juego también los recibe.
 Parche de 60 FPS aplicado
 El parche de 60 FPS necesita la versión {v} del juego
 El parche de 60 FPS no encajó: no se cambió nada
@@ -444,7 +505,7 @@ Icono
 Multimedia
 Se cerró justo al pasar a 120 Hz: ahora va sin ellos. Puedes encenderlos otra vez en la app.
 Todavía no funciona en la mayoría de juegos.
-Mientras está encendido, este juego sale a la TV a 60 Hz, no a 120.
+Sale a la TV a 60 Hz. En un juego que mantiene 60, enciende también 120 FPS: 60 reales + 60 generados.
 Cargado
 Recientes
 Volver
@@ -452,6 +513,29 @@ Apagado
 Qué hace
 La última vez: {n} FPS
 La última vez dio {n} FPS y no aguantó 60. Frame Gen puede hacer que se vea más fluido.
+Experimental. La tele sigue al juego y de 60 a 120 FPS se ve fluido. Necesita una tele con VRR, y VRR en Automático en los ajustes de la consola. Desde el próximo inicio del juego.
+No se pudo activar con este software del sistema. No se cambió nada.
+La consola se apagó justo después de activarlo, así que ahora está apagado.
+La pantalla se pone negra un segundo al cambiar: es normal.
+Puede deformar la imagen. Para verla más limpia: Estable, o Frame Gen apagado.
+Interfaz
+Diseño
+Dos columnas
+Galería
+Lista
+Tira
+Carátulas pequeñas
+Carátulas
+Juegos
+Opciones del juego
+Barra de FPS
+Menú
+Como estaba
+La base sobre la que está hecho
+Mostraron cómo los juegos se quedan en 30
+Mostraron cómo el sistema permite 120 Hz y VRR
+Mostraron cómo se añaden imágenes intermedias
+Ideas para esta página y el inicio automático
 ar|العربية
 نسخ السجل
 تم نسخ السجل
@@ -514,8 +598,6 @@ ar|العربية
 اللون
 الحجم
 خلفية داكنة
-فتح هذه القائمة بالأزرار
-اضغط عليها نصف ثانية أثناء اللعب. اللعبة تستقبلها أيضًا.
 تم تطبيق تصحيح 60 FPS
 يحتاج تصحيح 60 FPS إلى الإصدار {v} من اللعبة
 لم يتوافق تصحيح 60 FPS: لم يتغير شيء
@@ -557,7 +639,7 @@ ar|العربية
 الوسائط
 أُغلقت فور الانتقال إلى 120 هرتز: تعمل الآن بدونها. يمكنك تشغيلها مجدداً في التطبيق.
 لا يعمل في معظم الألعاب بعد.
-عند تشغيله تُعرض هذه اللعبة على التلفاز بتردد 60 هرتز لا 120.
+يُعرض على التلفاز بتردد 60 هرتز. في لعبة تحافظ على 60 شغّل 120 FPS أيضاً: 60 حقيقية + 60 مولّدة.
 تم التحميل
 الأخيرة
 رجوع
@@ -565,6 +647,29 @@ ar|العربية
 ماذا يفعل
 آخر مرة: {n} FPS
 حقق {n} FPS في آخر مرة ولم يثبت على 60. قد يجعله Frame Gen أكثر سلاسة.
+تجريبي. يتبع التلفاز اللعبة فتبدو 60 إلى 120 إطارًا سلسة. يحتاج إلى تلفاز يدعم VRR وضبط VRR على تلقائي في إعدادات الجهاز. يبدأ من التشغيل التالي للعبة.
+تعذّر تشغيله مع برنامج النظام هذا. لم يتغيّر شيء.
+انطفأ الجهاز فور تشغيله، لذلك هو متوقف الآن.
+تصبح الشاشة سوداء لثانية عند التغيير: هذا طبيعي.
+قد يشوّه الصورة. لأنقى صورة: مستقر، أو إيقاف Frame Gen.
+الواجهة
+التخطيط
+عمودان
+معرض
+قائمة
+شريط
+أغلفة صغيرة
+الأغلفة
+الألعاب
+خيارات اللعبة
+شريط FPS
+القائمة
+كما كان
+الأساس الذي بُني عليه
+أوضحوا كيف تثبّت الألعاب نفسها عند 30
+أوضحوا كيف يسمح النظام بـ 120 Hz وVRR
+أوضحوا كيف تُضاف الصور البينية
+أفكار لهذه الصفحة وللتشغيل التلقائي
 fr|Français
 Copier le journal
 Journal copié
@@ -627,8 +732,6 @@ Position
 Couleur
 Taille
 Fond sombre
-Ouvrir ce menu avec des touches
-Maintenez-les une demi-seconde pendant un jeu. Le jeu les reçoit aussi.
 Patch 60 FPS appliqué
 Le patch 60 FPS demande la version {v} du jeu
 Le patch 60 FPS ne convient pas : rien n’a changé
@@ -670,7 +773,7 @@ Icône
 Multimédia
 Fermé juste après le passage à 120 Hz : il tourne sans, maintenant. Vous pouvez les réactiver dans l’app.
 Ne fonctionne pas encore dans la plupart des jeux.
-Quand c’est activé, ce jeu sort sur la TV à 60 Hz, pas à 120.
+Sort sur la TV à 60 Hz. Dans un jeu qui tient 60, activez aussi 120 FPS : 60 réelles + 60 générées.
 Chargé
 Récents
 Retour
@@ -678,6 +781,29 @@ Désactivé
 Ce que ça fait
 La dernière fois : {n} FPS
 La dernière fois, il était à {n} FPS sans tenir 60. Frame Gen peut le rendre plus fluide.
+Expérimental. La télé suit le jeu, donc 60 à 120 FPS paraissent fluides. Il faut une télé avec VRR, et VRR sur Automatique dans les paramètres de la console. Dès le prochain lancement d'un jeu.
+Impossible de l'activer avec ce logiciel système. Rien n'a été modifié.
+La console s'est éteinte juste après l'activation : c'est donc désactivé.
+L’écran devient noir une seconde au changement : c’est normal.
+Peut déformer l’image. Pour la plus nette : Stable, ou Frame Gen désactivé.
+Interface
+Disposition
+Deux colonnes
+Galerie
+Liste
+Bandeau
+Petites jaquettes
+Jaquettes
+Jeux
+Options du jeu
+Barre FPS
+Menu
+Comme avant
+La base sur laquelle elle repose
+Ont montré comment les jeux restent à 30
+Ont montré comment le système autorise 120 Hz et VRR
+Ont montré comment ajouter des images intermédiaires
+Idées pour cette page et le démarrage automatique
 bn|বাংলা
 লগ কপি করুন
 লগ কপি হয়েছে
@@ -740,8 +866,6 @@ v0idFPS-এর সঙ্গে সংযোগ নেই। ফাইলটি �
 রং
 আকার
 গাঢ় পটভূমি
-বোতাম দিয়ে এই মেনু খুলুন
-গেমের সময় আধা সেকেন্ড ধরে রাখুন। গেমও বোতামগুলো পায়।
 60 FPS প্যাচ প্রয়োগ হয়েছে
 60 FPS প্যাচের জন্য গেমের {v} সংস্করণ দরকার
 60 FPS প্যাচ মেলেনি: কিছুই বদলায়নি
@@ -783,7 +907,7 @@ PS4 গেমে এতে কনসোল বন্ধ হয়ে যেত�
 মিডিয়া
 120 Hz-এ যাওয়ার সঙ্গে সঙ্গেই বন্ধ হয়েছে: এখন এটি ছাড়াই চলে। অ্যাপে আবার চালু করতে পারেন।
 এখনও বেশিরভাগ গেমে কাজ করে না।
-এটি চালু থাকলে এই গেম টিভিতে 120 নয়, 60 Hz-এ যায়।
+টিভিতে 60 Hz-এ যায়। যে গেম 60 ধরে রাখে, তাতে 120 FPS-ও চালু করুন: 60 আসল + 60 তৈরি।
 লোড হয়েছে
 সাম্প্রতিক
 ফিরে যান
@@ -791,6 +915,29 @@ PS4 গেমে এতে কনসোল বন্ধ হয়ে যেত�
 এটি কী করে
 গতবার: {n} FPS
 গতবার {n} FPS ছিল, 60 ধরে রাখতে পারেনি। Frame Gen এটিকে আরও মসৃণ দেখাতে পারে।
+পরীক্ষামূলক। টিভি গেমের সঙ্গে চলে, তাই 60 থেকে 120 FPS মসৃণ দেখায়। VRR আছে এমন টিভি এবং কনসোলের সেটিংসে VRR স্বয়ংক্রিয় থাকতে হবে। গেমের পরের চালু থেকে কার্যকর।
+এই সিস্টেম সফটওয়্যারে চালু করা যায়নি। কিছুই বদলানো হয়নি।
+চালু করার পরপরই কনসোল বন্ধ হয়ে গিয়েছিল, তাই এটি এখন বন্ধ।
+বদলানোর সময় স্ক্রিন এক সেকেন্ড কালো হয়: এটি স্বাভাবিক।
+এটি ছবি বিকৃত করতে পারে। সবচেয়ে পরিষ্কার ছবির জন্য: স্থিতিশীল, অথবা Frame Gen বন্ধ।
+ইন্টারফেস
+বিন্যাস
+দুই কলাম
+গ্যালারি
+তালিকা
+স্ট্রিপ
+ছোট কভার
+কভার
+গেম
+গেমের অপশন
+FPS বার
+মেনু
+আগের মতো
+যার ওপর এটি তৈরি
+দেখিয়েছে গেম কীভাবে নিজেকে 30-এ আটকে রাখে
+দেখিয়েছে সিস্টেম কীভাবে 120 Hz ও VRR-এর অনুমতি দেয়
+দেখিয়েছে মাঝের ছবি কীভাবে যোগ করা হয়
+এই পৃষ্ঠা ও নিজে থেকে চালু হওয়ার ভাবনা
 pt|Português
 Copiar o registro
 Registro copiado
@@ -853,8 +1000,6 @@ Posição
 Cor
 Tamanho
 Fundo escuro
-Abrir este menu com botões
-Segure-os por meio segundo durante um jogo. O jogo também os recebe.
 Patch de 60 FPS aplicado
 O patch de 60 FPS precisa da versão {v} do jogo
 O patch de 60 FPS não serviu: nada mudou
@@ -896,7 +1041,7 @@ Estável
 Mídia
 Fechou logo ao passar para 120 Hz: agora roda sem isso. Você pode ligar de novo no app.
 Ainda não funciona na maioria dos jogos.
-Enquanto está ligado, este jogo sai para a TV a 60 Hz, não a 120.
+Sai para a TV a 60 Hz. Num jogo que mantém 60, ligue também 120 FPS: 60 reais + 60 gerados.
 Carregado
 Recentes
 Voltar
@@ -904,6 +1049,29 @@ Desligado
 O que faz
 Da última vez: {n} FPS
 Da última vez deu {n} FPS e não segurou 60. O Frame Gen pode deixar mais fluido.
+Experimental. A TV acompanha o jogo, e de 60 a 120 FPS fica fluido. Precisa de uma TV com VRR, e VRR em Automático nas configurações do console. A partir do próximo início do jogo.
+Não foi possível ativar com este software do sistema. Nada foi alterado.
+O console desligou logo depois de ativar, por isso agora está desativado.
+A tela fica preta por um segundo ao mudar: é normal.
+Pode distorcer a imagem. Para a mais limpa: Estável, ou Frame Gen desligado.
+Interface
+Layout
+Duas colunas
+Galeria
+Lista
+Faixa
+Capas pequenas
+Capas
+Jogos
+Opções do jogo
+Barra de FPS
+Menu
+Como estava
+A base sobre a qual foi feito
+Mostraram como os jogos ficam presos em 30
+Mostraram como o sistema permite 120 Hz e VRR
+Mostraram como se adicionam imagens intermediárias
+Ideias para esta página e o início automático
 ru|Русский
 Скопировать журнал
 Журнал скопирован
@@ -966,8 +1134,6 @@ ru|Русский
 Цвет
 Размер
 Тёмный фон
-Открывать это меню кнопками
-Удерживайте их полсекунды во время игры. Игра тоже их получает.
 Патч 60 FPS применён
 Для патча 60 FPS нужна версия игры {v}
 Патч 60 FPS не подошёл: ничего не изменено
@@ -1009,7 +1175,7 @@ FPS этой игры отсюда посчитать нельзя.
 Медиа
 Закрылась сразу после перехода на 120 Гц: теперь работает без них. Можно снова включить в приложении.
 Пока не работает в большинстве игр.
-Пока включено, эта игра выводится на ТВ в 60 Гц, а не в 120.
+Выводится на ТВ в 60 Гц. В игре, которая держит 60, включите и 120 FPS: 60 настоящих + 60 созданных.
 Загружено
 Недавние
 Назад
@@ -1017,6 +1183,29 @@ FPS этой игры отсюда посчитать нельзя.
 Что это делает
 В прошлый раз: {n} FPS
 В прошлый раз было {n} FPS, 60 не держалось. Frame Gen может сделать картинку плавнее.
+Экспериментально. Телевизор следует за игрой, и 60–120 FPS выглядят плавно. Нужен телевизор с VRR и VRR в режиме «Автоматически» в настройках консоли. Со следующего запуска игры.
+Не удалось включить на этой версии системы. Ничего не изменено.
+Консоль выключилась сразу после включения, поэтому сейчас выключено.
+При переключении экран гаснет на секунду: это нормально.
+Может искажать картинку. Самая чистая: «Стабильно» или без Frame Gen.
+Интерфейс
+Вид
+Две колонки
+Галерея
+Список
+Лента
+Мелкие обложки
+Обложки
+Игры
+Настройки игры
+Панель FPS
+Меню
+Как было
+Основа, на которой всё построено
+Показали, как игры держат себя на 30
+Показали, как система разрешает 120 Hz и VRR
+Показали, как добавляются промежуточные кадры
+Идеи для этой страницы и автозапуска
 ur|اردو
 لاگ کاپی کریں
 لاگ کاپی ہو گیا
@@ -1079,8 +1268,6 @@ v0idFPS سے رابطہ نہیں۔ فائل دوبارہ بھیجیں۔
 رنگ
 سائز
 گہرا پس منظر
-یہ مینو بٹنوں سے کھولیں
-گیم کے دوران آدھا سیکنڈ دبائے رکھیں۔ گیم کو بھی یہ بٹن ملتے ہیں۔
 60 FPS پیچ لگ گیا
 60 FPS پیچ کے لیے گیم کا ورژن {v} چاہیے
 60 FPS پیچ موزوں نہیں تھا: کچھ نہیں بدلا
@@ -1122,7 +1309,7 @@ PS4 گیمز میں اس سے کنسول بند ہو سکتا ہے۔ پہلے گ
 میڈیا
 120 Hz پر جاتے ہی بند ہو گیا: اب اس کے بغیر چلتا ہے۔ ایپ میں دوبارہ چالو کر سکتے ہیں۔
 ابھی زیادہ تر گیمز میں کام نہیں کرتا۔
-اس کے چالو رہنے پر یہ گیم ٹی وی پر 120 نہیں بلکہ 60 Hz پر جاتی ہے۔
+ٹی وی پر 60 Hz پر جاتا ہے۔ جو گیم 60 برقرار رکھے اس میں 120 FPS بھی چالو کریں: 60 اصلی + 60 بنائے گئے۔
 لوڈ ہو گیا
 حالیہ
 واپس
@@ -1130,6 +1317,29 @@ PS4 گیمز میں اس سے کنسول بند ہو سکتا ہے۔ پہلے گ
 یہ کیا کرتا ہے
 پچھلی بار: {n} FPS
 پچھلی بار {n} FPS تھے اور 60 برقرار نہیں رہا۔ Frame Gen اسے زیادہ ہموار دکھا سکتا ہے۔
+تجرباتی۔ ٹی وی گیم کے ساتھ چلتا ہے، اس لیے 60 سے 120 FPS ہموار لگتے ہیں۔ VRR والا ٹی وی اور کنسول کی سیٹنگز میں VRR خودکار چاہیے۔ گیم کے اگلے آغاز سے۔
+اس سسٹم سافٹ ویئر پر آن نہیں ہو سکا۔ کچھ نہیں بدلا گیا۔
+آن کرتے ہی کنسول بند ہو گیا تھا، اس لیے اب یہ بند ہے۔
+تبدیلی کے وقت اسکرین ایک سیکنڈ کے لیے سیاہ ہوتی ہے: یہ معمول ہے۔
+یہ تصویر بگاڑ سکتا ہے۔ سب سے صاف تصویر کے لیے: مستحکم، یا Frame Gen بند۔
+انٹرفیس
+ترتیب
+دو کالم
+گیلری
+فہرست
+پٹی
+چھوٹے کور
+کور
+گیمز
+گیم کے اختیارات
+FPS پٹی
+مینو
+پہلے جیسا
+جس بنیاد پر یہ بنا ہے
+دکھایا کہ گیمز خود کو 30 پر کیسے روکتے ہیں
+دکھایا کہ سسٹم 120 Hz اور VRR کی اجازت کیسے دیتا ہے
+دکھایا کہ درمیانی تصویریں کیسے شامل ہوتی ہیں
+اس صفحے اور خودکار آغاز کے خیالات
 id|Bahasa Indonesia
 Salin log
 Log disalin
@@ -1192,8 +1402,6 @@ Posisi
 Warna
 Ukuran
 Latar gelap
-Buka menu ini dengan tombol
-Tahan setengah detik saat bermain. Game juga menerimanya.
 Patch 60 FPS diterapkan
 Patch 60 FPS memerlukan game versi {v}
 Patch 60 FPS tidak cocok: tidak ada yang diubah
@@ -1235,7 +1443,7 @@ Ikon
 Media
 Tertutup tepat setelah beralih ke 120 Hz: sekarang berjalan tanpanya. Bisa dinyalakan lagi di aplikasi.
 Belum berfungsi di kebanyakan game.
-Selama aktif, game ini tampil di TV pada 60 Hz, bukan 120.
+Tampil di TV pada 60 Hz. Di game yang bertahan di 60, nyalakan juga 120 FPS: 60 asli + 60 buatan.
 Dimuat
 Terbaru
 Kembali
@@ -1243,6 +1451,29 @@ Mati
 Apa fungsinya
 Terakhir kali: {n} FPS
 Terakhir kali {n} FPS dan tidak bertahan di 60. Frame Gen mungkin membuatnya lebih mulus.
+Eksperimental. TV mengikuti game, jadi 60 sampai 120 FPS terlihat mulus. Perlu TV dengan VRR, dan VRR Otomatis di pengaturan konsol. Mulai saat game dibuka berikutnya.
+Tidak bisa diaktifkan di perangkat lunak sistem ini. Tidak ada yang diubah.
+Konsol mati tepat setelah diaktifkan, jadi sekarang dimatikan.
+Layar menjadi hitam sedetik saat berganti: itu normal.
+Bisa membuat gambar terdistorsi. Agar paling bersih: Stabil, atau Frame Gen mati.
+Antarmuka
+Tata letak
+Dua kolom
+Galeri
+Daftar
+Strip
+Sampul kecil
+Sampul
+Game
+Opsi game
+Bilah FPS
+Menu
+Seperti semula
+Dasar pembuatannya
+Menunjukkan cara game menahan diri di 30
+Menunjukkan cara sistem mengizinkan 120 Hz dan VRR
+Menunjukkan cara menambahkan gambar di antaranya
+Ide untuk halaman ini dan mulai otomatis
 de|Deutsch
 Protokoll kopieren
 Protokoll kopiert
@@ -1305,8 +1536,6 @@ Position
 Farbe
 Größe
 Dunkler Hintergrund
-Dieses Menü mit Tasten öffnen
-Halte sie im Spiel eine halbe Sekunde. Das Spiel bekommt sie auch.
 60-FPS-Patch angewendet
 Der 60-FPS-Patch braucht Version {v} des Spiels
 Der 60-FPS-Patch passte nicht: nichts geändert
@@ -1348,7 +1577,7 @@ Symbol
 Medien
 Gleich nach dem Wechsel auf 120 Hz beendet: läuft jetzt ohne. In der App lässt es sich wieder einschalten.
 Funktioniert in den meisten Spielen noch nicht.
-Solange es an ist, läuft dieses Spiel am Fernseher mit 60 Hz, nicht mit 120.
+Läuft am Fernseher mit 60 Hz. In einem Spiel, das 60 hält, auch 120 FPS einschalten: 60 echte + 60 erzeugte.
 Geladen
 Zuletzt gespielt
 Zurück
@@ -1356,6 +1585,29 @@ Aus
 Was es macht
 Beim letzten Mal: {n} FPS
 Beim letzten Mal waren es {n} FPS, 60 wurden nicht gehalten. Frame Gen kann es flüssiger aussehen lassen.
+Experimentell. Der Fernseher folgt dem Spiel, 60 bis 120 FPS wirken flüssig. Braucht einen Fernseher mit VRR, und VRR auf Automatisch in den Einstellungen der Konsole. Ab dem nächsten Start eines Spiels.
+Mit dieser Systemsoftware nicht möglich. Es wurde nichts geändert.
+Die Konsole ging direkt nach dem Einschalten aus, darum ist es jetzt aus.
+Beim Umschalten wird der Bildschirm eine Sekunde schwarz: das ist normal.
+Kann das Bild verzerren. Am saubersten: Stabil oder ohne Frame Gen.
+Oberfläche
+Anordnung
+Zwei Spalten
+Galerie
+Liste
+Leiste
+Kleine Cover
+Cover
+Spiele
+Optionen des Spiels
+FPS-Leiste
+Menü
+Wie vorher
+Worauf es aufbaut
+Zeigten, wie Spiele sich selbst bei 30 halten
+Zeigten, wie das System 120 Hz und VRR erlaubt
+Zeigten, wie Zwischenbilder hinzukommen
+Ideen für diese Seite und den automatischen Start
 ja|日本語
 ログをコピー
 コピーしました
@@ -1418,8 +1670,6 @@ v0idFPSに接続できません。ファイルをもう一度送信してくだ�
 色
 サイズ
 暗い背景
-ボタンでこのメニューを開く
-ゲーム中に 0.5 秒押し続けます。ゲームにも入力されます。
 60 FPS パッチを適用しました
 60 FPS パッチにはゲームのバージョン {v} が必要です
 60 FPS パッチが合いません。何も変更していません
@@ -1461,7 +1711,7 @@ PS4 のゲームでは本体の電源が切れることがあります。先に�
 メディア
 120 Hzに切り替わった直後に終了しました。今は120 Hzなしで動作します。アプリで再びオンにできます。
 まだほとんどのゲームでは効きません。
-オンの間、このゲームは120 Hzではなく60 Hzでテレビに出力されます。
+テレビには60 Hzで出力されます。60を保てるゲームでは120 FPSもオンに：実60＋生成60。
 読み込み完了
 最近
 戻る
@@ -1469,6 +1719,29 @@ PS4 のゲームでは本体の電源が切れることがあります。先に�
 機能の説明
 前回：{n} FPS
 前回は{n} FPSで、60を維持できませんでした。Frame Genでより滑らかに見えるかもしれません。
+実験的機能です。テレビがゲームに合わせて更新するので、60～120 FPSがなめらかに見えます。VRR対応テレビと、本体設定でVRRを「自動」にする必要があります。次にゲームを起動したときから有効です。
+このシステムソフトウェアではオンにできませんでした。何も変更していません。
+オンにした直後に本体の電源が切れたため、オフにしました。
+切り替え時に画面が1秒ほど暗くなりますが、正常です。
+映像がゆがむことがあります。きれいな映像には「安定」かFrame Genオフを。
+画面
+レイアウト
+2列
+ギャラリー
+リスト
+横一列
+小さいカバー
+カバー
+ゲーム
+ゲームの設定
+FPSバー
+メニュー
+元に戻す
+土台となったもの
+ゲームが自ら30に抑える仕組みを示した
+システムが120 HzとVRRを許可する仕組みを示した
+中間フレームの追加方法を示した
+このページと自動起動のアイデア
 vi|Tiếng Việt
 Sao chép nhật ký
 Đã sao chép nhật ký
@@ -1531,8 +1804,6 @@ Vị trí
 Màu sắc
 Kích thước
 Nền tối
-Mở menu này bằng nút
-Giữ nửa giây khi đang chơi. Trò chơi cũng nhận các nút này.
 Đã áp dụng bản vá 60 FPS
 Bản vá 60 FPS cần phiên bản {v} của trò chơi
 Bản vá 60 FPS không khớp: không có gì thay đổi
@@ -1574,7 +1845,7 @@ Biểu tượng
 Phương tiện
 Đóng ngay sau khi chuyển sang 120 Hz: giờ chạy không có nó. Có thể bật lại trong ứng dụng.
 Chưa hoạt động trong hầu hết trò chơi.
-Khi bật, trò chơi này xuất ra TV ở 60 Hz, không phải 120.
+Xuất ra TV ở 60 Hz. Với trò chơi giữ được 60, hãy bật cả 120 FPS: 60 thật + 60 tạo thêm.
 Đã tải
 Gần đây
 Quay lại
@@ -1582,6 +1853,29 @@ Tắt
 Tính năng này làm gì
 Lần trước: {n} FPS
 Lần trước đạt {n} FPS và không giữ được 60. Frame Gen có thể giúp mượt hơn.
+Thử nghiệm. TV chạy theo game nên 60 đến 120 FPS trông mượt. Cần TV có VRR và đặt VRR thành Tự động trong cài đặt máy. Áp dụng từ lần mở game tiếp theo.
+Không bật được trên phần mềm hệ thống này. Không có gì bị thay đổi.
+Máy đã tắt ngay sau khi bật, nên giờ tính năng này đang tắt.
+Màn hình tối đen một giây khi chuyển: điều này bình thường.
+Có thể làm méo hình. Để hình sạch nhất: Ổn định, hoặc tắt Frame Gen.
+Giao diện
+Bố cục
+Hai cột
+Thư viện
+Danh sách
+Dải ngang
+Bìa nhỏ
+Ảnh bìa
+Trò chơi
+Tùy chọn trò chơi
+Thanh FPS
+Menu
+Như ban đầu
+Nền tảng để xây dựng
+Cho thấy cách trò chơi tự giữ ở 30
+Cho thấy cách hệ thống cho phép 120 Hz và VRR
+Cho thấy cách thêm hình ảnh xen giữa
+Ý tưởng cho trang này và việc tự khởi động
 tr|Türkçe
 Günlüğü kopyala
 Günlük kopyalandı
@@ -1644,8 +1938,6 @@ Konum
 Renk
 Boyut
 Koyu arka plan
-Bu menüyü tuşlarla aç
-Oyun sırasında yarım saniye basılı tutun. Oyun da bunları algılar.
 60 FPS yaması uygulandı
 60 FPS yaması oyunun {v} sürümünü gerektirir
 60 FPS yaması uymadı: hiçbir şey değişmedi
@@ -1687,7 +1979,7 @@ Simge
 Medya
 120 Hz’e geçer geçmez kapandı: artık onsuz çalışıyor. Uygulamadan yeniden açabilirsin.
 Çoğu oyunda henüz çalışmıyor.
-Açıkken bu oyun TV’ye 120 değil 60 Hz verir.
+TV’ye 60 Hz verir. 60’ı koruyan bir oyunda 120 FPS’i de aç: 60 gerçek + 60 üretilmiş.
 Yüklendi
 Son oynananlar
 Geri
@@ -1695,6 +1987,29 @@ Kapalı
 Ne yapar
 Geçen sefer: {n} FPS
 Geçen sefer {n} FPS verdi ve 60’ta kalamadı. Frame Gen daha akıcı gösterebilir.
+Deneysel. TV oyunu takip eder, 60-120 FPS akıcı görünür. VRR destekli bir TV ve konsol ayarlarında VRR'nin Otomatik olması gerekir. Oyunun bir sonraki açılışından itibaren.
+Bu sistem yazılımında açılamadı. Hiçbir şey değiştirilmedi.
+Açıldıktan hemen sonra konsol kapandı, bu yüzden şimdi kapalı.
+Geçişte ekran bir saniye kararır: bu normaldir.
+Görüntüyü bozabilir. En temiz görüntü için: Kararlı ya da Frame Gen kapalı.
+Arayüz
+Düzen
+İki sütun
+Galeri
+Liste
+Şerit
+Küçük kapaklar
+Kapaklar
+Oyunlar
+Oyun seçenekleri
+FPS çubuğu
+Menü
+Eski hâli
+Üzerine kurulduğu temel
+Oyunların kendini 30’da nasıl tuttuğunu gösterdi
+Sistemin 120 Hz ve VRR’ye nasıl izin verdiğini gösterdi
+Ara karelerin nasıl eklendiğini gösterdi
+Bu sayfa ve otomatik başlatma için fikirler
 ko|한국어
 로그 복사
 로그를 복사했습니다
@@ -1757,8 +2072,6 @@ TV 화면 카운터
 색상
 크기
 어두운 배경
-버튼으로 이 메뉴 열기
-게임 중 0.5초 동안 누르세요. 게임에도 입력됩니다.
 60 FPS 패치 적용됨
 60 FPS 패치에는 게임 버전 {v}이(가) 필요합니다
 60 FPS 패치가 맞지 않아 아무것도 바꾸지 않았습니다
@@ -1800,7 +2113,7 @@ PS4 게임에서는 본체가 꺼질 수 있습니다. 먼저 게임을 저장�
 미디어
 120 Hz로 바뀐 직후 종료되었습니다. 이제 120 Hz 없이 실행됩니다. 앱에서 다시 켤 수 있습니다.
 아직 대부분의 게임에서 작동하지 않습니다.
-켜져 있는 동안 이 게임은 120 Hz가 아닌 60 Hz로 TV에 출력됩니다.
+TV에는 60 Hz로 출력됩니다. 60을 유지하는 게임이라면 120 FPS도 켜세요: 실제 60 + 생성 60.
 로드됨
 최근
 뒤로
@@ -1808,6 +2121,29 @@ PS4 게임에서는 본체가 꺼질 수 있습니다. 먼저 게임을 저장�
 기능 설명
 지난번: {n} FPS
 지난번에는 {n} FPS였고 60을 유지하지 못했습니다. Frame Gen으로 더 부드러워질 수 있습니다.
+실험적 기능입니다. TV가 게임에 맞춰 갱신되어 60~120 FPS가 부드럽게 보입니다. VRR 지원 TV가 필요하며, 본체 설정에서 VRR을 자동으로 하세요. 다음 게임 실행부터 적용됩니다.
+이 시스템 소프트웨어에서는 켤 수 없습니다. 변경된 것은 없습니다.
+켠 직후 본체가 꺼져서 지금은 꺼 두었습니다.
+전환할 때 화면이 1초 정도 검게 되는 것은 정상입니다.
+화면이 왜곡될 수 있습니다. 가장 깨끗한 화면: 안정 또는 Frame Gen 끄기.
+인터페이스
+배치
+두 열
+갤러리
+목록
+가로 줄
+작은 표지
+표지
+게임
+게임 옵션
+FPS 막대
+메뉴
+처음대로
+이 앱의 토대
+게임이 스스로 30에 머무는 방식을 보여줌
+시스템이 120 Hz와 VRR을 허용하는 방식을 보여줌
+중간 화면을 추가하는 방법을 보여줌
+이 페이지와 자동 시작에 대한 아이디어
 it|Italiano
 Copia il registro
 Registro copiato
@@ -1870,8 +2206,6 @@ Posizione
 Colore
 Dimensione
 Sfondo scuro
-Apri questo menu con i tasti
-Tienili premuti mezzo secondo durante un gioco. Li riceve anche il gioco.
 Patch 60 FPS applicata
 La patch 60 FPS richiede la versione {v} del gioco
 La patch 60 FPS non andava bene: nulla è cambiato
@@ -1913,7 +2247,7 @@ Icona
 Media
 Chiuso subito dopo il passaggio a 120 Hz: ora gira senza. Puoi riattivarli nell’app.
 Non funziona ancora nella maggior parte dei giochi.
-Mentre è attivo, questo gioco va alla TV a 60 Hz, non a 120.
+Va alla TV a 60 Hz. In un gioco che tiene i 60, attiva anche 120 FPS: 60 reali + 60 generati.
 Caricato
 Recenti
 Indietro
@@ -1921,6 +2255,29 @@ Spento
 Cosa fa
 L’ultima volta: {n} FPS
 L’ultima volta ha fatto {n} FPS e non ha tenuto i 60. Frame Gen può renderlo più fluido.
+Sperimentale. La TV segue il gioco, quindi da 60 a 120 FPS è fluido. Serve una TV con VRR, e VRR su Automatico nelle impostazioni della console. Dal prossimo avvio del gioco.
+Non è stato possibile attivarlo con questo software di sistema. Nulla è stato modificato.
+La console si è spenta subito dopo l'attivazione, quindi ora è disattivato.
+Lo schermo diventa nero per un secondo al cambio: è normale.
+Può deformare l’immagine. Per la più pulita: Stabile, o Frame Gen spento.
+Interfaccia
+Disposizione
+Due colonne
+Galleria
+Elenco
+Striscia
+Copertine piccole
+Copertine
+Giochi
+Opzioni del gioco
+Barra FPS
+Menu
+Com’era
+La base su cui è costruita
+Hanno mostrato come i giochi restano a 30
+Hanno mostrato come il sistema permette 120 Hz e VRR
+Hanno mostrato come si aggiungono immagini intermedie
+Idee per questa pagina e per l’avvio automatico
 fa|فارسی
 کپی گزارش
 گزارش کپی شد
@@ -1983,8 +2340,6 @@ FPS را روی بازی نشان می‌دهد.
 رنگ
 اندازه
 پس‌زمینه تیره
-باز کردن این منو با دکمه‌ها
-هنگام بازی نیم ثانیه نگه دارید. بازی هم آن‌ها را دریافت می‌کند.
 وصلهٔ 60 FPS اعمال شد
 وصلهٔ 60 FPS به نسخهٔ {v} بازی نیاز دارد
 وصلهٔ 60 FPS سازگار نبود: چیزی تغییر نکرد
@@ -2026,7 +2381,7 @@ FPS را روی بازی نشان می‌دهد.
 رسانه
 درست پس از رفتن به 120 هرتز بسته شد: اکنون بدون آن اجرا می‌شود. می‌توانید در برنامه دوباره روشنش کنید.
 هنوز در بیشتر بازی‌ها کار نمی‌کند.
-تا وقتی روشن است، این بازی با 60 هرتز به تلویزیون می‌رود، نه 120.
+با 60 هرتز به تلویزیون می‌رود. در بازی که 60 را نگه می‌دارد 120 FPS را هم روشن کنید: 60 واقعی + 60 ساخته‌شده.
 بارگذاری شد
 اخیر
 بازگشت
@@ -2034,6 +2389,29 @@ FPS را روی بازی نشان می‌دهد.
 چه کاری می‌کند
 آخرین بار: {n} FPS
 آخرین بار {n} FPS داشت و روی 60 نماند. Frame Gen شاید روان‌ترش کند.
+آزمایشی. تلویزیون با بازی هماهنگ می‌شود و ۶۰ تا ۱۲۰ فریم روان دیده می‌شود. به تلویزیون دارای VRR و تنظیم VRR روی خودکار در کنسول نیاز دارد. از اجرای بعدی بازی.
+با این نرم‌افزار سیستم روشن نشد. چیزی تغییر نکرد.
+کنسول درست پس از روشن کردن آن خاموش شد، پس اکنون خاموش است.
+هنگام تغییر، صفحه یک ثانیه سیاه می‌شود: طبیعی است.
+ممکن است تصویر را خراب کند. برای تمیزترین تصویر: پایدار، یا Frame Gen خاموش.
+رابط
+چیدمان
+دو ستون
+گالری
+فهرست
+نوار
+جلدهای کوچک
+جلدها
+بازی‌ها
+گزینه‌های بازی
+نوار FPS
+منو
+مثل قبل
+پایه‌ای که روی آن ساخته شده
+نشان دادند بازی‌ها چگونه خود را روی 30 نگه می‌دارند
+نشان دادند سیستم چگونه 120 Hz و VRR را اجازه می‌دهد
+نشان دادند تصویرهای میانی چگونه افزوده می‌شوند
+ایده‌هایی برای این صفحه و شروع خودکار
 th|ไทย
 คัดลอกบันทึก
 คัดลอกบันทึกแล้ว
@@ -2096,8 +2474,6 @@ th|ไทย
 สี
 ขนาด
 พื้นหลังสีเข้ม
-เปิดเมนูนี้ด้วยปุ่ม
-กดค้างครึ่งวินาทีระหว่างเล่นเกม เกมจะได้รับปุ่มเหล่านี้ด้วย
 ใช้แพตช์ 60 FPS แล้ว
 แพตช์ 60 FPS ต้องใช้เกมเวอร์ชัน {v}
 แพตช์ 60 FPS ไม่ตรงกัน: ไม่มีอะไรเปลี่ยน
@@ -2139,7 +2515,7 @@ FPS สูงสุด
 สื่อ
 ปิดทันทีหลังเปลี่ยนเป็น 120 Hz: ตอนนี้ทำงานโดยไม่ใช้ เปิดอีกครั้งได้ในแอป
 ยังใช้ไม่ได้ในเกมส่วนใหญ่
-ขณะเปิดอยู่ เกมนี้จะแสดงบนทีวีที่ 60 Hz ไม่ใช่ 120
+แสดงบนทีวีที่ 60 Hz ถ้าเกม รักษา 60 ได้ ให้เปิด 120 FPS ด้วย: 60 จริง + 60 สร้างขึ้น
 โหลดแล้ว
 ล่าสุด
 กลับ
@@ -2147,6 +2523,29 @@ FPS สูงสุด
 ทำอะไร
 ครั้งล่าสุด: {n} FPS
 ครั้งล่าสุดได้ {n} FPS และคงที่ 60 ไม่ได้ Frame Gen อาจทำให้ดูลื่นขึ้น
+ทดลอง ทีวีจะรีเฟรชตามเกม ทำให้ 60 ถึง 120 FPS ดูลื่น ต้องใช้ทีวีที่มี VRR และตั้ง VRR เป็นอัตโนมัติในการตั้งค่าเครื่อง มีผลเมื่อเปิดเกมครั้งถัดไป
+เปิดใช้กับซอฟต์แวร์ระบบนี้ไม่ได้ ไม่มีอะไรถูกเปลี่ยน
+เครื่องดับทันทีหลังเปิดใช้ ตอนนี้จึงปิดไว้
+หน้าจอจะดำหนึ่งวินาทีตอนเปลี่ยน เป็นเรื่องปกติ
+อาจทำให้ภาพบิดเบี้ยว ถ้าต้องการภาพสะอาดที่สุด ให้ใช้ คงที่ หรือปิด Frame Gen
+หน้าตา
+เลย์เอาต์
+สองคอลัมน์
+แกลเลอรี
+รายการ
+แถบ
+ปกเล็ก
+ปก
+เกม
+ตัวเลือกของเกม
+แถบ FPS
+เมนู
+เหมือนเดิม
+รากฐานที่ใช้สร้าง
+แสดงให้เห็นว่าเกมล็อกตัวเองไว้ที่ 30 อย่างไร
+แสดงให้เห็นว่าระบบอนุญาต 120 Hz และ VRR อย่างไร
+แสดงให้เห็นวิธีเพิ่มภาพแทรกกลาง
+ไอเดียสำหรับหน้านี้และการเริ่มอัตโนมัติ
 pl|Polski
 Kopiuj dziennik
 Dziennik skopiowany
@@ -2209,8 +2608,6 @@ Położenie
 Kolor
 Rozmiar
 Ciemne tło
-Otwieraj to menu przyciskami
-Przytrzymaj je pół sekundy podczas gry. Gra też je odbiera.
 Zastosowano łatkę 60 FPS
 Łatka 60 FPS wymaga wersji {v} gry
 Łatka 60 FPS nie pasowała: nic nie zmieniono
@@ -2252,7 +2649,7 @@ Ikona
 Multimedia
 Zamknięta tuż po przejściu na 120 Hz: teraz działa bez tego. Można włączyć ponownie w aplikacji.
 W większości gier jeszcze nie działa.
-Gdy jest włączone, ta gra trafia na TV w 60 Hz, nie w 120.
+Trafia na TV w 60 Hz. W grze, która trzyma 60, włącz też 120 FPS: 60 prawdziwych + 60 wygenerowanych.
 Załadowano
 Ostatnie
 Wstecz
@@ -2260,3 +2657,26 @@ Wył.
 Co to robi
 Ostatnio: {n} FPS
 Ostatnio było {n} FPS i nie utrzymało 60. Frame Gen może dać płynniejszy obraz.
+Eksperymentalne. Telewizor dostosowuje się do gry, więc 60–120 FPS wygląda płynnie. Potrzebny telewizor z VRR i VRR ustawione na Automatycznie w konsoli. Od następnego uruchomienia gry.
+Nie udało się włączyć na tym oprogramowaniu systemu. Nic nie zmieniono.
+Konsola wyłączyła się zaraz po włączeniu, więc teraz jest wyłączone.
+Przy zmianie ekran gaśnie na sekundę: to normalne.
+Może zniekształcać obraz. Najczystszy obraz: Stabilnie albo bez Frame Gen.
+Interfejs
+Układ
+Dwie kolumny
+Galeria
+Lista
+Pasek
+Małe okładki
+Okładki
+Gry
+Opcje gry
+Pasek FPS
+Menu
+Jak było
+Podstawa, na której powstała
+Pokazali, jak gry trzymają się 30
+Pokazali, jak system pozwala na 120 Hz i VRR
+Pokazali, jak dodaje się obrazy pośrednie
+Pomysły na tę stronę i automatyczne uruchamianie

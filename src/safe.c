@@ -14,7 +14,7 @@ long long booted(void) { char *e = getenv("VF_BOOT"); return e ? atoll(e) : (lon
 
 /* Notes on the disk that say which game it is: with pictures in between, in its first minutes, running at all. One that is still there after another
  * start of the console: it went off meanwhile, or was switched off (which for the last one says nothing) */
-static const char *const names[NOTES] = {"between.on", "start.on", "run.on"};
+static const char *const names[NOTES] = {"between.on", "start.on", "run.on", "vrr.on"};
 static char now[NOTES][10];
 static void path_of(char *p, size_t n, const char *file) { snprintf(p, n, "%s/data/VoidFPS/%s", plat_root(), file); }
 void note_set(int k, const char *tid) {

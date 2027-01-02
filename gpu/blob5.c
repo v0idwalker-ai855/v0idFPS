@@ -19,7 +19,7 @@ __asm__(".section .text.entry,\"ax\",@progbits\n jmp flip\n .p2align 4\n jmp sta
 #define PKT(op, n) (0xc0000000u | (((n) - 1) & 0x3fff) << 16 | (op) << 8)
 #define CS 2u                              /* this packet is about compute */
 #define WORDS 7                            /* of the game's note about its list that are looked at, 8 bytes each */
-#define LIST 320                           /* words our list may have at most; it has 226, 16 more with the clock, and a filler */
+#define LIST 384                           /* words our list may have at most; it has 236, 40 more with the clock, 64 with a trial, and a filler */
 typedef u64 (*setflip_t)(u64 *, u32, int, u32, int64_t);
 typedef int (*status_t)(int, u64 *);
 typedef int (*rate_t)(int, int);
@@ -28,7 +28,7 @@ typedef u32 (*safe_t)(u32 **, u32, u32, u32, int);
 static state5_t *self(void) { u64 here; __asm__("lea 0(%%rip), %0" : "=r"(here)); return (state5_t *)((here & ~0x3fffull) - B5_CODE); }
 static u32 *put(u32 *p, u32 v) { *(volatile u32 *)p = v; return p + 1; }
 
-/* until the programs are done; with what they wrote to be read again */
+/* until the programs are done; with what they wrote to be read again. That it is emptied in between takes no time that can be measured */
 static u32 *done(u32 *p) { p = put(p, PKT(0x46, 1)); return put(p, 7u | 4u << 8); }
 static u32 *settle(u32 *p) {
   p = done(p); p = put(p, PKT(0x58, 7));  /* ACQUIRE_MEM, all addresses */
@@ -55,7 +55,7 @@ static void picture(volatile u32 *t, const state5_t *s, u64 at) {
 /* The list, from p on. At most LIST words. */
 static u32 *between(u32 *p, const state5_t *s, u32 k, u32 v, u32 idx) {
   u64 tab = s->tail + k * 256, code = s->tail + G5_PROG, label = s->tail + G5_LABEL + k * 64; volatile u32 *t = (volatile u32 *)tab;
-  u32 l = s->level < LEVELS5 ? s->level : LEVELS5 - 1, half = half5(l, s->attr.width), w = s->attr.width, h = s->attr.height, cw = ((w >> half) + 7) / 8, ch = ((h >> half) + 7) / 8, gx = (cw + 7) / 8, gy = (ch + 7) / 8; u64 room = s->tail + G5_ROOM;
+  u32 l = s->level < LEVELS5 ? s->level : LEVELS5 - 1, half = half5(s->attr.width), w = s->attr.width, h = s->attr.height, cw = ((w >> half) + 7) / 8, ch = ((h >> half) + 7) / 8, gx = (cw + 7) / 8, gy = (ch + 7) / 8; u64 room = s->tail + G5_ROOM;
   picture(t, s, s->buf[s->prev - 1]); picture(t + 8, s, s->buf[idx]); picture(t + 16, s, s->own[s->turn]);
   t[24] = (u32)room; t[25] = (u32)(room >> 32); t[26] = w; t[27] = h; t[28] = cw; t[29] = ch; t[30] = half; t[31] = 0;
   p = done(p); p = release(p, 0x14, label, v);                    /* the game's picture is finished and out of the caches of the colour units */
@@ -63,20 +63,16 @@ static u32 *between(u32 *p, const state5_t *s, u32 k, u32 v, u32 idx) {
   p = put(p, PKT(0x58, 7)); p = put(p, 0); p = put(p, G5_LABEL >> 8); p = put(p, 0); p = put(p, (u32)(s->tail >> 8)); p = put(p, (u32)(s->tail >> 40)); p = put(p, 10); p = put(p, 0x53a1);      /* tables and programs, as the processor wrote them */
   if(s->stamp) p = tick(p, label + G5_TICKS);
   p = put(p, PKT(0x76, 4) | CS); p = put(p, 0x207); p = put(p, 8); p = put(p, 8); p = put(p, 1);
+  p = settle(run(p, code + FG5_TINY, FG5_TINY_R, tab, 0, ((w >> half) + 7) / 8, ((h >> half) + 7) / 8));       /* both pictures smaller: all but the last two programs look at these */
+  if(s->stamp) p = tick(p, label + G5_TICKS + 16);
   p = settle(run(p, code + FG5_SHRINK, FG5_SHRINK_R, tab, 0, gx, gy));
   p = settle(run(p, code + FG5_SEARCH, FG5_SEARCH_R, tab, 0, gx, gy));
-  p = settle(run(p, code + FG5_AGREE, FG5_AGREE_R, tab, 3, gx, gy));                      /* from the first room to the second */
-  p = settle(run(p, code + FG5_AGREE, FG5_AGREE_R, tab, 1 | 1 << 8, gx, gy));              /* and back */
-  if(l) {                                                         /* lighter: asked around once less, made exact, then four pixels at a time */
-    p = run(p, code + FG5_CUT, FG5_CUT_R, tab, 0, 1, 1);      /* these two do not touch each other's */
-    p = settle(run(p, code + FG5_EXACT, FG5_EXACT_R, tab, 0, gx, gy));
-    p = done(run(p, code + FG5_QUAD, FG5_QUAD_R, tab, (l == 1) | 1 << 8, (w + 15) / 16, (h + 15) / 16));
-    if(s->stamp) p = tick(p, label + G5_TICKS + 8);
-    return release(p, 0x28, label + 4, v);
-  }
-  p = settle(run(p, code + FG5_AGREE, FG5_AGREE_R, tab, 1, gx, gy));
-  p = settle(run(p, code + FG5_CUT, FG5_CUT_R, tab, 1 << 8, 1, 1));                          /* another scene? */
-  p = done(run(p, code + FG5_BETWEEN, FG5_BETWEEN_R, tab, 1 << 8, (w + 7) / 8, (h + 7) / 8));
+  if(s->stamp) p = tick(p, label + G5_TICKS + 24);
+  p = run(p, code + FG5_CUT, FG5_CUT_R, tab, 0, 1, 1);            /* another scene? These two do not touch each other's */
+  for(u32 i = 0; i < 4; i++) p = settle(run(p, code + FG5_CALM, FG5_CALM_R, tab, 8 >> i | (i & 1) << 8, gx, gy));            /* from the first room to the second, and so on */
+  if(s->stamp) p = tick(p, label + G5_TICKS + 32);
+  p = settle(run(p, code + FG5_EXACT, FG5_EXACT_R, tab, 2, gx, gy));
+  p = done(run(p, code + FG5_QUAD, FG5_QUAD_R, tab, !l | (l > 1) << 1 | 1 << 8, (w + 15) / 16, (h + 15) / 16));
   if(s->stamp) p = tick(p, label + G5_TICKS + 8);
   return release(p, 0x28, label + 4, v);
 }
@@ -177,7 +173,7 @@ HOOK u64 flip(u64 *dcb, u32 handle, int idx, u32 mode, int64_t arg) {
   else if(!s->prev || s->prev - 1 == (u32)idx) why = W5_FIRST;
   else if(s->sure < 8) why = W5_LEARN;
   else if(room_of(was, s->cur - 1) < (LIST + WAIT5 + 64) * 4 + 2 * (u64)s->flip) why = W5_ROOM;
-  else if(s->hz < 580 || s->hz > 610) why = W5_HZ;
+  else if(s->hz < (s->fast ? 1160 : 580) || s->hz > (s->fast ? 1220 : 610)) why = W5_HZ;
   else if(*(volatile u32 *)(s->tail + G5_LABEL + s->seq % RING5 * 64 + 4) != s->sent[s->seq % RING5]) why = W5_CHIP;     /* not done with the one before */
   else if(((status_t)s->status)(s->handle, st) || (u32)(st[6] >> 32) > 6 || (s->num > 2 && ((u32)(st[6] >> 32) > 2 || (!s->one && (u32)st[7] == FIRST5 + s->turn)))) why = W5_QUEUE;      /* with two the game waits long enough by itself; with more ours may still show */
   else if((why = proven(s, st))) ;
@@ -259,7 +255,7 @@ static int try_sizes(state5_t *s, u64 all) {
 
 /* Called once, on the game's own thread. All of it or nothing. */
 HOOK u64 setup(void) {
-  state5_t *s = self(); rec5_t *r = (rec5_t *)s->rec; int64_t phys = 0; u64 size = 0, at = 0, all = ((u64 (*)(void))s->dmem)(); int rc = S5_REG; pic5_t p[2];
+  state5_t *s = self(); rec5_t *r = (rec5_t *)s->rec; int64_t phys = 0; u64 size = 0, at = 0, all = ((u64 (*)(void))s->dmem)(); int rc = S5_REG, e; pic5_t p[2];
   if(r->gen != s->gen) return S5_CHANGED;
   if(s->probe) { if(!try_sizes(s, all)) return S5_ROOM; }
   else if(((int (*)(int64_t, int64_t, u64, int64_t *, u64 *))s->avail)(0, (int64_t)all, 0x200000, &phys, &size) || size < s->total + s->spare) return S5_ROOM;
@@ -271,7 +267,8 @@ HOOK u64 setup(void) {
     _Pragma("clang loop unroll(disable)") for(u32 i = 0; i < G5_ROOM / 8; i++) w[i] = i >= G5_PROG / 8 && i < G5_LABEL / 8 ? from[i - G5_PROG / 8] : 0;
     __asm__ volatile("sfence" ::: "memory");
     for(u32 i = 0; i < 2; i++) { p[i].data = s->own[i]; p[i].meta = p[i].rest[0] = p[i].rest[1] = 0; }
-    if(((int (*)(int, int, int, const pic5_t *, int, const attr5_t *, int, void *))s->reg2)(s->handle, SET5, FIRST5, p, s->one ? 1 : 2, &s->attr, s->category, 0) >= 0) { s->phys = (u64)phys; r->unreg = s->unreg; return S5_OK; }
+    e = ((int (*)(int, int, int, const pic5_t *, int, const attr5_t *, int, void *))s->reg2)(s->handle, SET5, FIRST5, p, s->one ? 1 : 2, &s->attr, s->category, 0); s->rc = e;
+    if(e >= 0) { s->phys = (u64)phys; r->unreg = s->unreg; return S5_OK; }
     ((int (*)(u64, u64))s->unmap)(at, s->total);
   }
   ((int (*)(int64_t, u64))s->release)(phys, s->total);

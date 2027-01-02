@@ -21,6 +21,7 @@
 #include "main.h"
 #include "plat.h"
 #include "kmods.h"
+#include "vrr.h"
 
 typedef struct { char unused[45]; char message[3075]; } notify_t;
 typedef struct { uint32_t app_id; uint64_t unk1; uint32_t type; char title_id[10]; char unk2[0x3c]; char room[256]; } app_info_t;
@@ -107,7 +108,7 @@ static int good_tid(const char *s) {
 
 static void mods_drop(int pid);
 int plat_procs(proc_t *out, int max) {
-  static struct { int pid, tries; char tid[10]; uint32_t run; } seen[1024];      /* do not ask twice about each process */
+  static struct { int pid, tries; char tid[10]; uint32_t run, app; uint64_t next; } seen[1024], last;      /* do not ask twice about each process */
   static int nseen;
   int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PROC, 0}, n = 0, me = getpid();
   size_t sz = 0; uint8_t *b, *p;
@@ -124,15 +125,20 @@ int plat_procs(proc_t *out, int max) {
       if(nseen == 1024) nseen = i = 0;
       memset(&seen[i], 0, sizeof(seen[i])); seen[i].pid = pid; nseen++;
     }
-    if(!seen[i].tid[0] && seen[i].tries < 100) {
-      app_info_t a; memset(&a, 0, sizeof(a)); seen[i].tries++;
+    /* asked often at first, and then once a second: it may be given a title, or come to the front, long after its start */
+    if(!seen[i].tid[0] && (seen[i].tries < 100 || (plat_game_file(k->ki_comm) && plat_ms() >= seen[i].next))) {
+      app_info_t a; memset(&a, 0, sizeof(a)); seen[i].tries++; seen[i].next = plat_ms() + 1000;
       if(!sceKernelGetAppInfo(pid, &a)) {
         char t[32] = "";
-        memcpy(t, a.title_id, 10);
+        memcpy(t, a.title_id, 10); seen[i].app = (uint32_t)a.app_id;
         /* PS4 games may have no title there: ask which one is in front */
-        if(!good_tid(t) && !strncmp(k->ki_comm, "eboot.bin", 9) && a.app_id && big_app && app_title && big_app() == (int)a.app_id) app_title((int)a.app_id, t);
+        /* a collection of games: its menu starts the game itself, a program of another name, and that one has no title either. It belongs to the same application */
+        int kind = plat_game_file(k->ki_comm), gone = 1;
+        for(int q = 0; q < nseen; q++) if(q != i && seen[q].tid[0] && seen[q].app == (uint32_t)a.app_id && plat_alive(seen[q].pid)) gone = 0;
+        if(!good_tid(t) && a.app_id && (uint32_t)a.app_id == last.app && (kind == 1 || (kind == 2 && gone && big_app && big_app() == (int)a.app_id))) memcpy(t, last.tid, 10);
+        if(!good_tid(t) && kind == 1 && a.app_id && big_app && app_title && big_app() == (int)a.app_id) app_title((int)a.app_id, t);
         t[9] = 0;
-        if(good_tid(t)) memcpy(seen[i].tid, t, 10);
+        if(good_tid(t)) { memcpy(seen[i].tid, t, 10); if(a.app_id && (t[0] == 'C' || t[0] == 'P')) { last.app = (uint32_t)a.app_id; memcpy(last.tid, t, 10); } if(strncmp(k->ki_comm, "eboot.bin", 9) && (t[0] == 'C' || t[0] == 'P')) plat_log("%s: its program %s, process %d", t, k->ki_comm, pid); }
       }
     }
     if(!strncmp(seen[i].tid, "CUSA", 4) || !strncmp(seen[i].tid, "PPSA", 4)) {
@@ -245,9 +251,19 @@ uint64_t plat_symbol(int pid, const char *lib, const char *sym) {
 }
 int plat_vmas(int pid, vma_t *out, int max) {
   int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_VMMAP, pid}, n = 0;
-  size_t sz = 0; uint8_t *b, *p;
-  if(sysctl(mib, 4, NULL, &sz, NULL, 0) || !sz || !(b = malloc(sz += sz / 4 + 4096))) return 0;
-  if(sysctl(mib, 4, b, &sz, NULL, 0)) { free(b); return 0; }
+  size_t sz = 0; uint8_t *b = NULL, *p; static size_t enough = 256 * 1024; uint64_t at = plat_ms();
+  /* asking how much room the answer needs takes as long as the answer: tried with what was enough before */
+  if((b = malloc(sz = enough)) && sysctl(mib, 4, b, &sz, NULL, 0)) { free(b); b = NULL; }
+  if(!b) {
+    if(sysctl(mib, 4, NULL, &sz, NULL, 0) || !sz || !(b = malloc(sz += sz / 4 + 4096))) return 0;
+    size_t had = sz; if(sysctl(mib, 4, b, &sz, NULL, 0)) { free(b); return 0; }
+    if(had > enough && had < 8u << 20) enough = had;
+  }
+#ifdef LAB
+  static uint64_t worst; at = plat_ms() - at; if(at > worst + 10) { worst = at; plat_log("lab: what memory process %d has took %llu ms to ask", pid, (unsigned long long)at); }
+#else
+  (void)at;
+#endif
   for(p = b; p + offsetof(struct kinfo_vmentry, kve_path) <= b + sz && n < max;) {
     struct kinfo_vmentry *k = (struct kinfo_vmentry *)p;
     if(k->kve_structsize <= 0) break;
@@ -312,7 +328,7 @@ static int there(int pid) { int s = status(pid); return s == 0 || s == 2; }     
 static int allow_120(int pid, const char *tid) {          /* with the lock: the system is read and written through one pipe */
   static uint32_t b[PROC_MOST / 4]; uint32_t w[24]; intptr_t p; int hit = -1, hits = 0, names = 0, name = -1;
   if(plat_app_words(pid, w, 24) != 24 || memcmp(&w[4], tid, 9)) { plat_log("%s: 120 Hz cannot be allowed: the system says nothing about it", tid); return 0; }
-  if((w[MAY] & 0x40) != 0) return 1;
+  if((w[MAY] & (g_vrr ? MAY_BITS : 0x40)) == (g_vrr ? MAY_BITS : 0x40)) return 1;
   if(!there(pid) || !same_one(pid) || !(p = kernel_get_proc(pid)) || (p & 7)) { plat_log("%s: 120 Hz cannot be allowed: its process cannot be found", tid); return 0; }
   size_t len = 0x4000 - ((uint64_t)p & 0x3fff); if(len < PROC_SURE) len = PROC_SURE; if(len > PROC_MOST) len = PROC_MOST;
   int n = (int)(len / 4);
@@ -333,6 +349,18 @@ static int allow_120(int pid, const char *tid) {          /* with the lock: the 
   if(kernel_copyin(&v, (intptr_t)to, 4) || plat_app_words(pid, w, 24) != 24) { plat_log("%s: it could not be written", tid); return 0; }
   plat_log("%s: the system says 0x%x about it now", tid, w[MAY]); return (w[MAY] & 0x40) != 0;
 }
+/* The system's shell. Only where vrr.c asks for it */
+int plat_shell(uint64_t *base, uint64_t *size) {
+  int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PROC, 0}, pid = 0, many = 0; size_t sz = 0; uint8_t *b, *p;
+  if(sysctl(mib, 4, NULL, &sz, NULL, 0) || !(b = malloc(sz += sz / 4 + 4096))) return 0;
+  if(!sysctl(mib, 4, b, &sz, NULL, 0)) for(p = b; p < b + sz;) { struct kinfo_proc *k = (struct kinfo_proc *)p; if(k->ki_structsize <= 0) break; p += k->ki_structsize; if(!strcmp(k->ki_comm, "SceShellCore")) { pid = k->ki_pid; many++; } }
+  free(b); if(many != 1) return 0;
+pthread_mutex_lock(&one); uint64_t at = (uint64_t)kernel_dynlib_mapbase_addr(pid, 0); pthread_mutex_unlock(&one);
+  if(!at || (at & 0x3fff)) return 0;
+  *base = at; *size = 256ull << 20; return pid;          /* its code is the first piece from there on, vrr.c asks the list of its memory */
+}
+int plat_shell_open(int pid, uint64_t from, uint64_t n) { pthread_mutex_lock(&one); int r = kernel_mprotect(pid, (intptr_t)from, n, 1 | 4); pthread_mutex_unlock(&one); return r; }
+uint32_t plat_fw(void) { return kernel_get_fw_version(); }
 int plat_allow_120(int pid, const char *tid) { pthread_mutex_lock(&one); int r = allow_120(pid, tid); pthread_mutex_unlock(&one); return r; }
 int plat_write_code(int pid, uint64_t va, const void *b, size_t n) {
   uint8_t now[512]; static uint8_t page[0x4000]; uint64_t s = 0, at = va & ~0x3fffull; int zero = 1;

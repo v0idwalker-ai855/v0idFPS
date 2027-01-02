@@ -300,7 +300,7 @@ static void guard(tempo_t *p, const tempo_in *in) {
       int tied = 0, free_ = tally(1, 1), n = 0;
       for(int i = 0; i < ncnt; i++) if(cnt[i].was == 2 && cnt[i].is == 1 && cnt[i].odd <= cnt[i].even / 4) { tied++; cnt[n++] = cnt[i]; }
       p->ab = 0; plat_log("%s: %d of its clocks go by the picture, %d by the time", in->tid, tied, free_);
-      if(tied < 2 || tied * 4 < free_) { p->guard = G_END; return; }          /* one alone may be a small thing on the screen */
+      if(tied < 2 || (tied < 3 && tied * 4 < free_)) { p->guard = G_END; return; }          /* one alone may be a small thing on the screen. Three or more are no chance, however many others there are: a game at twice its speed had 4, next to 26 that go by the time */
       ncnt = n; p->guard = G_AGAIN; p->gsince = in->now; return; }
     case G_AGAIN: if(in->fps < 42) { if(in->now - p->gsince > 30000) p->guard = G_WAIT; return; }
       sp_mark(in->now, 1000); p->guard = G_FAST; return;

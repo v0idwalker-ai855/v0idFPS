@@ -41,29 +41,58 @@ static const uint16_t form[FORMS][48] = {
   {0x41, 0x83, 0xfc, 2, 0x7f, 0x1d, 0x48, 0x8d, 0x3d, N, 0x48, 0x8d, 0x35, N, 0xc5, 0xfa, 0x11, 0x4d, ANY, 0xe8, N, 0xc5, 0xfa, 0x10, 0x4d, ANY}};
 static const int size[FORMS] = {20, 34, 23, 17, 35}, numb[FORMS] = {5, 18, 3, 8, 6};          /* how long, and where in it the number is */
 static vma_t v[4096]; static uint8_t b[PIECE + OVER];
-static uint8_t ends[8]; static uint64_t raw[FORMS], slot; static int who, nv, at, n[FORMS], uses, pass, said, is_on, mode_at, step_at, wait_at, mode60; static uint64_t base_, end, pos, place[FORMS], obj, vt; static uint32_t mode_was;
+static uint8_t ends[8]; static uint64_t raw[FORMS], slot; static int who, nv, at, n[FORMS], uses, pass, said, is_on, mode_at, mode_at2, step_at, wait_at, mode60; static uint64_t base_, end, pos, place[FORMS], obj, vt; static uint32_t mode_was, mode_was2;
 
 static uint32_t step_now = STEP60;           /* what stands in the three places the game goes by: 1/60, or what a picture really takes (sixty_pace) */
 /* Every mov dword [a place on the stack or in an object], 1/30: where a form above is missing these are told, so that the next version of it can be known */
-static uint64_t alike[16]; static int nalike;
+static uint64_t alike[64]; static int nalike;
 static int is_step(uint32_t x) { float f; memcpy(&f, &x, 4); return x == STEP30 || x == STEP60 || (f > .0079f && f < .036f); }
 static int like(const uint8_t *p, int f) { for(int i = 0; i < size[f]; i++) if(form[f][i] != ANY && p[i] != form[f][i]) return 0; return 1; }
+/* One step of its world in another version of the same game, where the instructions around it came out differently: it makes the same small object on the
+ * stack, 1/30 and right behind it a pointer, and then calls a function of another object. Only where the usual form is missing, and only if there is exactly one */
+static int loose(const uint8_t *p) {
+  if(p[0] != 0xc7 || p[1] != 0x45 || memcmp(p + 3, "\x89\x88\x08\x3d", 4)) return 0;
+  for(int i = 7; i < 24; i++) if((p[i] == 0x48 || p[i] == 0x4c) && p[i + 1] == 0x89 && (p[i + 2] & 0xc7) == 0x45 && p[i + 3] == (uint8_t)(p[2] + 8))
+    for(int k = i + 4; k < i + 20; k++) if(p[k] == 0xff && ((p[k + 1] & 0xf8) == 0x50 || (p[k + 1] & 0xf8) == 0x90)) return 1;
+  return 0;
+}
 static int none(const char *tid, const char *why) { plat_log("%s: %s: nothing is changed", tid, why); return 2; }
 
-/* The switch over the modes, in front of the 60 one: mov edx, [r12 + mode] / cmp rdx, 4 / ja / lea rcx, table / movsxd rdx, [rcx + 4 rdx] / add / jmp */
+/* The switch over the modes, in front of the 60 one: mov edx, [r12 + mode] / cmp rdx, 4 / ja / lea rcx, table / movsxd rdx, [rcx + 4 rdx] / add / jmp.
+ * Another version may use other registers, and have more in between: looked for piece by piece, from behind */
+#define BACK 0x200
 static int modes(int pid) {
-  uint8_t c[0x140]; uint64_t from = place[MODES] - 0xa0; int32_t d, e; if(plat_read(pid, from, c, sizeof(c))) return 0;
-  static const uint8_t sw[] = {0x48, 0x63, 0x14, 0x91, 0x48, 0x01, 0xca, 0xff, 0xe2}; int k = 22; for(; k < 0xa0 && memcmp(c + k, sw, 9); k++) {}
-  if(k == 0xa0 || c[k - 7] != 0x48 || c[k - 6] != 0x8d || c[k - 5] != 0x0d || c[k - 13] != 0x0f || c[k - 12] != 0x87 || c[k - 16] != 0x83 || c[k - 15] != 0xfa || c[k - 14] != 4) return 0;
-  if(c[k - 17] != 0x48 || memcmp(c + k - 22, "\x41\x8b\x54\x24", 4)) return 0;
-  mode_at = c[k - 18]; step_at = c[0xa0 + 4]; mode60 = -1;
-  memcpy(&d, c + k - 4, 4); uint64_t table = from + (uint64_t)k + (uint64_t)(int64_t)d, best = 0;
-  for(int i = 0; i < 5; i++) { if(plat_read(pid, table + 4 * (uint64_t)i, &e, 4)) return 0; uint64_t to = table + (uint64_t)(int64_t)e; if(to < from || to > from + sizeof(c)) return 0; if(to <= place[MODES] && to > best) { best = to; mode60 = i; } }
-  if(mode60 < 0 || place[MODES] - best > 0x20) return 0;
-  /* what the modes write last: how long to wait, and 30 */
-  static const uint8_t w[] = {0x49, 0x89, 0x8c, 0x24}; for(k = 0xa0; k + 8 < (int)sizeof(c) && memcmp(c + k, w, 4); k++) {}
-  if(k + 8 >= (int)sizeof(c)) return 0;
-  memcpy(&wait_at, c + k + 4, 4); return mode_at >= 8 && step_at >= 8 && wait_at > 0x20 && wait_at < 0x1000;
+  uint8_t c[BACK + 0x100]; uint64_t from = place[MODES] - BACK; int32_t d, e; if(plat_read(pid, from, c, sizeof(c))) return 0;
+  step_at = c[BACK + 4];
+  for(int k = BACK - 4; k > 64; k--) {                 /* movsxd r, [table + 4 r] */
+    if((c[k] & 0xf8) != 0x48 || c[k + 1] != 0x63 || (c[k + 2] & 0xc7) != 4 || c[k + 3] >> 6 != 2) continue;
+    int l = k - 7, m = 0, g = 0; while(l > k - 24 && ((c[l] & 0xfb) != 0x48 || c[l + 1] != 0x8d || (c[l + 2] & 0xc7) != 5)) l--;
+    if(l == k - 24) continue;
+    for(m = l - 3; m > l - 24 && (c[m] != 0x83 || (c[m + 1] & 0xf8) != 0xf8 || c[m + 2] != 4); m--) {}
+    if(m == l - 24) continue;
+    for(g = m - 5; g > m - 32 && ((c[g] & 0xfb) != 0x41 || c[g + 1] != 0x8b || (c[g + 2] & 0xc7) != 0x44 || c[g + 3] != 0x24); g--) {}
+    if(g > m - 32) { mode_at = c[g + 4]; mode_at2 = 0; }
+    else {                                             /* two of them, and a note which one counts: lea a, [r12 + second] / lea b, [r12 + first] / .. / cmove a, b / mov edx, [a] */
+      int two[2], n2 = 0; for(g = m - 5; g > m - 48 && g > 0 && n2 < 2; g--) if(c[g] == 0x49 && c[g + 1] == 0x8d && (c[g + 2] & 0xc7) == 0x44 && c[g + 3] == 0x24) two[n2++] = c[g + 4];
+      int cm = 0; for(g = m - 8; g < m; g++) cm |= c[g] == 0x0f && c[g + 1] == 0x44;
+      if(n2 < 2 || !cm || two[0] == two[1]) continue;
+      mode_at = two[0]; mode_at2 = two[1];
+    }
+    int best = -1; uint64_t near = 0; memcpy(&d, c + l + 3, 4); uint64_t table = from + (uint64_t)l + 7 + (uint64_t)(int64_t)d; int bad = 0;
+    for(int i = 0; i < 5 && !bad; i++) { if(plat_read(pid, table + 4 * (uint64_t)i, &e, 4)) { bad = 1; break; } uint64_t to = table + (uint64_t)(int64_t)e; bad = to < from || to > from + sizeof(c); if(!bad && to <= place[MODES] && to > near) { near = to; best = i; } }
+    if(bad || best < 0 || place[MODES] - near > 0x20) continue;
+    mode60 = best;
+    /* what the modes write last: how long to wait, and 30 */
+    for(k = BACK; k + 8 < (int)sizeof(c) && (c[k] != 0x49 || c[k + 1] != 0x89 || (c[k + 2] & 0xc7) != 0x84 || c[k + 3] != 0x24); k++) {}
+    if(k + 8 >= (int)sizeof(c)) return 0;
+    memcpy(&wait_at, c + k + 4, 4); return mode_at >= 8 && step_at >= 8 && wait_at > 0x20 && wait_at < 0x1000;
+  }
+  return 0;
+}
+/* for the next version of it */
+static void tell_modes(int pid, const char *tid) {
+  uint8_t c[BACK + 0xd0]; char h[130]; if(plat_read(pid, place[MODES] - BACK, c, sizeof(c))) return;
+  for(size_t i = 0; i < sizeof(c); i += 48) { int k = 0; for(size_t j = i; j < i + 48 && j < sizeof(c); j++) k += snprintf(h + k, sizeof(h) - (size_t)k, "%02x", c[j]); plat_log("%s: in front of its 60 mode, base+0x%llx: %s", tid, (unsigned long long)(place[MODES] - BACK + i - base_), h); }
 }
 
 static int data_of(uint64_t q) { int a = 0, z = nv; while(a < z) { int m = (a + z) / 2; if(v[m].end <= q) a = m + 1; else z = m; } return a < nv && q >= v[a].start && (v[a].prot & (P_R | P_W | P_X)) == (P_R | P_W); }
@@ -106,7 +135,7 @@ int sixty_early(int pid, uint64_t base, const char *tid, const sixty_t *h) {
     for(int i = 0; i < nv; i++) if(v[i].end > base) { if(v[i].start > end + 0x1000000 || v[i].start >= base + (1ull << 30)) break; end = v[i].end; }
     for(int f = 0; f < FORMS; f++) {
       uint8_t c[64]; n[f] = !!h->at[f]; place[f] = base + h->at[f]; if(!n[f]) { if(f < STEPS) return who = 0, 2; continue; }
-      if(!plat_code_open(pid, place[f]) || plat_read(pid, place[f], c, (size_t)size[f]) || !like(c, f)) return who = 0, 2;
+      if(!plat_code_open(pid, place[f]) || plat_read(pid, place[f], c, sizeof(c)) || !(like(c, f) || (f == WORLD && loose(c)))) return who = 0, 2;
     }
     if(numbers(pid)) return who = 0, 2;
     sure = base; slot = base + h->slot; vt = base + h->vt;
@@ -131,7 +160,7 @@ int sixty_look(int pid, uint64_t base, const char *tid, int step) {
     if(!plat_read(pid, pos, b, len)) for(size_t i = 0; i < stop && i + 40 <= len; i++) {
       if(pass) { int32_t d; if(!i || (b[i - 1] & 0xc7) != 5) continue;          /* [rip + d] */
         memcpy(&d, b + i, 4); uses += pos + i + 4 + (uint64_t)(int64_t)d == place[COUNT]; continue; }        /* who else reads that 1/30? */
-      if(b[i] == 0xc7 && i + 8 <= len && ((b[i + 1] & 0xf8) == 0x40 ? !memcmp(b + i + 3, "\x89\x88\x08\x3d", 4) : b[i + 1] == 0x85 && i + 10 <= len && !memcmp(b + i + 6, "\x89\x88\x08\x3d", 4)) && nalike < 16) alike[nalike++] = pos + i;
+      if(b[i] == 0xc7 && i + 8 <= len && ((b[i + 1] & 0xf8) == 0x40 ? !memcmp(b + i + 3, "\x89\x88\x08\x3d", 4) : b[i + 1] == 0x85 && i + 10 <= len && !memcmp(b + i + 6, "\x89\x88\x08\x3d", 4)) && nalike < 64) alike[nalike++] = pos + i;
       if(b[i] == 0x41 || b[i] == 0x48 || b[i] == 0xc7 || b[i] == 0xc5) for(int f = 0; f < FORMS; f++) if(like(b + i, f)) { n[f]++; place[f] = pos + i; }
     }
     pos = a->end - pos > PIECE ? pos + PIECE : a->end;
@@ -140,6 +169,10 @@ int sixty_look(int pid, uint64_t base, const char *tid, int step) {
   if(!pass) {
     if(!n[MODES]) return 2;                             /* another engine: nothing to be said */
     plat_log("%s: an engine with a 60 FPS mode of its own? Its modes %d times, steps of 1/30 %d, %d and %d times", tid, n[MODES], n[TASK], n[WORLD], n[COUNT]);
+    if(!n[WORLD] && n[TASK] == 1 && n[COUNT] == 1) {
+      for(int i = 0; i < nalike; i++) { uint8_t c[48]; if(!plat_read(pid, alike[i], c, sizeof(c)) && loose(c)) { n[WORLD]++; place[WORLD] = alike[i]; } }
+      plat_log("%s: the step of its world looks different in this version: %d like it", tid, n[WORLD]);
+    }
     for(int f = 0; f < STEPS; f++) if(n[f] != 1) {
       for(int i = 0; i < nalike; i++) {
         uint8_t c[44]; char h[100]; int k = 0; if(plat_read(pid, alike[i] - 12, c, sizeof(c))) continue;
@@ -148,7 +181,7 @@ int sixty_look(int pid, uint64_t base, const char *tid, int step) {
       }
       return none(tid, "not all of it is there once");
     }
-    const char *why = numbers(pid); if(why) return none(tid, why);
+    const char *why = numbers(pid); if(why) { tell_modes(pid, tid); return none(tid, why); }
     if(n[GUARD]) plat_log("%s: its blur would end it at 60: that is taken care of", tid);
     pass = 1; at = 0; pos = 0; return 1;
   }
@@ -176,10 +209,13 @@ int sixty_set(int pid, const char *tid, int on) {
   if(!fits(pid, obj, &w, &m) || w != vt) { if(said++ < 3) plat_log("%s: its 60 FPS mode: the object is gone", tid); return 0; }
   if(is_on == on && m == to) return 1;
   if(is_on == on && m != to && on) mode_was = m;       /* the game has chosen another one meanwhile */
+  uint32_t m2 = 9; if(mode_at2 && (plat_read(pid, obj + (uint64_t)mode_at2, &m2, 4) || m2 > 4)) m2 = 9;
+  if(on && !is_on) mode_was2 = m2;
   /* the steps first: too slow for a moment is better than too fast */
   int ok = !on || guard(pid, 1); for(int f = TASK; f < STEPS && on; f++) ok &= number(pid, place[f], STEP60);
   if(!ok) { for(int f = TASK; f < STEPS; f++) number(pid, place[f], STEP30); guard(pid, 0); obj = 0; plat_log("%s: its steps cannot be changed: put back", tid); return 0; }
   int r = plat_write_data(pid, obj + (uint64_t)mode_at, &to, 4);
+  if(m2 < 5 && mode_was2 < 5) { uint32_t v2 = on && !r ? to : mode_was2; plat_write_data(pid, obj + (uint64_t)mode_at2, &v2, 4); }       /* whichever of the two it goes by */
   if(!on || r) for(int f = TASK; f < STEPS; f++) number(pid, place[f], STEP30);
   if(!on || r) guard(pid, 0);
   if(r) { obj = 0; return 0; }

@@ -1,29 +1,30 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * How many pictures a second a game gets while the output runs at 120 Hz.
- * One that draws 70 there shows some for one refresh and some for two, and that
- * looks worse than a steady 60. So it may try, and if it does not stay well
- * above 60 it gets every second refresh, which is what it had before. It tries
- * once more after some minutes, the first time may have been a loading screen,
- * and that is all: it never goes back and forth. */
+ * One that draws 70 there, or 100, shows some for one refresh and some for two,
+ * and that looks worse than a steady 60: seen with 85 to 105 on a screen without
+ * VRR. So it may try, and if it does not stay near 120 it gets every second
+ * refresh, which is what it had before. It tries two times more, a minute apart,
+ * as the first may have been a loading screen, and that is all. */
 #include <string.h>
 #include "hz.h"
 #ifndef PACE_SETTLE
-#define PACE_SETTLE 8000                     /* a change takes that long to show in the count */
-#define PACE_AGAIN 180000
+#define PACE_SETTLE 5000                     /* a change takes that long to show in the count */
+#define PACE_AGAIN 60000
 #endif
-#define PACE_LOOKS 8                         /* counts of two seconds each */
-#define PACE_LEAST 78                        /* on average, to be worth it */
+#define PACE_LOOKS 5                         /* counts of two seconds each */
+#define PACE_LEAST 112                       /* on average, to be even */
+#define PACE_TRIES 3
 
 int pace_step(pace_t *p, int on, int hold, int fps, uint64_t now) {
   if(!on) { memset(p, 0, sizeof(*p)); return PACE_60; }
   if(!p->level) { p->level = hold ? PACE_HALF : PACE_FULL; p->since = now; return p->level; }
   if(hold) { if(p->level != PACE_HALF) { p->level = PACE_HALF; p->n = p->sum = 0; } p->since = now; return p->level; }
   if(p->level == PACE_HALF) {
-    if(!p->falls || (!p->end && now - p->since > PACE_AGAIN)) { p->level = PACE_FULL; p->since = now; p->n = p->sum = 0; p->end = p->falls > 0; }
+    if(!p->falls || (!p->end && now - p->since > PACE_AGAIN)) { p->level = PACE_FULL; p->since = now; p->n = p->sum = 0; p->end = p->falls + 1 >= PACE_TRIES; }
     return p->level;
   }
   if(fps < 20 || now - p->since < PACE_SETTLE) return p->level;          /* loading, or behind the app */
-  p->sum += fps; if(++p->n < PACE_LOOKS) return p->level;
+  p->sum += fps > 120 ? 120 : fps; if(++p->n < PACE_LOOKS) return p->level;
   int mean = p->sum / p->n; p->n = p->sum = 0;
   if(mean < PACE_LEAST) { p->level = PACE_HALF; p->since = now; p->falls++; }
   return p->level;

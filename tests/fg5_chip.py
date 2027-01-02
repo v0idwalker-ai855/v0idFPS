@@ -36,7 +36,7 @@ VI = {'v_add_nc_u32': lambda a, b: a + b, 'v_sub_nc_u32': lambda a, b: a - b, 'v
   'v_add3_u32': lambda a, b, c: a + b + c, 'v_lshl_add_u32': lambda a, b, c: (a << (b & 31)) + c, 'v_add_lshl_u32': lambda a, b, c: (a + b) << (c & 31), 'v_lshl_or_b32': lambda a, b, c: (a << (b & 31)) | c, 'v_and_or_b32': lambda a, b, c: a & b | c, 'v_or3_b32': lambda a, b, c: a | b | c, 'v_med3_i32': lambda a, b, c: med3(s32(a), s32(b), s32(c), np.maximum, np.minimum).view(U),
   'v_bfe_i32': lambda a, b, c: (s32(a << (32 - (b & 31) - (c & 31) & 31)) >> (32 - (c & 31)).astype(I)).view(U), 'v_bfe_u32': lambda a, b, c: a >> (b & 31) & ((U(1) << (c & 31)) - U(1)), 'v_mad_u32_u24': lambda a, b, c: (a & 0xffffff) * (b & 0xffffff) + c, 'v_mad_i32_i24': lambda a, b, c: ((s32(a << 8) >> 8) * (s32(b << 8) >> 8)).view(U) + c, 'v_xad_u32': lambda a, b, c: (a ^ b) + c, 'v_bfi_b32': lambda a, b, c: a & b | ~a & c, 'v_alignbit_b32': lambda a, b, c: (((a.astype(Q) << Q(32)) | b) >> (c & 31).astype(Q)).astype(U), 'v_min3_i32': lambda a, b, c: np.minimum(np.minimum(s32(a), s32(b)), s32(c)).view(U), 'v_max3_i32': lambda a, b, c: np.maximum(np.maximum(s32(a), s32(b)), s32(c)).view(U)}
 def cvti(a): return np.where(np.isnan(a), 0, np.clip(np.trunc(a.astype(np.float64)), -2**31, 2**31 - 1)).astype(np.int64).astype(I).view(U)
-VF = {'v_add_f32': lambda a, b: a + b, 'v_sub_f32': lambda a, b: a - b, 'v_subrev_f32': lambda a, b: b - a, 'v_mul_f32': lambda a, b: a * b, 'v_min_f32': np.fmin, 'v_max_f32': np.fmax, 'v_mul_legacy_f32': lambda a, b: np.where((a == 0) | (b == 0), F(0), a * b), 'v_floor_f32': np.floor, 'v_rcp_f32': lambda a: F(1) / a, 'v_sqrt_f32': np.sqrt, 'v_trunc_f32': np.trunc,
+VF = {'v_add_f32': lambda a, b: a + b, 'v_sub_f32': lambda a, b: a - b, 'v_subrev_f32': lambda a, b: b - a, 'v_mul_f32': lambda a, b: a * b, 'v_min_f32': np.fmin, 'v_max_f32': np.fmax, 'v_mul_legacy_f32': lambda a, b: np.where((a == 0) | (b == 0), F(0), a * b), 'v_floor_f32': np.floor, 'v_rcp_f32': lambda a: F(1) / a, 'v_rcp_iflag_f32': lambda a: F(1) / a, 'v_sqrt_f32': np.sqrt, 'v_trunc_f32': np.trunc,
   'v_mad_f32': lambda a, b, c: a * b + c, 'v_fma_f32': lambda a, b, c: (a.astype(np.float64) * b + c).astype(F), 'v_madmk_f32': lambda a, k, b: a * k + b, 'v_madak_f32': lambda a, b, k: a * b + k, 'v_fmamk_f32': lambda a, k, b: (a.astype(np.float64) * k + b).astype(F), 'v_fmaak_f32': lambda a, b, k: (a.astype(np.float64) * b + k).astype(F), 'v_med3_f32': lambda a, b, c: med3(a, b, c, np.fmax, np.fmin), 'v_min3_f32': lambda a, b, c: np.fmin(np.fmin(a, b), c), 'v_max3_f32': lambda a, b, c: np.fmax(np.fmax(a, b), c)}
 CV = {'v_cvt_f32_i32': lambda a: bits(s32(a).astype(F)), 'v_cvt_f32_u32': lambda a: bits(a.astype(F)), 'v_cvt_i32_f32': lambda a: cvti(fl(a)), 'v_cvt_u32_f32': lambda a: np.clip(np.nan_to_num(fl(a).astype(np.float64)), 0, 2**32 - 1).astype(np.int64).astype(U)}
 CV.update({'v_cvt_f32_ubyte%d' % k: (lambda a, k=k: bits((a >> U(8 * k) & 255).astype(F))) for k in range(4)})
@@ -144,7 +144,7 @@ class Chip:
                 else: s.put('v%d' % (data + k), s.mem[np.clip(i + k, 0, len(s.mem) - 1)], e)
         else: raise Exception('unknown: %s %s' % (op, rest))
     def scalar(s, b, a, target, rest):
-        if b in ('s_waitcnt', 's_clause', 's_nop', 's_inst_prefetch', 's_code_end', 's_waitcnt_depctr'): return
+        if b in ('s_waitcnt', 's_waitcnt_vscnt', 's_clause', 's_nop', 's_inst_prefetch', 's_code_end', 's_waitcnt_depctr'): return
         if b == 's_branch': return target
         if b.startswith('s_cbranch'): return target if {'scc0': not s.scc, 'scc1': s.scc, 'vccz': not s.vcc, 'vccnz': s.vcc, 'execz': not s.exec, 'execnz': s.exec}[b[10:]] else None
         if b.startswith('s_load'):
@@ -186,18 +186,17 @@ class Chip:
         else: r = {'s_and_b32': lambda: x[0] & x[1], 's_or_b32': lambda: x[0] | x[1], 's_xor_b32': lambda: x[0] ^ x[1], 's_andn2_b32': lambda: x[0] & ~x[1], 's_not_b32': lambda: ~x[0], 's_lshl_b32': lambda: x[0] << k, 's_lshr_b32': lambda: x[0] >> k, 's_ashr_i32': lambda: sg(x[0]) >> k}[b]()
         s.to(a[0], r); s.scc = int(r & M32 != 0)
 
-PROG = ['shrink', 'search', 'agree', 'cut', 'between', 'exact', 'quad']
+PROG = ['tiny', 'shrink', 'search', 'cut', 'exact', 'calm', 'quad']
 def library():
     t = tempfile.mkdtemp(); subprocess.check_call(['gcc', '-O3', '-march=native', '-fopenmp', '-shared', '-fPIC', '-w', '-DPROGS=' + ','.join('main_' + n for n in PROG), '-o', t + '/l.so', here + '/fg5_lib.c', '-lm']); return ctypes.CDLL(t + '/l.so')
 class Host:
     def __init__(s, a, b, half, steps=1023, lib=None, zero=0):
-        s.l = lib or library(); s.a, s.b, s.o = a, b, np.zeros_like(a); s.h, s.w = a.shape[:2]; s.half, s.steps, s.zero = half, steps, zero; s.cw, s.ch = ((s.w >> half) + 7) // 8, ((s.h >> half) + 7) // 8; s.mem = np.zeros(4 * s.cw * s.ch + 16, U); s.n = s.cw * s.ch
-    def groups(s, k): return (1, 1) if PROG[k] == 'cut' else ((s.w + 7) // 8, (s.h + 7) // 8) if PROG[k] == 'between' else ((s.w + 15) // 16, (s.h + 15) // 16) if PROG[k] == 'quad' else ((s.cw + 7) // 8, (s.ch + 7) // 8)
+        s.l = lib or library(); s.a, s.b, s.o = a, b, np.zeros_like(a); s.h, s.w = a.shape[:2]; s.half, s.steps, s.zero = half, steps, zero; s.cw, s.ch = ((s.w >> half) + 7) // 8, ((s.h >> half) + 7) // 8; s.mem = np.zeros(4 * s.cw * s.ch + 16 + 2 * (s.w >> half) * (s.h >> half), U); s.n = s.cw * s.ch
+    def groups(s, k): return (1, 1) if PROG[k] == 'cut' else ((s.w + 15) // 16, (s.h + 15) // 16) if PROG[k] == 'quad' else (((s.w >> s.half) + 7) // 8, ((s.h >> s.half) + 7) // 8) if PROG[k] == 'tiny' else ((s.cw + 7) // 8, (s.ch + 7) // 8)
     def run(s, k, arg, box=None):
         gx, gy = s.groups(k); x0, y0, x1, y1 = box or (0, 0, gx, gy); P = lambda x: x.ctypes.data_as(ctypes.c_void_p); s.l.run(k, P(s.a), P(s.b), P(s.o), P(s.mem), s.w, s.h, s.cw, s.ch, s.half, s.zero, s.steps, arg, x0, y0, x1, y1)
-LEVEL = [[('shrink', 0), ('search', 0), ('agree', 3), ('agree', 1 | 1 << 8), ('agree', 1), ('cut', 1 << 8), ('between', 1 << 8)],
-  [('shrink', 0), ('search', 0), ('agree', 3), ('agree', 1 | 1 << 8), ('cut', 0), ('exact', 0), ('quad', 1 | 1 << 8)], [('shrink', 0), ('search', 0), ('agree', 3), ('agree', 1 | 1 << 8), ('cut', 0), ('exact', 0), ('quad', 1 << 8)]]          # as blob5.c has them
-def half5(level, w): return (2 if w > 2560 and level > 1 else int(w > 1280)) if level else int(w > 2560)
+LEVEL = [[('tiny', 0), ('shrink', 0), ('search', 0), ('cut', 0), ('calm', 8), ('calm', 4 | 1 << 8), ('calm', 2), ('calm', 1 | 1 << 8), ('exact', 2), ('quad', wide | 1 << 8)] for wide in (1, 0, 2)]          # as blob5.c has them
+def half5(w): return 2 if w > 2560 else int(w > 1280)
 
 # ---- scenes: old, new and what is truly in the middle ----
 def grain(x, y): n = x.astype(np.int64).astype(U) * U(374761393) + y.astype(np.int64).astype(U) * U(668265263); n = (n ^ n >> U(13)) * U(1274126177); return ((n ^ n >> U(16)) & U(65535)).astype(F) / 65535
@@ -226,7 +225,7 @@ def compare(steps, w, h, half, name, groups, zero=0, seed=1):
         for x, y in dict.fromkeys(pick):
             o = np.full_like(q.o, -1); c = Chip(at, table, [q.a, q.b, o], before.copy(), 1023); c.group(d['FG5_' + k.upper()], arg, x, y); wrong += c.wrong
             for a in c.count: cnt[a] = cnt.get(a, 0) + c.count[a] / len(set(pick))
-            if k in ('between', 'quad'): m = o[..., 0] >= 0; ref = np.zeros(m.shape, bool); z = 16 if k == 'quad' else 8; ref[y * z:y * z + z, x * z:x * z + z] = True; bad += int((m != ref).sum()) + int((np.abs(o - wo)[m].max(1) > 1.5 / 1023).sum()); tot += int(m.sum())
+            if k == 'quad': m = o[..., 0] >= 0; ref = np.zeros(m.shape, bool); z = 16; ref[y * z:y * z + z, x * z:x * z + z] = True; bad += int((m != ref).sum()) + int((np.abs(o - wo)[m].max(1) > 1.5 / 1023).sum()); tot += int(m.sum())
             else: ch = c.mem != before; bad += int((np.abs(fl(c.mem[ch].copy()) - fl(want[ch].copy())) > 1e-5).sum()) if k == 'shrink' else int((c.mem[ch] != want[ch]).sum()); tot += int(ch.sum())
         out.setdefault(k, []).append((bad, tot, wrong, cnt, gx * gy))
     return out
@@ -236,14 +235,14 @@ def db(a, b): e = float(np.mean((a - b) ** 2)); return 10 * np.log10(1 / e) if e
 def box(a, n=8): s = np.cumsum(np.cumsum(np.pad(a.astype(np.float64), ((1, 0), (1, 0))), 0), 1); return (s[n:, n:] - s[:-n, n:] - s[n:, :-n] + s[:-n, :-n]) / (n * n)
 def ssim(a, b): a, b = (x @ np.array([.299, .587, .114], F) for x in (a, b)); m, n = box(a), box(b); return float(np.mean((2 * m * n + 1e-4) * (2 * (box(a * b) - m * n) + 9e-4) / ((m * m + n * n + 1e-4) * (box(a * a) - m * m + box(b * b) - n * n + 9e-4))))
 def odd(o, a, b, t): lo = np.minimum(np.minimum(a, b), t); hi = np.maximum(np.maximum(a, b), t); return 100 * float((np.maximum(lo - o, o - hi).max(2) > .08).mean())        # neither of the two pictures nor the truth: this is what flickers
-def quality(sizes, names, levels=(0, 1, 2)):
+def quality(sizes, names, levels=(0, 1)):
     lib = library(); all_ = []
     for w, h in sizes:
         m = hud(w, h)
         for n in names:
             a, t, b = (scene(n, q, w, h) for q in (0, .5, 1)); row = [w, h, n, db((a + b) / 2, t)]
             for l in levels:
-                q = Host(a, b, half5(l, w), lib=lib)
+                q = Host(a, b, half5(w), lib=lib)
                 for k, arg in LEVEL[l]: q.run(PROG.index(k), arg)
                 row += [db(q.o, t), ssim(q.o, t), db(q.o[m], t[m]), odd(q.o, a, b, t), int(q.mem[4 * q.n]), bool((q.o == b).all())]
             all_.append(row); print('%4d x %4d %-7s mix %4.1f |' % tuple(row[:4]), ' | '.join('%4.1f %.3f on top %4.1f odd %.2f%s' % (*row[4 + i * 6:8 + i * 6], ' cut' if row[8 + i * 6] else '') for i in range(len(levels))), flush=True)
@@ -253,16 +252,16 @@ def quality(sizes, names, levels=(0, 1, 2)):
 CU, HZ, TEX, BYTES = 36, 2.23e9, 4, 448e9                 # compute units, clock, pixels each reads or writes a turn, memory a second
 def cost(l, w, h, name, groups=6):
     """in ms if nothing ever waits: instructions (one a turn in each unit), pixels read and written, and the three pictures once through memory"""
-    r = compare(LEVEL[l], w, h, half5(l, w), name, groups); v = t = 0; bad = 0
+    r = compare(LEVEL[l], w, h, half5(w), name, groups); v = t = 0; bad = 0
     for k in r:
         for b, _, wrong, c, n in r[k]: bad += b + wrong; v += c.get('v', 0) * n; t += c.get('image', 0) * 64 * n + c.get('global', 0) * 64 * n
     return v / (CU * HZ) * 1e3, t / (CU * TEX * HZ) * 1e3, 3 * 4 * w * h / BYTES * 1e3, bad
 if __name__ == '__main__':
     if sys.argv[1:] == ['cost']:
         for w, h in ((2560, 1440), (3200, 1800), (3840, 2160)):
-            for l in range(3): v, t, m, bad = cost(l, w, h, 'pan', 40); print('%d x %d level %d: %.2f ms of instructions, %.2f of pixels, %.2f of memory; at best %.2f, one after the other %.2f' % (w, h, l, v, t, m, max(v, t, m), v + t + m), 'NOT THE SAME' if bad else '', flush=True)
+            for l in range(2): v, t, m, bad = cost(l, w, h, 'pan', 40); print('%d x %d level %d: %.2f ms of instructions, %.2f of pixels, %.2f of memory; at best %.2f, one after the other %.2f' % (w, h, l, v, t, m, max(v, t, m), v + t + m), 'NOT THE SAME' if bad else '', flush=True)
     else:
         bad = 0
-        for l, w, h, n in ((0, 652, 364, 'pan'), (0, 2570, 404, 'follow'), (1, 652, 364, 'pan'), (1, 1300, 364, 'object'), (1, 1300, 364, 'zoom'), (2, 1300, 364, 'pan'), (2, 2570, 404, 'follow'), (2, 652, 364, 'cut'), (0, 652, 364, 'cut')):
-            for k, rs in compare(LEVEL[l], w, h, half5(l, w), n, 5).items(): b = sum(r[0] + r[2] for r in rs); bad += b; print('FAIL ' if b else 'ok   ', 'level %d, %d x %d, %s: %s, %d of %d not the same' % (l, w, h, n, k, b, sum(r[1] for r in rs)), flush=True)
+        for l, w, h, n in ((0, 652, 364, 'pan'), (0, 2570, 404, 'follow'), (1, 652, 364, 'pan'), (1, 1300, 364, 'object'), (1, 1300, 364, 'zoom'), (0, 1300, 364, 'pan'), (1, 2570, 404, 'follow'), (1, 652, 364, 'cut'), (0, 652, 364, 'cut')):
+            for k, rs in compare(LEVEL[l], w, h, half5(w), n, 5).items(): b = sum(r[0] + r[2] for r in rs); bad += b; print('FAIL ' if b else 'ok   ', 'level %d, %d x %d, %s: %s, %d of %d not the same' % (l, w, h, n, k, b, sum(r[1] for r in rs)), flush=True)
         sys.exit(bool(bad))

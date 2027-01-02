@@ -136,6 +136,7 @@ int g_pad_init_state = 0;
 int g_pad_user = -1;
 MonoMethod* g_find_scene_method{};
 bool g_background_render_mode = false;
+bool g_hook_not_for_this_system = false;    /* v0idFPS: the controller said so, nothing was written */
 
 
 using application_update_t = void (*)(MonoObject*);
@@ -3050,6 +3051,8 @@ bool install_update_hook(MonoClass* application_class) {
             static_cast<unsigned>(ack.restored),
             static_cast<unsigned>(ack.detached),
             static_cast<unsigned>(ack.auth_restored));
+        g_hook_not_for_this_system = ack.status == static_cast<std::int32_t>(
+            ShellUiHookStatus::UnsupportedFirmware);
         return false;
     }
 
@@ -3128,11 +3131,14 @@ bool initialize_runtime() {
         g_background_render_mode = false;
         log_line("renderer backend selected mode=application-update-hook");
     } else {
-        /* v0idFPS: no falling back to drawing from a thread of its own, which
-         * PrefBar's notes name as a cause of crashes of the system's screen */
-        log_line("Application.Update hook failed or unavailable: not started");
-        return false;
-#if 0
+        /* v0idFPS: drawing from a thread of its own is what PrefBar's notes name
+         * as a cause of crashes of the system's screen. So only on the systems
+         * that have no other way (below 7.60, 8.30 to 8.60 and 10.xx), and not
+         * where the better way was there and failed */
+        if (!g_hook_not_for_this_system) {
+            log_line("Application.Update hook failed or unavailable: not started");
+            return false;
+        }
         const MainThreadGuardResult guard = install_main_thread_guard();
         if (guard == MainThreadGuardResult::Installed) {
             g_background_render_mode = true;
@@ -3145,7 +3151,6 @@ bool initialize_runtime() {
                 "Application.Update write");
             return false;
         }
-#endif
     }
 
     g_runtime_ready.store(true);

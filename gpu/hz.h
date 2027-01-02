@@ -9,7 +9,7 @@
 #define HZ_MODE 15                       /* what the system calls 120 Hz */
 #define HZ_UNSET 0x7fffffff
 enum { HZ_RATE = 0, HZ_OPEN = 16, HZ_CONF = 32, HZ_REG = 48, HZ_REG2 = 64 };      /* what hz.c starts with */
-enum { AS_OWN = -1, AS_TWICE = -2 };     /* the rate the game asks for; the same in pictures a second when the output runs twice as fast */
+enum { AS_OWN = -1, AS_TWICE = -2, AS_OPEN = -3 };     /* the rate the game asks for; the same in pictures a second when the output runs twice as fast */
 typedef struct {
   uint32_t want; int32_t as;             /* the host: 120 Hz are wanted; the rate the system gets to hear: 0 = every refresh, 1 = every second one, AS_* */
   uint32_t opens, confs, regs, kind;     /* how often it called each; 1 or 2: with which function it named its pictures first */

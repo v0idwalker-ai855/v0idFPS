@@ -14,7 +14,9 @@
 #include <sys/stat.h>
 #include <sys/time.h>
 #include <unistd.h>
+#include "vrr.h"
 #include "game.h"
+#include "sum.h"
 #include "lang.h"
 #include "main.h"
 #include "update.h"
@@ -80,7 +82,7 @@ static void state_json(int fd, int fresh) {
     if(s.n) { reply(fd, 200, "application/json; charset=utf-8", s.p, s.n); free(s.p); return; }
     app_lock();
   }
-  add(&s, "{\"version\":\"%s\",\"fw\":\"%s\",\"active\":%d,\"autostart\":%d,\"boot\":%d,\"bootst\":%d,\"notices\":%d,\"hz\":%d,\"loose\":%d,\"media\":%d,\"hztv\":%d,\"f120\":%d,\"temp\":%d,\"hot\":%d,\"lang\":\"%s\",\"sys\":\"%s\",\"bar\":{\"on\":%d,\"temp\":%d,\"pos\":%d,\"color\":%d,\"size\":%d,\"back\":%d,\"fps\":%d,\"fcolor\":%d,\"fsize\":%d,\"st\":%d,\"menu\":%d,\"combo\":%u},\"games\":[", VERSION, fw, g_active, g_autostart, g_boot, g_boot_state, g_notices, g_hz, g_loose, g_media, g_hz_tv, g_other_hz, g_temp, g_hot, g_lang, lang_system(), g_bar.on, g_bar.temp, g_bar.pos, g_bar.color, g_bar.size, g_bar.back, g_bar.fps, g_bar.fcolor, g_bar.fsize, g_bar_state, g_menu, g_combo);
+  add(&s, "{\"version\":\"%s\",\"fw\":\"%s\",\"active\":%d,\"autostart\":%d,\"boot\":%d,\"bootst\":%d,\"notices\":%d,\"hz\":%d,\"loose\":%d,\"vrr\":%d,\"vrrst\":%d,\"media\":%d,\"ui\":%d,\"hztv\":%d,\"f120\":%d,\"temp\":%d,\"hot\":%d,\"lang\":\"%s\",\"sys\":\"%s\",\"bar\":{\"on\":%d,\"temp\":%d,\"pos\":%d,\"color\":%d,\"size\":%d,\"back\":%d,\"fps\":%d,\"fcolor\":%d,\"fsize\":%d,\"st\":%d,\"menu\":%d,\"combo\":%u},\"games\":[", VERSION, fw, g_active, g_autostart, g_boot, g_boot_state, g_notices, g_hz, g_loose, g_vrr, g_vrr_state, g_media, g_ui, g_hz_tv, g_other_hz, g_temp, g_hot, g_lang, lang_system(), g_bar.on, g_bar.temp, g_bar.pos, g_bar.color, g_bar.size, g_bar.back, g_bar.fps, g_bar.fcolor, g_bar.fsize, g_bar_state, g_menu, g_combo);
   for(int i = 0; i < ngames; i++) {
     game_t *g = &games[i];
     add(&s, "%s{\"id\":\"%s\",\"name\":", i ? "," : "", g->tid); add_str(&s, g->name);
@@ -130,13 +132,16 @@ static void set(const char *url) {
   else if(g && !strcmp(k, "gfx")) { g_open = 1; g->gfx = n & 13; if(g->fgx && own_code(g)) { own_code_off(g); plat_log("%s: no sharper picture, the console went off with it in this game", g->tid); } plat_log("%s: picture %d", g->tid, g->gfx); }
   else if(g && !strcmp(k, "res") && n >= 50 && n <= 150) { g_open = 1; g->res = n == 100 ? 0 : n; plat_log("%s: resolution %d%%", g->tid, n); }
   else if(g && !strcmp(k, "fg") && n && g->fgx && t[0] == 'C') plat_log("%s: no pictures in between, the console went off in this game with code of ours on the graphics chip", g->tid);
-  else if(g && !strcmp(k, "fg")) { g_open = 1; g->fg = !!n; g->nat = 0; if(t[0] != 'C') g->fgx = 0; if(g->base == 2) g->base = 0; if(n && g->bad > 1) plat_log("%s: left alone since it closed twice or the console went off: it has to be turned on as well", g->tid);
+  else if(g && !strcmp(k, "fg")) { g_open = 1; if(n && !g->fg && (g->slow || (g->usual && g->usual < HOLDS_60)) && g->hz120 == 1) g->hz120 = 0; g->fg = !!n; g->nat = 0; if(n && g->fgok == 2) g->fgok = 0; if(t[0] != 'C') g->fgx = 0; if(g->base == 2) g->base = 0; if(n && g->bad > 1) plat_log("%s: left alone since it closed twice or the console went off: it has to be turned on as well", g->tid);
     else if(n && !game_on(g)) { g->mode = g_active ? MODE_AUTO : MODE_ON; plat_log("%s: on, too", g->tid); }          /* they need the limit gone */
     plat_log("%s: pictures in between %s", g->tid, n ? "wanted" : "not wanted"); }
   else if(g && !strcmp(k, "tempo")) { g_open = 1; g->tempo = !!n; g->tempo_st = PS_NONE; memset(&g->keep, 0, sizeof(g->keep)); plat_log("%s: trials of what holds it at 30 %s", g->tid, n ? "allowed" : "not allowed"); }
   else if(!strcmp(k, "rescan")) games_scan();
-  else if(g && !strcmp(k, "hz120")) { g->hz120 = !!n == g_hz ? 0 : n ? 1 : 2; if(n) { g->hzok = 1; if(g->fg) { g->fg = 0; plat_log("%s: pictures in between off, they are for 60 Hz", g->tid); } } plat_log("%s: 120 Hz %s", g->tid, n ? "on" : "off"); }
+  else if(g && !strcmp(k, "hz120")) { int too = n && g->fg && !g->slow && !g->fgx && !(g->usual && g->usual < HOLDS_60); g->hz120 = too ? 1 : !!n == g_hz ? 0 : n ? 1 : 2;
+    if(n) { g->hzok = 1; if(too) plat_log("%s: 60 of its own and 60 in between wanted", g->tid); else if(g->fg) { g->fg = 0; plat_log("%s: pictures in between off, they are for 60 Hz in this game", g->tid); } } plat_log("%s: 120 Hz %s", g->tid, n ? "on" : "off"); }
+  else if(!strcmp(k, "ui") && n >= 0 && n < 10000000) g_ui = n;
   else if(!strcmp(k, "media")) { if(g_media != !!n) { g_media = !!n; tile_again(); } }
+  else if(!strcmp(k, "vrr")) { g_vrr = !!n; if(g_vrr) { g_loose = 1; g_vrr_state = 0; } plat_log("VRR: %s", n ? "wanted" : "not wanted"); }
   else if(!strcmp(k, "loose")) { g_loose = !!n; plat_log("at 120 Hz: %s", n ? "all a game can draw" : "a steady 60 where a game does not come near 120"); }
   else if(!strcmp(k, "fps")) {                  /* the two switches on the first page: 0 = as the games are, 60, 120 */
     int was = g_all; g_open = 1; g_all = g_active = n > 0; if(n > 0) g_hz = n == 120; plat_log("all games: %s", n == 120 ? "up to 120" : n ? "60" : "off");
@@ -163,6 +168,7 @@ static void log_of(int fd, const char *const *names, int n) {
     snprintf(path, sizeof(path), "%s/data/VoidFPS/%s", plat_root(), names[i]); FILE *f = fopen(path, "rb"); if(!f) continue;
     any = 1; k += fread(b + k, 1, (2u << 20) - k, f); fclose(f);
   }
+  if(any && !strcmp(names[0], "log.txt")) { app_lock(); k += sum_text(b + k, (2u << 20) - k); app_unlock(); }
   if(any) reply(fd, 200, "text/plain; charset=utf-8", b, k); else reply(fd, 404, "text/plain", "no log", 6);
   free(b);
 }
@@ -364,7 +370,7 @@ int main(void) {
     if(s < 0) { plat_notify("port %d is in use", port); return 1; }
   }
   plat_log("listening on %d", port);
-  app_lock(); games_scan(); config_load(); between_lost(); start_lost(); careful_once(); g_open = g_autostart; g_active = g_autostart && g_all; app_unlock();
+  app_lock(); games_scan(); config_load(); between_lost(); start_lost(); vrr_start(); careful_once(); g_open = g_autostart; g_active = g_autostart && g_all; app_unlock();
   if(pthread_create(&th, NULL, web, &s)) { plat_notify("could not start its page"); return 1; }
   plat_log(g_active ? "%s on, %d games. Port %d" : "%s ready, %d games. Open it among the games (port %d)", VERSION, ngames, port);
 #ifdef LAB
@@ -374,10 +380,10 @@ int main(void) {
   pthread_create(&tt, NULL, tile, &port);      /* slow, and may fail: on its own */
   uint64_t good = plat_ms() + (getenv("VF_GOOD") ? 500 : 60000);
   while(!quit) {
-    app_lock(); int ms = watcher_step(); bar_step(plat_ms()); app_unlock(); usleep((useconds_t)ms * 1000);
+    app_lock(); int ms = watcher_step(); bar_step(plat_ms()); vrr_step(plat_ms()); app_unlock(); usleep((useconds_t)ms * 1000);
     if(good && plat_ms() > good) { good = 0; update_good(); }
   }
-  app_lock(); watcher_quit(); bar_quit(); app_unlock();
+  app_lock(); watcher_quit(); bar_quit(); vrr_quit(); app_unlock();
   for(int i = 0; guests && i < 100; i++) usleep(10000);
   plat_log("stopped");
   return 0;

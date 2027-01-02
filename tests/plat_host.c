@@ -20,6 +20,9 @@ void plat_start(void) {}
 uint64_t plat_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (uint64_t)t.tv_sec * 1000 + (uint64_t)t.tv_nsec / 1000000; }
 int plat_other_hz(void) { char p[256]; int t = 0; snprintf(p, sizeof(p), "%s/f120", plat_root()); FILE *f = fopen(p, "r"); if(f) { if(fscanf(f, "%d", &t) != 1) t = 0; fclose(f); } return t; }
 int plat_allow_120(int pid, const char *tid) { plat_log("%s: allowed to have 120 Hz, process %d", tid, pid); return 1; }
+int plat_shell(uint64_t *base, uint64_t *size) { char p[256]; int pid = 0; unsigned long long a = 0, n = 0; snprintf(p, sizeof(p), "%s/shell", plat_root()); FILE *f = fopen(p, "r"); if(f) { if(fscanf(f, "%d %llx %llx", &pid, &a, &n) != 3) pid = 0; fclose(f); } *base = a; *size = n; return pid > 0 && plat_alive(pid) ? pid : 0; }
+int plat_shell_open(int pid, uint64_t a, uint64_t n) { (void)pid; (void)a; (void)n; return -1; }
+uint32_t plat_fw(void) { const char *f = getenv("VF_SHELL_FW"); return f ? (uint32_t)strtoul(f, NULL, 16) : 0x14230000u; }
 int plat_app_words(int pid, uint32_t *o, int n) { for(int i = 0; i < n; i++) o[i] = (uint32_t)(i ? i : pid); return n; }
 int plat_alive(int pid) { return !kill(pid, 0); }
 int plat_held(int pid) { char p[64], s = 0; int r = -1; snprintf(p, sizeof(p), "/proc/%d/stat", pid); FILE *f = fopen(p, "r"); if(f) { if(fscanf(f, "%*d (%*[^)]) %c", &s) == 1) r = s == 'Z' || s == 'X' ? -1 : s == 'T' || s == 't'; fclose(f); } return r; }
@@ -36,7 +39,8 @@ static uint64_t ask(int pid, const char *kind, const char *name, char *tid) {
   fclose(f); return r;
 }
 int plat_procs(proc_t *o, int max) {
-  char p[256]; int n = 0; snprintf(p, sizeof(p), "%s/run", plat_root());
+  char p[256]; int n = 0; snprintf(p, sizeof(p), "%s/unlisted", plat_root()); if(!access(p, F_OK)) return 0;       /* one that is closing is not in the list for a while */
+  snprintf(p, sizeof(p), "%s/run", plat_root());
   DIR *d = opendir(p); if(!d) return 0;
   for(struct dirent *e; (e = readdir(d)) && n < max;) { int pid = atoi(e->d_name); if(pid > 0 && plat_alive(pid) && ask(pid, "tid", "", o[n].tid)) { o[n].run = (uint32_t)ask(pid, "sym", "run", NULL); o[n++].pid = pid; } }
   closedir(d); return n;
@@ -52,6 +56,7 @@ uint64_t plat_top(int pid, uint64_t base) { (void)pid; (void)base; const char *e
 uint64_t plat_symbol(int pid, const char *lib, const char *s) { (void)lib; return ask(pid, "sym", s, NULL); }
 int plat_vmas(int pid, vma_t *o, int max) {
   char p[64], l[512], pr[8]; int n = 0; unsigned long long a, b; snprintf(p, sizeof(p), "/proc/%d/maps", pid);
+  const char *ms = getenv("VF_VMAS"); if(ms) usleep((unsigned)atoi(ms) * 1000);      /* on a console that takes its time with a big game */
   FILE *f = fopen(p, "r"); if(!f) return 0;
   while(fgets(l, sizeof(l), f) && n < max) if(sscanf(l, "%llx-%llx %7s", &a, &b, pr) == 3) { o[n].start = a; o[n].end = b; o[n++].prot = (pr[0] == 'r') | (pr[1] == 'w') << 1 | (pr[2] == 'x') << 2; }
   fclose(f); return n;

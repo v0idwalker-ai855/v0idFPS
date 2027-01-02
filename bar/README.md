@@ -5,7 +5,7 @@
 
 Changed, and marked with "v0idFPS" in the code:
 
-- Only draws from the system's own update of the screen. No falling back to a thread of its own
+- Draws from the system's own update of the screen. From a thread of its own only on systems where that cannot be had: below 7.60, 8.30 to 8.60, and 10.xx
 - If another counter draws there already, goes before it by changing only the address that its jump leads to
 - Touches the screen only when the text changes, never reads the controller
 - Has its own port and its own files, so that it is not mixed up with PrefBar

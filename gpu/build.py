@@ -20,7 +20,7 @@ ll = open(t + '/fg.ll').read()
 ll = re.sub(r'define hidden void @main_(\w+)\(i64 noundef (%\w+), i32 noundef (%\w+), i32 noundef (%\w+), i32 noundef (%\w+), ', r'define amdgpu_cs void @fg_\1(i64 inreg \2, i32 inreg \3, i32 inreg \4, i32 inreg \5, ', ll)
 ll = ll.replace('"target-cpu"=', '"amdgpu-flat-work-group-size"="64,64" "amdgpu-waves-per-eu"="2,10" "amdgpu-num-vgpr"="128" "target-cpu"=')       # 64 at a time, up to 128 registers, nothing beside them
 open(t + '/fg.ll', 'w').write(ll); run('llc' + v, '-mcpu=bonaire', '-O2', t + '/fg.ll', '-o', t + '/fg.s'); run('llc' + v, '-mcpu=bonaire', '-O2', '-filetype=obj', t + '/fg.ll', '-o', t + '/s.o')
-FG = ('shrink', 'sweep', 'coarse', 'own', 'world', 'camera', 'share', 'closer', 'apart', 'cut', 'between'); FG5 = ('shrink', 'search', 'agree', 'cut', 'between', 'exact', 'quad'); text = part(t + '/s.o', '.text', t + '/s.bin'); asm = open(t + '/fg.s').read(); fg = b''; regs = ''
+FG = ('shrink', 'sweep', 'coarse', 'own', 'world', 'camera', 'share', 'closer', 'apart', 'cut', 'between'); FG5 = ('tiny', 'shrink', 'search', 'cut', 'exact', 'calm', 'quad'); text = part(t + '/s.o', '.text', t + '/s.bin'); asm = open(t + '/fg.s').read(); fg = b''; regs = ''
 for l in run('llvm-readelf' + v, '-s', t + '/s.o').splitlines():
     w = l.split()
     if len(w) == 8 and w[7].startswith('fg_'): sym[w[7]] = (int(w[1], 16), int(w[2], 0))

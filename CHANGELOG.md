@@ -1,8 +1,42 @@
 # Changelog
 
+## 1.0.2
+
+Much of this was seen on one console with 14.23 while it was made: the new app, 120 FPS from the start, the Frostbite engine above 60, 60 and 60 in between, and Frame Gen in one very heavy PS5 game. VRR, and pictures in between from the
+beginning were only tried with simulated games. Not all of the tests with simulated games were run again for the last changes.
+
+- **New look.** One list of games with the ones played last on top, the FPS of the running game in a thin bar across the screen, and a tab to choose the layout, the size, the covers and where things go
+- **The Frostbite engine goes up to 120.** Before it stayed at 60. Its steps follow what the game really draws, between 60 and 120, so that it keeps its speed. From its next start on it begins at 120
+- **Whoever drives no longer trembles in the seat in that engine.** Above 30 FPS its animations were moved only in some of the pictures. Found by the name of the setting, so not for one game alone, and put back when v0idFPS is off
+- **"Stable" is steady now.** It let a game stay anywhere above 78 FPS at 120 Hz, and 85 to 105 look uneven on a screen without VRR. Now it is close to 120 or a steady 60, found within seconds, and changing between the two takes effect at once. Seen on a console
+- **120 Hz and Frame Gen together**, for games that hold 60: 60 of their own and 60 in between. Where a game does not hold 60 it goes back to 60 Hz by itself
+- **Pictures in between begin a few seconds after the start** in a game where they have worked before. The first time they still wait for half a minute. If the game closes soon after that, they wait again
+- **Lamps and the edges of the picture stay whole much more often** with Frame Gen in PS5 games. Bars and fences can still break while the camera turns
+- When 120 Hz were accepted but the screen stayed at 60, they are asked for once more
+- **A game that can freeze above 30 keeps its limit unless what keeps it from freezing is in place,** also where its owner has turned it on by hand. When the file was sent while such a game was open there was no room for it, the limit went all the same, and
+  the game stood still a minute later. Seen on a console
+- **120 Hz with the sharper picture on, in a game with hardly any room for us:** how fast the TV runs could not be asked, so the game stayed at 60. It is asked as soon as it is clear that the sharper picture does not work there
+- Opening the app with buttons during a game is gone
+- **Credits in the app:** all projects that this one learned from or builds on
+- **120 FPS from the start.** The system had said yes as the game opened its output, and v0idFPS looked a moment too early and missed it: it asked again up to half a minute later. Seen in every log so far. It also notices sooner that the TV
+  runs at 120 Hz, finds the settings of Unreal Engine without holding up everything else, and follows a game that closes its output and opens it again
+- **A game could stay at 60 with the TV at 120 Hz,** if it was told so before its pictures were counted
+- **Frame Gen in PS5 games looks better and costs less.** Every piece of the picture is compared with those around it before it is used. Before, patches of light and edges broke into squares in fast turns. In 4K it starts the light way at once
+- **A summary at the end of the log:** game, version, engine, FPS, what holds it back and why there are no 120 Hz, for the last three games. One picture of the end of the log is enough for a report
+- **Next to a HEN with a frame rate or 120 Hz option:** that option took the place where a game asks for its frame rate, and the limit stayed. v0idFPS takes it while it is on for that game, and gives it back
+- **Frame Gen does not start in PS5 games with Unreal Engine.** A console froze or switched off in one while it was on (#15), and it is not known yet why. Their limit goes as before
+- **More versions of the games whose engine has a 60 FPS mode of its own:** one of the places with a step of 1/30 looks different in them. Only tried with a simulated game
+- **Collections of games:** the game that is chosen in the menu is a program of its own. It is followed now also where the system gives it no title
+- **VRR, experimental and off by default.** With 120 FPS on, a TV with VRR can follow the game, so that 60 to 120 FPS look smooth. The system's shell reads what a game may do before the game starts, so one call in there goes
+  through 64 bytes of ours. Only in memory. If the place is not found exactly once, or another program for it is running, nothing is changed. If the console goes off right after it was switched on, it is off at the next start
+- **720p** for Unity games, PS4 games with Unreal Engine, and PS5 games that ask how many lines the TV has. Most games do not let their resolution be changed
+- **A game that goes at twice its speed gets its limit back** also when most of its clocks are right. Seen in a report: 4 clocks went by the picture, 26 by the time, and that was not enough before
+- **The counter on the TV below 7.60, on 8.30 to 8.60 and on 10.xx:** it never came up there, because those systems do not take the way it is drawn. They get the other way now
+
+
 ## 1.0.1
 
-Tried for a short time on one console with 14.23: the new app and the new engine. What came after that was only tried with simulated games: Unreal Engine, the counter, menus, USB drives and the rule for games that close.
+Tried for a short time on one console with 14.23: the new app and the new engine. What came after that was only tried with simulated games when it was released: the counter, menus, USB drives and the rule for games that close.
 
 - **New app.** Your games as covers, the ones played last on top, a search field, and everything about one game on its own page. Off, 60 and 120 are one control
 - **One more engine, used by many PS4 games: 60 and 120 by its own limit.** It is recognized by the names it gives to its settings, so not by a list of games or versions. Those games go by the time a picture really took, so they

@@ -7,9 +7,11 @@
  * known, and holds a few of them. The value stands there twice: for the game's
  * thread and for the one that draws. */
 #include <string.h>
+#include "game.h"
 #include "unreal.h"
 
 #define CHUNK (256 * 1024)
+#define START 3000                  /* ms that a game gets before it is looked through */
 #define SLICE (48u << 20)
 #define ROW 32
 #define RUN 8                       /* rows in line that make a table worth a look */
@@ -37,6 +39,13 @@ static const struct { const char *name; int isf; float lo, hi; } known[] = {
 #define NKNOWN (int)(sizeof(known) / sizeof(*known))
 
 static vma_t v[4096];
+/* What memory the game has. The system goes through all of it to answer, and where that is some GB it may take longer than everything else here: asked
+ * for once at the beginning and every few seconds, not at every step. A piece that is gone meanwhile cannot be read, and that is all */
+static int nv_, v_pid; static uint64_t v_at;
+static int memory_of(int pid, int again) {
+  uint64_t now = plat_ms(); if(again || pid != v_pid || now - v_at > 4000) { nv_ = plat_vmas(pid, v, 4096); v_pid = pid; v_at = plat_ms(); }
+  return nv_;
+}
 static uint8_t buf[CHUNK + ROW * RUN + 64];
 static uint8_t tab[2 * SIDE * ROW];
 
@@ -112,6 +121,7 @@ static float target(int i, float a, int res, int on) {
   if(!i && on & UE_30) return 30;                  /* it does not hold 60, and pictures in between are wanted: they need an even 30 */
   if(!i && a < 125) return on & UE_120 ? 125 : a < 62 ? 62 : a;
   if(want[i].rule == SCALE) {                     /* 0 stands for "as the engine thinks", which is 100 */
+    if(res == RES_720) return 72000.f / 1080;          /* not of what the game has: these games hand over pictures of 1080 lines on a PS4 and on a PS4 Pro, and more than 100 there is drawn bigger and made smaller again */
     float b = (a > 0 ? a : 100) * (float)res / 100;
     return res > 100 ? (b < 100 ? 100 : b > 200 ? 200 : b) : b < 40 ? 40 : b;
   }
@@ -155,7 +165,7 @@ static int lea_rip(const uint8_t *p) { return (p[0] & 0xfb) == 0x48 && p[1] == 0
 static uint64_t lea_to(const uint8_t *p, uint64_t at) { int32_t d; memcpy(&d, p + 3, 4); return at + 7 + (uint64_t)(int64_t)d; }
 static int in_data(int n, uint64_t a) { for(int i = 0; i < n; i++) if(a >= v[i].start && a < v[i].end) return (v[i].prot & (P_R | P_W | P_X)) == (P_R | P_W); return 0; }
 static int quick(unreal_t *u, int pid) {
-  int n = plat_vmas(pid, v, 4096); uint64_t since = plat_ms();
+  int n = memory_of(pid, 0); uint64_t since = plat_ms();
   if(!u->q) {
     u->q = 1; npairs = nnames = 0; u->base = u->end = u->qpos = plat_module(pid, "eboot.bin"); if(!u->base) { u->q = 2; return 2; }
     for(int i = 0; i < n; i++) if(v[i].end > u->base) { if(v[i].start > u->end + 0x1000000 || v[i].start >= u->base + (1ull << 30)) break; u->end = v[i].end; }
@@ -189,7 +199,7 @@ static int quick(unreal_t *u, int pid) {
   }
   if(k != 1) { plat_log("engine settings: %s is named %d times in the code, %d places for its value", QNAME, nnames, k); return 2; }
   uint32_t x; plat_read(pid, found, &x, 4); u->v[0].at = found; u->near_ = 1; u->state = UE_ON; u->next = 0;
-  plat_log("engine settings: %s is %g, found by the code alone in %.1f s", QNAME, (double)value(x, 1), (double)(plat_ms() - u->began - 6000) / 1000); return 3;
+  plat_log("engine settings: %s is %g, found by the code alone in %.1f s", QNAME, (double)value(x, 1), (double)(plat_ms() - u->began - START) / 1000); return 3;
 }
 
 #define BY_CODE (UE_LIMIT | UE_120 | UE_30)
@@ -200,14 +210,14 @@ int unreal_step(unreal_t *u, int pid, int on, uint64_t now) {
   if(now < u->next) return u->state;
   if(u->state == UE_ON) { u->want = on; hold(u, pid, on); u->next = now + 500; return u->state; }
   if(u->state == UE_FAIL || !on) return u->state;
-  if(!u->began) { u->began = now; u->state = UE_LOOK; u->next = now + 6000; return u->state; }        /* let it start */
+  if(!u->began) { u->began = now; u->state = UE_LOOK; u->next = now + START; return u->state; }        /* let it start */
   if(u->q < 2 && !more) { int r = quick(u, pid); if(r != 3) u->next = now + 5; return u->state; }
   if(!u->pos) { u->read = 0; plat_log("looking for the engine's settings"); }
   /* Some memory of a game is read very slowly, perhaps that of the graphics chip: 55 MB took 32 s on a console, and everything else waited.
    * The settings should not be in there: such a piece is found out by a small read at its beginning, and left out. Only if they are nowhere else it is read after all, in small pieces */
   static uint64_t slow[256]; static int nslow; if(!u->pos) nslow = 0;
   const size_t step = u->tries ? CHUNK / 8 : CHUNK;
-  int n = plat_vmas(pid, v, 4096), i = 0; uint64_t left = SLICE, since = plat_ms();
+  int n = memory_of(pid, !u->pos), i = 0; uint64_t left = SLICE, since = plat_ms();
   while(i < n && v[i].end <= u->pos) i++;
   for(; i < n && left; i++) {
     if((v[i].prot & (P_R | P_W | P_X)) != (P_R | P_W)) continue;
@@ -227,7 +237,7 @@ int unreal_step(unreal_t *u, int pid, int on, uint64_t now) {
         int r = 0; while(r < RUN && is_row(buf + k + (size_t)r * ROW)) r++;
         if(r < RUN) continue;
         int got = take(u, pid, a + k, &v[i]);
-        if(got > 0) { plat_log("engine settings found after %llu MB and %.1f s, the longest read took %u ms, %d pieces left out", (unsigned long long)u->read >> 20, (double)(plat_ms() - u->began - 6000) / 1000, u->longest, nslow); u->state = UE_ON; u->next = 0; return u->state; }
+        if(got > 0) { plat_log("engine settings found after %llu MB and %.1f s, the longest read took %u ms, %d pieces left out", (unsigned long long)u->read >> 20, (double)(plat_ms() - u->began - START) / 1000, u->longest, nslow); u->state = UE_ON; u->next = 0; return u->state; }
         k += ROW * RUN - 8;
       }
     }
@@ -235,6 +245,7 @@ int unreal_step(unreal_t *u, int pid, int on, uint64_t now) {
   }
   if(i < n || !left) { u->next = now + 5; return u->state; }
   u->pos = 0; plat_log("engine settings not found in %llu MB, %d pieces of memory left out", (unsigned long long)u->read >> 20, nslow);
+  if(now - u->began < 20000) { u->next = now + 2000; return u->state; }          /* it may not have made them yet */
   if(++u->tries >= 3) u->state = UE_FAIL;
   u->next = now + 15000;
   return u->state;

@@ -47,17 +47,19 @@ HOOK int rate(int h, int n) {
 HOOK int open_(int user, int bus, int index, const void *p) {
   int (*f)(int, int, int, const void *); ADDRESS(f, "0x1122334455667705");
   volatile hz_t *r = notes(); int h = f(user, bus, index, p);
+  if(h >= 0 && !bus) r->handle = h;                     /* some close it and open it again: the latest is the one */
   if(h < 0 || bus || !met(h)) return h;                 /* only the one that goes to the TV */
-  r->opens++; if(r->can[3] > 0) r->at_open = configure(h, HZ_MODE, 0, 0, 0);
+  if(r->can[3] > 0) r->at_open = configure(h, HZ_MODE, 0, 0, 0);
+  r->opens++;                                           /* last: the host looks at any moment, and looks again when this has changed */
   return h;
 }
 HOOK int conf(int h, uint64_t mode, const void *a, const void *b, uint64_t c) {
   volatile hz_t *r = notes(); int e;
   if(!met(h)) return configure(h, mode, a, b, c);
-  r->confs++; r->mode = mode; r->extra = a || b || c;
+  r->mode = mode; r->extra = a || b || c;
   e = r->at_conf = configure(h, HZ_MODE, a, b, c);
   if(e < 0 && mode != HZ_MODE) { e = configure(h, mode, a, b, c); r->own = e; }
-  return e;
+  r->confs++; return e;
 }
 static __attribute__((noinline)) void before(int h, int kind, uint64_t size, uint64_t format) {
   volatile hz_t *r = notes(); if(!met(h) || r->regs++) return;
