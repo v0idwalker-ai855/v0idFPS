@@ -6,7 +6,7 @@
 
 **Lifts the 30 FPS limit of PS4 and PS5 games: 60, and now up to 120 FPS.**<br>
 One patch for all games, no other payload, everything in memory.<br>
-**For PS5 consoles only.** Free and open source, needs homebrew. Accepts system software 1.00 to 14.42. Made on 14.23, and reported working from 11.60 to 14.42.
+**For PS5 consoles only.** Free and open source, needs homebrew. Accepts system software 1.00 to 14.42. Made on 14.23, and reported working from 8.40 to 14.42.
 
 ![Version 1.0.2](https://img.shields.io/badge/version-1.0.2-5ce6a0)
 ![PS5 console only](https://img.shields.io/badge/console-PS5_only-8654ff)
@@ -64,7 +64,7 @@ Good to know:
 - Turn it on **before** you start the game. If the game was open already, close it and open it again
 - The screen goes black for a moment, a few seconds after a game starts: that is the TV changing to 120 Hz
 - At 90 degrees a game goes back to 60, and at 95 all of them go back to 30 until the console is cooler
-- Seen working on system software **14.23** and, in reports, on **13.60** with a PS5 Pro. On another version please [tell us](https://github.com/v0idwalker-ai855/v0idFPS/issues/new/choose)
+- Seen working on system software **14.23** and, in reports, on **13.20** and on **13.60** with a PS5 Pro. On another version please [tell us](https://github.com/v0idwalker-ai855/v0idFPS/issues/new/choose)
 - With the picture in 4K a game can stay at 60. The same game reached 120 in its mode with a lower resolution
 - Turn off the 120 Hz or FPS option of any other program, such as a HEN. Two at once may get in each other's way
 
@@ -172,8 +172,11 @@ It does not start in PS5 games with Unreal Engine.
 | **14.10** | Yes | It starts, as seen in a log. Nothing more is known |
 | **14.00** | Yes | Reported: it runs. Two games stayed at 30 with 1.0.0, 1.0.1 has a way for their engine and waits for a new test |
 | **13.60** | Yes | Reported on PS5 Slim, PS5 and PS5 Pro: 60 in two games, 120 in one |
+| **13.20** | Yes | Reported: 119 in one PS4 game |
 | **13.00** | Yes | Reported: the menu of one collection goes to 120, its games do not. Another program on that console may be the reason |
+| **12.70** | Yes | Reported with an older version: an hour at almost constant 60 in one game. With Frame Gen on, another game froze the console |
 | **11.60** | Yes | Reported on a PS5 Slim: works at normal speed in one PS4 game, another one stays at 30 |
+| **8.40** | Yes | Reported: a steady 60 in one game |
 | All others from 1.00 | Yes. It says on screen that this version is untested | **Not yet.** Save your game first |
 | Above 14.42 | No. It says so on screen and changes nothing | |
 
